@@ -5,7 +5,7 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { classroomOrigin, sceneAssessments } from "../public/course.mjs";
+import { classroomOrigin, contentEdition, sceneAssessments } from "../public/course.mjs";
 import { scenes } from "../public/scenes.mjs";
 
 const { chromium, webkit, devices } = createRequire(import.meta.url)("playwright");
@@ -29,6 +29,7 @@ async function capturePrint(page, button, item, audience, duration) {
   await button.click();
   const sheet = page.locator("#text-worksheet");
   assert.match(await sheet.locator("h1").textContent(), new RegExp(item.title));
+  assert.equal(await sheet.locator("[data-content-edition]").textContent(), `콘텐츠 판본 ${contentEdition}`);
   const hasRubric = audience === "teacher";
   assert.equal(await sheet.locator(".response-line").count(), audience === "student" ? 3 : 0);
   const printed = await sheet.textContent();
@@ -124,7 +125,7 @@ try {
 
   if (printDir) {
     for (const audience of ["student", "teacher", "guide"]) {
-      execFileSync("pdfunite", [...pdfs[audience], join(printDir, `culture-spot-${audience}-assessment-v0.11.1.pdf`)]);
+      execFileSync("pdfunite", [...pdfs[audience], join(printDir, `culture-spot-${audience}-assessment-v${contentEdition}.pdf`)]);
     }
   }
   console.log(`${safari ? "WebKit iPhone 13" : "Chromium Pixel 7"}: 네 장면 응답·피드백·복구, 320px·200%, 학생용·강사용 인쇄 자료 검증${printDir ? ", A4 12쪽 QR 해독" : ""}`);

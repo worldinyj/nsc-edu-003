@@ -2,7 +2,8 @@
 <html lang="ko">
 <head>
   <meta charset="utf-8">
-  <meta name="culture-spot-version" content="0.11.1">
+  <meta name="culture-spot-version" content="0.12.0">
+  <meta name="culture-spot-content-edition" content="0.12.0">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="그림에서 원자력안전문화 행동을 발견하고 가상 히트맵으로 복습하는 NSC Academy 교육 게임">
   <meta name="theme-color" content="#f5f6f1">
@@ -405,6 +406,55 @@ dialog form { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8p
 .assessment-answer { white-space: pre-wrap; overflow-wrap: anywhere; }
 #assessment-feedback-title, #scene-assessment { scroll-margin-block-start: 12px; }
 
+.content-edition { color: var(--muted); font-size: .78rem; line-height: 1.4; margin-block: 6px; }
+footer .content-edition { margin: 0; }
+.scene-provenance { margin-block: 10px; padding: 4px 12px; background: #eef4ef; border-radius: 8px; }
+.scene-provenance summary { min-height: 44px; align-content: center; cursor: pointer; font-weight: 700; }
+.scene-provenance p, .scene-provenance a { font-size: .85rem; line-height: 1.5; }
+.scene-provenance a { color: var(--deep); }
+.scene-provenance ul { padding-inline-start: 20px; }
+.learning-point { margin-top: 5px; color: var(--deep); }
+.notebook .learning-point { margin-block-start: 8px; }
+
+.welcome-header {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
+  border: 1px solid #d8e5d9; border-radius: 20px;
+  padding: clamp(12px, 3.5vw, 34px);
+  background: radial-gradient(ellipse at 88% 72%, #f9efd2 0%, transparent 52%), #eaf3e9;
+}
+.guide-welcome {
+  width: clamp(64px, 24vw, 196px); height: auto; display: block;
+  filter: drop-shadow(0 9px 11px #1433251f);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .guide-welcome { animation: guide-hello 550ms ease-out both; }
+  @keyframes guide-hello {
+    from { opacity: .65; transform: translateY(4px) rotate(-4deg); }
+    to { opacity: 1; transform: none; }
+  }
+}
+.observe-guide { display: flex; gap: 8px; align-items: center; }
+.observe-guide .guide-illustration { flex: 0 0 54px; width: 54px; height: auto; }
+.feedback-guide { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.feedback-guide .guide-illustration { flex: 0 0 clamp(45px, 10vw, 70px); width: clamp(45px, 10vw, 70px); height: auto; }
+.field-notes {
+  min-height: 48px; align-content: center; padding: 8px 64px 8px 12px; border-radius: 9px;
+  background: #edf4ea url("./assets/guide/field-notes.webp") no-repeat right 9px center / 48px auto;
+}
+@media (max-width: 380px) {
+  .welcome-header { grid-template-columns: minmax(0, 1fr) 58px; gap: 7px; }
+  .guide-welcome { width: 58px; }
+}
+@media print {
+  .content-edition { color: #000; }
+  .scene-provenance, .guide-illustration, .guide-welcome { display: none !important; }
+}
+.guide-heading { display: flex; gap: 9px; align-items: center; }
+.guide-heading h1 { min-width: 0; }
+.guide-heading img { flex: 0 0 clamp(54px, 14vw, 96px); width: clamp(54px, 14vw, 96px); height: auto; }
+@media print { .guide-heading img { display: none !important; } }
+.primary.route-link { color: #fff; }
+
 </style>
   <script type="module">
 (() => { "use strict";
@@ -491,7 +541,8 @@ const scenes = [
         cue: "왼쪽에서 마주 보는 두 사람",
         title: "동료의 설명 듣기",
         topic: "안전을 중시하는 의사소통",
-        observation: "왼쪽의 한 사람이 손짓하며 설명하고, 동료는 몸을 돌려 그 사람을 바라봅니다. 설명을 들은 뒤 중요한 내용을 자기 말로 확인할 수 있습니다.",
+        observation: "왼쪽의 한 사람이 손짓하며 설명하고, 동료는 몸을 돌려 그 사람을 바라봅니다.",
+        learningPoint: "설명을 들은 뒤 중요한 내용을 자기 말로 확인할 수 있습니다.",
         question: "어떤 질문을 하면 서로 같은 내용으로 이해했는지 확인할 수 있을까요?",
         lesson: {
           concept: "CO.1 · 업무 소통",
@@ -511,7 +562,8 @@ const scenes = [
         cue: "가운데 서류와 클립보드",
         title: "문서를 함께 대조하기",
         topic: "업무 절차와 정보 확인",
-        observation: "가운데의 두 사람이 종이 자료와 클립보드를 함께 살핍니다. 작업 전에는 서로가 같은 자료와 기준을 사용하고 있는지 확인할 수 있습니다.",
+        observation: "가운데의 두 사람이 종이 자료와 클립보드를 함께 살핍니다.",
+        learningPoint: "작업 전에는 서로가 같은 자료와 기준을 사용하고 있는지 확인할 수 있습니다.",
         question: "두 사람이 보는 자료의 내용이 다르면 어디에 알리고 무엇을 확인하면 좋을까요?",
         lesson: {
           concept: "WP.3 · 문서화",
@@ -531,7 +583,8 @@ const scenes = [
         cue: "오른쪽 가운데 들린 손",
         title: "질문할 기회 만들기",
         topic: "의문을 제기하는 태도",
-        observation: "노란 조끼를 입은 사람이 손을 들었습니다. 진행자가 발언 시간을 주면 의문이나 우려를 브리핑 중에 함께 다룰 수 있습니다.",
+        observation: "노란 조끼를 입은 사람이 손을 들었습니다.",
+        learningPoint: "진행자가 발언 시간을 주면 의문이나 우려를 브리핑 중에 함께 다룰 수 있습니다.",
         question: "질문한 사람이 안심하고 설명을 이어가도록 진행자가 어떻게 반응하면 좋을까요?",
         lesson: {
           concept: "QA.2 · 불확실성 확인",
@@ -551,7 +604,8 @@ const scenes = [
         cue: "오른쪽 참가자의 손에 든 물건",
         title: "중요한 설명에 주의 기울이기",
         topic: "집중과 상호 확인",
-        observation: "오른쪽 참가자는 휴대전화 화면을 보고 있습니다. 그림만으로 무엇을 보고 있는지는 알 수 없습니다.",
+        observation: "오른쪽 참가자는 휴대전화 화면을 보고 있습니다.",
+        learningPoint: "그림만으로 무엇을 보고 있는지는 알 수 없습니다.",
         question: "휴대전화의 사용 목적을 섣불리 단정하지 않으면서 모두가 핵심 설명을 들었는지 어떻게 확인할까요?",
         lesson: {
           concept: "QA.3 · 가정상황 확인",
@@ -580,7 +634,8 @@ const scenes = [
         cue: "왼쪽 탁자에 놓인 기록",
         title: "인수인계 기록 함께 확인하기",
         topic: "안전을 중시하는 의사소통",
-        observation: "왼쪽 두 사람이 탁자에 놓인 자료를 함께 봅니다. 교대할 때 남은 질문과 후속 확인 사항을 기록과 함께 전달할 수 있습니다.",
+        observation: "왼쪽 두 사람이 탁자에 놓인 자료를 함께 봅니다.",
+        learningPoint: "교대할 때 남은 질문과 후속 확인 사항을 기록과 함께 전달할 수 있습니다.",
         question: "다음 근무조가 같은 상황을 이해했는지 어떤 방식으로 확인할까요?",
         lesson: {
           concept: "CO.1 · 업무 소통",
@@ -600,7 +655,8 @@ const scenes = [
         cue: "가운데 왼쪽 노트에 기록하는 사람",
         title: "후속 확인 사항 적어 두기",
         topic: "기록과 업무 연속성",
-        observation: "참가자가 펼친 노트에 내용을 적습니다. 교대 후 확인할 일이 있다면 기록에 대상, 확인 시점과 담당을 남길 수 있습니다.",
+        observation: "참가자가 펼친 노트에 내용을 적습니다.",
+        learningPoint: "교대 후 확인할 일이 있다면 기록에 대상, 확인 시점과 담당을 남길 수 있습니다.",
         question: "개인 노트에 적은 내용을 다음 근무조도 확인해야 한다면 어디에 공유하면 좋을까요?",
         lesson: {
           concept: "WP.3 · 문서화",
@@ -620,7 +676,8 @@ const scenes = [
         cue: "게시판의 메모를 가리키는 두 사람",
         title: "공용 게시판에서 정보 공유하기",
         topic: "투명한 정보 공유",
-        observation: "한 사람이 게시판의 메모를 가리키고, 동료는 그쪽을 바라봅니다. 공용 게시판을 쓰면 구성원들이 같은 항목을 보고 이야기할 수 있습니다.",
+        observation: "한 사람이 게시판의 메모를 가리키고, 동료는 그쪽을 바라봅니다.",
+        learningPoint: "공용 게시판을 쓰면 구성원들이 같은 항목을 보고 이야기할 수 있습니다.",
         question: "게시한 정보의 변경과 최신 상태를 팀이 함께 알 수 있도록 어떻게 관리하면 좋을까요?",
         lesson: {
           concept: "CO.3 · 투명한 정보 공유",
@@ -640,7 +697,8 @@ const scenes = [
         cue: "오른쪽 출입문 근처에 서 있는 사람",
         title: "발언 기회 넓히기",
         topic: "존중하는 업무환경",
-        observation: "오른쪽에 서 있는 사람은 다른 쪽을 바라봅니다. 그림만으로 어떤 의견이 있는지, 대화를 들었는지 알 수 없습니다.",
+        observation: "오른쪽에 서 있는 사람은 다른 쪽을 바라봅니다.",
+        learningPoint: "그림만으로 어떤 의견이 있는지, 대화를 들었는지 알 수 없습니다.",
         question: "진행자는 참석자의 태도를 추정하지 않고 어떻게 발언 기회를 고르게 줄 수 있을까요?",
         lesson: {
           concept: "WE.2 · 의견 존중",
@@ -669,7 +727,8 @@ const scenes = [
         cue: "왼쪽에서 손을 든 작업자와 몸을 돌린 동료",
         title: "우려를 먼저 듣고 되짚기",
         topic: "우려를 말할 수 있는 분위기",
-        observation: "한 사람이 손을 들고 이야기하고, 맞은편 동료가 그쪽을 바라봅니다. 이야기를 끝까지 듣는 것은 우려의 내용을 확인하는 출발점입니다.",
+        observation: "한 사람이 손을 들고 이야기하고, 맞은편 동료가 그쪽을 바라봅니다.",
+        learningPoint: "이야기를 끝까지 듣는 것은 우려의 내용을 확인하는 출발점입니다.",
         question: "우려를 제기한 사람과 진행자가 같은 쟁점을 이해했는지 어떻게 확인할까요?",
         lesson: {
           concept: "RC.1 · 안전중시 업무환경 정책",
@@ -689,7 +748,8 @@ const scenes = [
         cue: "아래쪽 탁자 위 두 장의 자료와 가리키는 손",
         title: "관찰 내용과 우려의 근거 나누기",
         topic: "우려의 근거 확인",
-        observation: "탁자 위에 두 장의 자료가 놓여 있고 동료가 한 장을 가리킵니다. 자료를 대조할 때 직접 확인한 것과 설명이 필요한 부분을 구분할 수 있습니다.",
+        observation: "탁자 위에 두 장의 자료가 놓여 있고 동료가 한 장을 가리킵니다.",
+        learningPoint: "자료를 대조할 때 직접 확인한 것과 설명이 필요한 부분을 구분할 수 있습니다.",
         question: "우려가 접수된 뒤 확인된 사실과 추가로 조사할 항목을 어떻게 구분할까요?",
         lesson: {
           concept: "PI.2 · 문제 평가",
@@ -709,7 +769,8 @@ const scenes = [
         cue: "오른쪽 위 일정 게시판에 메모를 붙이는 손",
         title: "다음 회신을 약속하고 기록하기",
         topic: "우려에 대한 후속 소통",
-        observation: "한 사람이 일정 게시판에 메모를 붙입니다. 우려를 접수할 때 담당, 다음 회신 시점과 확인 범위를 정하면 제기자와 진행 상황을 공유할 수 있습니다.",
+        observation: "한 사람이 일정 게시판에 메모를 붙입니다.",
+        learningPoint: "우려를 접수할 때 담당, 다음 회신 시점과 확인 범위를 정하면 제기자와 진행 상황을 공유할 수 있습니다.",
         question: "조사가 끝나지 않았을 때도 제기자에게 어떤 정보를 공유할 수 있을까요?",
         lesson: {
           concept: "CO.3 · 투명한 정보 공유",
@@ -729,7 +790,8 @@ const scenes = [
         cue: "오른쪽 접수함 앞에 든 봉투",
         title: "다른 우려 제기 경로 안내하기",
         topic: "독립적인 우려 제기 경로",
-        observation: "오른쪽 사람이 접수함 앞에서 봉투를 들고 있습니다. 공개 회의나 직속 보고 경로로 우려를 전달하기 어려운 상황을 가정해 봅니다.",
+        observation: "오른쪽 사람이 접수함 앞에서 봉투를 들고 있습니다.",
+        learningPoint: "공개 회의나 직속 보고 경로로 우려를 전달하기 어려운 상황을 가정해 봅니다.",
         question: "직속 보고 경로로 말하기 어렵다는 사람에게 어떤 선택지를 안내할까요?",
         lesson: {
           concept: "RC.2 · 안전건의 독립 프로세스",
@@ -758,7 +820,8 @@ const scenes = [
         cue: "왼쪽 탁자 위 사진과 자료를 가리키는 손",
         title: "사례의 확인된 사실부터 읽기",
         topic: "운전경험 자료 확인",
-        observation: "참가자가 사진과 자료를 가리키며 동료와 이야기합니다. 사례를 소개할 때 원자료의 사실과 토론 중 해석을 구분해 읽을 수 있습니다.",
+        observation: "참가자가 사진과 자료를 가리키며 동료와 이야기합니다.",
+        learningPoint: "사례를 소개할 때 원자료의 사실과 토론 중 해석을 구분해 읽을 수 있습니다.",
         question: "사진과 기록이 보여주는 범위 밖의 내용을 설명하려면 무엇이 필요할까요?",
         lesson: {
           concept: "CL.1 · 운전경험",
@@ -778,7 +841,8 @@ const scenes = [
         cue: "가운데 왼쪽 게시판의 두 색 메모",
         title: "사실과 해석을 별도로 정리하기",
         topic: "추정을 검토할 수 있게 기록하기",
-        observation: "참가자가 서로 다른 색의 메모가 있는 게시판을 가리킵니다. 회의에서 확인된 내용과 검토가 필요한 해석을 눈에 띄게 나누어 기록할 수 있습니다.",
+        observation: "참가자가 서로 다른 색의 메모가 있는 게시판을 가리킵니다.",
+        learningPoint: "회의에서 확인된 내용과 검토가 필요한 해석을 눈에 띄게 나누어 기록할 수 있습니다.",
         question: "새 증거가 기존 해석과 다를 때 어떻게 기록을 바꾸면 좋을까요?",
         lesson: {
           concept: "QA.3 · 가정상황 확인",
@@ -798,7 +862,8 @@ const scenes = [
         cue: "오른쪽 가운데 탁자에서 카드를 작성하는 사람",
         title: "재발방지 조치에 담당과 확인 기준 붙이기",
         topic: "개선 조치 구체화",
-        observation: "한 사람이 탁자에서 카드에 적고 동료가 함께 봅니다. 교육 회의에서 조치 항목, 담당, 완료 확인 기준을 남길 수 있습니다.",
+        observation: "한 사람이 탁자에서 카드에 적고 동료가 함께 봅니다.",
+        learningPoint: "교육 회의에서 조치 항목, 담당, 완료 확인 기준을 남길 수 있습니다.",
         question: "토론에서 나온 조치가 실제로 실행됐는지 무엇으로 확인할까요?",
         lesson: {
           concept: "PI.3 · 문제 해결",
@@ -818,7 +883,8 @@ const scenes = [
         cue: "오른쪽 격자판 옆에서 카드를 가리키는 두 사람",
         title: "완료와 재발방지 효과를 구분하기",
         topic: "조치 후 학습",
-        observation: "두 사람이 진행 게시판 옆에서 카드를 두고 대화합니다. 조치가 완료됐는지와 그 결과가 원하는 변화를 냈는지는 시간을 두고 구분해 검토할 수 있습니다.",
+        observation: "두 사람이 진행 게시판 옆에서 카드를 두고 대화합니다.",
+        learningPoint: "조치가 완료됐는지와 그 결과가 원하는 변화를 냈는지는 시간을 두고 구분해 검토할 수 있습니다.",
         question: "조치가 완료됐더라도 어떤 근거가 있어야 효과를 평가할 수 있을까요?",
         lesson: {
           concept: "LA.7 · 지속적 진단",
@@ -838,32 +904,54 @@ const scenes = [
 ];
 
 const classroomOrigin = "https://culture-spot.ai.studio";
-const contentEdition = "0.9.0";
+const contentEdition = "0.12.0";
+const referenceSources = {
+  commonLanguage: { title: "NRC · NUREG-2165, Safety Culture Common Language (2014)", url: "https://www.nrc.gov/reading-rm/doc-collections/nuregs/staff/sr2165/index" },
+  concerns: { title: "NRC · Safety Conscious Work Environment", url: "https://www.nrc.gov/facilities-safety/safety-culture/safety-conscious-work-environment" },
+};
+const conceptNames = {
+  "CL.1": "Operating Experience",
+  "CO.1": "Work Process Communications",
+  "CO.3": "Free Flow of Information",
+  "LA.7": "Constant Examination",
+  "PI.2": "Evaluation",
+  "PI.3": "Resolution",
+  "QA.2": "Challenge the Unknown",
+  "QA.3": "Challenge Assumptions",
+  "RC.1": "Safety-Conscious Work Environment Policy",
+  "RC.2": "Alternate Process for Raising Concerns",
+  "WE.2": "Opinions are Valued",
+  "WP.3": "Documentation",
+};
 const editorialStatus = "pilot-review-pending";
 
 const courseContents = {
   briefing: {
-    goal: "관찰한 행동과 근거 없이 추정한 의도를 구분한다.",
+    goal: "작업 전 설명에서 확인한 사실과 추정을 구분하고, 서로의 이해를 확인할 질문을 만든다.",
     debrief: "다음 브리핑에서 서로의 이해를 확인할 질문을 한 문장으로 작성하세요.",
     source: "NSC Academy 작업 전 브리핑 가상 시나리오",
+    references: ["commonLanguage"],
     artwork: "ImageGen 가상 교육 삽화 · 제작 기록 docs/ART.md",
   },
   handover: {
-    goal: "남은 확인 항목과 담당·시점을 인수인계할 수 있다.",
+    goal: "인수인계에서 확인된 상태와 남은 일을 구분하고, 후속 확인의 근거·담당·시점을 전달한다.",
     debrief: "확인된 내용, 남은 항목, 담당과 시점이 들어간 교대 기록을 한 줄로 남겨보세요.",
     source: "NSC Academy 교대 인수인계 가상 시나리오",
+    references: ["commonLanguage"],
     artwork: "ImageGen 가상 교육 삽화 · 제작 기록 docs/ART.md",
   },
   "raising-concerns": {
-    goal: "우려를 되짚고 확인 과정과 다음 회신 시점을 설명한다.",
+    goal: "동료의 우려를 되짚고, 대조할 근거와 다음 회신 시점·경로를 설명한다.",
     debrief: "접수한 우려에 대해 확인된 내용, 남은 내용, 다음 연락을 20초 안에 말해보세요.",
     source: "NSC Academy 우려 제기와 답변 가상 시나리오",
+    references: ["commonLanguage", "concerns"],
     artwork: "ImageGen 가상 교육 삽화 · 제작 기록 docs/ART.md",
   },
   "operating-experience": {
-    goal: "확인된 사실, 가설, 조치의 효과를 나누어 판단한다.",
+    goal: "확인된 사실과 가설을 구분하고, 조치 완료와 재발방지 효과를 각각 설명한다.",
     debrief: "자신의 조치안에 완료 증거와 효과 확인 증거를 하나씩 붙여보세요.",
     source: "NSC Academy 운전경험 학습 회의 가상 시나리오",
+    references: ["commonLanguage"],
     artwork: "ImageGen 가상 교육 삽화 · 제작 기록 docs/ART.md",
   },
 };
@@ -1036,6 +1124,41 @@ function action(label, className, onClick, focusKey) {
   if (focusKey) element.dataset.focus = focusKey;
   element.addEventListener("click", onClick);
   return element;
+}
+
+function guideImage(pose, size) {
+  const picture = make("img", "guide-illustration");
+  picture.src = `./assets/guide/${pose}.webp`;
+  picture.alt = "";
+  picture.width = size;
+  picture.height = size;
+  picture.loading = "lazy";
+  picture.decoding = "async";
+  return picture;
+}
+
+function editionLabel() {
+  const label = make("p", "content-edition", `콘텐츠 판본 ${contentEdition}`);
+  label.dataset.contentEdition = contentEdition;
+  return label;
+}
+
+function sceneProvenance(item) {
+  const course = courseContents[item.id];
+  const disclosure = make("details", "scene-provenance");
+  const list = make("ul");
+  for (const key of course.references) {
+    const source = referenceSources[key];
+    const link = make("a", "", source.title);
+    link.href = source.url;
+    const entry = make("li");
+    entry.append(link);
+    list.append(entry);
+  }
+  disclosure.append(make("summary", "", "장면 출처와 적용 범위"),
+    make("p", "", `사례·문항·해설 · ${course.source}. 장면 이미지는 ImageGen으로 제작한 가상 교육 삽화입니다.`),
+    make("p", "", "아래 문서는 공통언어 연결에 사용했습니다. 그림에서 확인한 행동과 교육용 가정을 구분해 보세요."), list);
+  return disclosure;
 }
 
 function announce(message) {
@@ -1262,7 +1385,8 @@ function showNotes(found) {
   actions.replaceChildren();
   if (selected) {
     body.append(make("span", "tag", selected.topic), make("h3", "", selected.title),
-      make("p", "", `관찰과 학습 포인트 · ${selected.observation}`));
+      make("p", "", `관찰한 사실 · ${selected.observation}`),
+      make("p", "learning-point", `학습 포인트 · ${selected.learningPoint}`));
     const detail = make("div", "topic");
     if (isHeat) {
       detail.append(make("strong", "", `가상 ${sampleSize}명 중 ${selected.count}명 선택 · ${percent(selected.count, sampleSize)}%`));
@@ -1272,6 +1396,10 @@ function showNotes(found) {
     if (!isHeat) body.append(renderLesson(selected));
   } else {
     const empty = make("div", "empty");
+    if (!isHeat) {
+      empty.classList.add("observe-guide");
+      empty.append(guideImage("observe", 144));
+    }
     empty.append(make("p", "", isHeat
       ? "가상 참가자가 어떤 단서를 더 자주 찾았는지 비교하세요. 한 사람이 여러 단서를 선택할 수 있습니다."
       : "그림이나 단서 목록에서 단서를 고르면 관찰한 행동과 토론 질문이 여기에 표시됩니다."));
@@ -1379,7 +1507,9 @@ function assessmentForm(item, criteria, example) {
         make("p", "", `1점 · ${partial}`), make("p", "", `2점 · ${complete}`));
       checks.append(row);
     });
-    feedback.replaceChildren(feedbackTitle,
+    const heading = make("header", "feedback-guide");
+    heading.append(feedbackTitle, guideImage("review", 160));
+    feedback.replaceChildren(heading,
       make("p", "", "문항별 0–2점, 세 문항 합계 0–6점입니다. 기준에 해당하는 내용이 없으면 0점입니다."),
       checks, make("h4", "", "응답 예시"), make("p", "assessment-example", example));
     feedback.hidden = false;
@@ -1462,7 +1592,7 @@ function printAssessment(item, mode) {
     "teacher-print": "강사용 채점지", "student-print": "학생용 활동지", guide: "교사용 수업 안내",
   }[mode];
   title.append(make("p", "", "NSC Academy · CULTURE SPOT"),
-    make("h1", "", `${item.title} · ${material}`), make("p", "", lessonGoals[item.id]));
+    make("h1", "", `${item.title} · ${material}`), make("p", "", courseContents[item.id].goal));
   const entry = make("p", "", "공개판의 해당 그림");
   const address = make("a", "", `culture-spot.ai.studio/#play-${item.id}`);
   address.href = new URL(`#play-${item.id}`, classroomOrigin).href;
@@ -1533,6 +1663,7 @@ function render() {
     followUp.replaceChildren(renderFollowUp(scene, true));
     get("follow-up").open = false;
     get("assessment-body").replaceChildren(assessmentContent(scene, "student"));
+    get("game-provenance").replaceChildren(sceneProvenance(scene));
     get("scene-assessment").open = false;
   }
   if (focusKey) document.querySelector(`[data-focus="${CSS.escape(focusKey)}"]`)?.focus({ preventScroll: true });
@@ -1604,7 +1735,7 @@ window.addEventListener("online", () => {
 window.addEventListener("offline", showNetworkStatus);
 
 function printTextWorksheet(...contents) {
-  get("text-worksheet").replaceChildren(...contents);
+  get("text-worksheet").replaceChildren(...contents, editionLabel());
   document.body.classList.add("text-worksheet-print");
   window.print();
 }
@@ -1614,6 +1745,7 @@ get("student-worksheet").addEventListener("click", () => {
   for (const spot of scene.spots) {
     const card = make("li");
     card.append(make("h2", "", spot.cue), make("p", "", spot.observation),
+      make("p", "learning-point", spot.learningPoint),
       make("p", "", spot.lesson.discussion), make("p", "response-line", "토론 메모"));
     cards.append(card);
   }
@@ -1709,7 +1841,7 @@ function classroomDetails(item, includeDiscussion) {
     const label = make("div", "classroom-clue-label");
     label.append(make("span", "classroom-number", String(position + 1)), make("h3", "", spot.title),
       make("span", "classroom-rate", `가상 ${spot.count}/${sampleSize}명 · ${percent(spot.count, sampleSize)}%`));
-    entry.append(label, make("p", "", spot.observation));
+    entry.append(label, make("p", "", spot.observation), make("p", "learning-point", spot.learningPoint));
     if (includeDiscussion) {
       const question = make("p", "classroom-question");
       question.append(make("strong", "", "함께 토론하기"), document.createTextNode(spot.lesson.discussion));
@@ -1738,7 +1870,7 @@ function classroomScene(item, index) {
   links.append(action("장면 QR", "quiet", () => openShareQr(`#classroom-${item.id}`, `${item.title} · 교실 공유`, item.id)),
     action("장면 링크 복사", "quiet", () => copyClassroom(item.id)));
   head.append(links);
-  section.append(head, classroomDetails(item, true));
+  section.append(head, classroomDetails(item, true), sceneProvenance(item));
   return section;
 }
 
@@ -1979,6 +2111,8 @@ get("lesson-print").addEventListener("click", () => {
 });
 window.addEventListener("afterprint", () => document.body.classList.remove("worksheet-print"));
 
+for (const slot of document.querySelectorAll("[data-edition-slot]")) slot.replaceWith(editionLabel());
+
 const qrDialog = get("classroom-qr");
 const qrImage = get("classroom-qr-image");
 const defaultQr = qrImage.getAttribute("src");
@@ -2032,13 +2166,6 @@ const lessonTimes = {
   10: [2, 3, 2, 3],
   15: [2, 5, 3, 5],
   30: [4, 9, 6, 11],
-};
-
-const lessonGoals = {
-  briefing: "작업 전 설명에서 확인한 사실을 말하고, 서로 같은 내용을 이해했는지 확인할 질문을 만든다.",
-  handover: "인수인계에서 완료된 일과 남은 일을 구분하고, 남은 확인의 담당과 시점을 전달한다.",
-  "raising-concerns": "동료의 우려를 되짚고, 확인할 근거와 다음 회신 시점을 정한다.",
-  "operating-experience": "확인된 사실과 원인 가설을 구분하고, 재발방지 조치의 완료와 효과를 각각 설명한다.",
 };
 
 const teacherKey = "nsc-edu-003.teacher.v1";
@@ -2162,7 +2289,7 @@ function renderTeacher(focusStage = false) {
   const body = get("teacher-stage-body");
   body.replaceChildren();
   if (step === 0) {
-    body.append(make("h3", "", "학습 목표"), make("p", "", lessonGoals[item.id]),
+    body.append(make("h3", "", "학습 목표"), make("p", "", courseContents[item.id].goal),
       make("p", "", "학생들이 선택한 장면을 열 수 있도록 링크 또는 QR을 공유하세요."));
   } else if (step === 1) {
     body.append(make("p", "", "그림에서 인물이나 사물을 누르거나 단서 목록에서 선택하세요."),
@@ -2333,15 +2460,17 @@ if ("serviceWorker" in navigator) {
       <div id="review-list"></div>
     </details>
     <div id="announce" class="sr-only" role="status" aria-atomic="true"></div>
-    <footer><span>NSC Academy · CULTURE SPOT</span><span>가상의 교육용 장면</span></footer>
+    <div id="game-provenance"></div>
+    <footer><span>NSC Academy · CULTURE SPOT</span><span data-edition-slot></span></footer>
   </main>
   <main id="student" hidden aria-labelledby="student-title" tabindex="-1">
-    <header class="classroom-header">
+    <header class="classroom-header welcome-header">
       <div>
         <p class="kicker">NSC ACADEMY <span></span> 원자력안전문화</p>
         <h1 id="student-title">학생용 시작 화면</h1>
         <p class="intro-copy">그림 속 행동을 찾고, 무엇을 더 확인해야 하는지 생각해 보세요. 한 장면에 약 3–5분이 걸립니다.</p>
       </div>
+      <img class="guide-welcome" src="./assets/guide/welcome.webp" width="256" height="256" alt="" loading="lazy" decoding="async">
     </header>
     <p class="student-instructions">강사가 안내한 장면을 선택하세요. 그림을 누르거나 <strong>단서 보기</strong>에서 단서를 고를 수 있습니다.</p>
     <nav id="student-scenes" aria-label="학생용 장면 선택"></nav>
@@ -2370,7 +2499,11 @@ if ("serviceWorker" in navigator) {
   <main id="classroom" hidden aria-labelledby="classroom-title" tabindex="-1">
     <header class="classroom-header">
       <div>
-        <h1 id="classroom-title">교실 공유</h1>
+        <div class="guide-heading">
+          <h1 id="classroom-title">교실 공유</h1>
+          <img src="./assets/guide/share.webp" width="160" height="160" alt="" loading="lazy" decoding="async">
+        </div>
+        <p data-edition-slot></p>
         <p class="intro-copy">원자력안전문화 네 장면의 핵심 단서와 토론 질문을 함께 살펴보세요.</p>
       </div>
       <div class="classroom-actions">
@@ -2404,7 +2537,7 @@ if ("serviceWorker" in navigator) {
       </div>
     </details>
     <nav id="classroom-nav" aria-label="교실 공유 장면 이동"></nav>
-    <p class="classroom-legend"><strong>가상 히트맵</strong> · 장면별 가상 참가자 40명의 예시입니다. 한 사람이 여러 단서를 선택할 수 있습니다.</p>
+    <p class="classroom-legend field-notes"><strong>가상 히트맵</strong> · 장면별 가상 참가자 40명의 예시입니다. 한 사람이 여러 단서를 선택할 수 있습니다.</p>
     <p class="classroom-scale"><span class="legend" aria-hidden="true"></span>낮음 &lt;40% · 중간 40–74% · 높음 ≥75%</p>
     <div id="classroom-scenes"></div>
   </main>
@@ -2412,7 +2545,10 @@ if ("serviceWorker" in navigator) {
     <header class="classroom-header">
       <div>
         <p class="kicker">NSC ACADEMY <span></span> CULTURE SPOT</p>
-        <h1 id="teacher-title">교사용 수업 모드</h1>
+        <div class="guide-heading">
+          <h1 id="teacher-title">교사용 수업 모드</h1>
+          <img src="./assets/guide/teach.webp" width="160" height="160" alt="" loading="lazy" decoding="async">
+        </div>
         <p class="intro-copy">한 장면을 선택하고 준비부터 토론까지 순서대로 진행하세요.</p>
       </div>
       <div class="classroom-actions">
@@ -2420,6 +2556,7 @@ if ("serviceWorker" in navigator) {
         <a class="quiet route-link" href="#classroom">교실 공유 화면</a>
       </div>
     </header>
+    <p data-edition-slot></p>
     <ol id="teacher-steps" aria-label="수업 단계"></ol>
     <p id="teacher-status" role="status"></p>
     <fieldset id="teacher-settings">
@@ -2457,6 +2594,7 @@ if ("serviceWorker" in navigator) {
     <img id="classroom-qr-image" src="data:image/png;base64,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" width="688" height="688" loading="lazy"
       alt="CULTURE SPOT 교실 공유 화면으로 연결되는 QR 코드">
     <p><a id="qr-address" class="qr-address" href="https://culture-spot.ai.studio/#classroom">https://culture-spot.ai.studio/#classroom</a></p>
+    <p data-edition-slot></p>
     <form method="dialog" class="qr-actions">
       <button class="quiet" autofocus>닫기</button>
       <button class="primary" id="print-classroom-qr" type="button" disabled>QR 인쇄</button>

@@ -1,30 +1,52 @@
 export const classroomOrigin = "https://culture-spot.ai.studio";
-export const contentEdition = "0.9.0";
+export const contentEdition = "0.12.0";
+export const referenceSources = {
+  commonLanguage: { title: "NRC · NUREG-2165, Safety Culture Common Language (2014)", url: "https://www.nrc.gov/reading-rm/doc-collections/nuregs/staff/sr2165/index" },
+  concerns: { title: "NRC · Safety Conscious Work Environment", url: "https://www.nrc.gov/facilities-safety/safety-culture/safety-conscious-work-environment" },
+};
+export const conceptNames = {
+  "CL.1": "Operating Experience",
+  "CO.1": "Work Process Communications",
+  "CO.3": "Free Flow of Information",
+  "LA.7": "Constant Examination",
+  "PI.2": "Evaluation",
+  "PI.3": "Resolution",
+  "QA.2": "Challenge the Unknown",
+  "QA.3": "Challenge Assumptions",
+  "RC.1": "Safety-Conscious Work Environment Policy",
+  "RC.2": "Alternate Process for Raising Concerns",
+  "WE.2": "Opinions are Valued",
+  "WP.3": "Documentation",
+};
 export const editorialStatus = "pilot-review-pending";
 
 export const courseContents = {
   briefing: {
-    goal: "관찰한 행동과 근거 없이 추정한 의도를 구분한다.",
+    goal: "작업 전 설명에서 확인한 사실과 추정을 구분하고, 서로의 이해를 확인할 질문을 만든다.",
     debrief: "다음 브리핑에서 서로의 이해를 확인할 질문을 한 문장으로 작성하세요.",
     source: "NSC Academy 작업 전 브리핑 가상 시나리오",
+    references: ["commonLanguage"],
     artwork: "ImageGen 가상 교육 삽화 · 제작 기록 docs/ART.md",
   },
   handover: {
-    goal: "남은 확인 항목과 담당·시점을 인수인계할 수 있다.",
+    goal: "인수인계에서 확인된 상태와 남은 일을 구분하고, 후속 확인의 근거·담당·시점을 전달한다.",
     debrief: "확인된 내용, 남은 항목, 담당과 시점이 들어간 교대 기록을 한 줄로 남겨보세요.",
     source: "NSC Academy 교대 인수인계 가상 시나리오",
+    references: ["commonLanguage"],
     artwork: "ImageGen 가상 교육 삽화 · 제작 기록 docs/ART.md",
   },
   "raising-concerns": {
-    goal: "우려를 되짚고 확인 과정과 다음 회신 시점을 설명한다.",
+    goal: "동료의 우려를 되짚고, 대조할 근거와 다음 회신 시점·경로를 설명한다.",
     debrief: "접수한 우려에 대해 확인된 내용, 남은 내용, 다음 연락을 20초 안에 말해보세요.",
     source: "NSC Academy 우려 제기와 답변 가상 시나리오",
+    references: ["commonLanguage", "concerns"],
     artwork: "ImageGen 가상 교육 삽화 · 제작 기록 docs/ART.md",
   },
   "operating-experience": {
-    goal: "확인된 사실, 가설, 조치의 효과를 나누어 판단한다.",
+    goal: "확인된 사실과 가설을 구분하고, 조치 완료와 재발방지 효과를 각각 설명한다.",
     debrief: "자신의 조치안에 완료 증거와 효과 확인 증거를 하나씩 붙여보세요.",
     source: "NSC Academy 운전경험 학습 회의 가상 시나리오",
+    references: ["commonLanguage"],
     artwork: "ImageGen 가상 교육 삽화 · 제작 기록 docs/ART.md",
   },
 };

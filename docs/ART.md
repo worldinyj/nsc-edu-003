@@ -26,3 +26,20 @@
 자산 `public/assets/operating-experience.webp`
 
 > Scientific-educational illustration, 3:2 landscape, polished editorial painterly photorealism, clean fictional Korean nuclear safety culture classroom used for operating experience learning. Natural daylight, navy workwear with restrained teal accents. Four distinct activities in a single coherent wide angle scene: LEFT (x 21%) a small printed picture of an ordinary meeting room and paper notes are laid on a desk, a Korean instructor pointing to the print while two colleagues look; CENTER-LEFT (x 41%) a female worker points to one of two visibly separate groups of very plain nontext yellow and blue sticky notes on a matte planning wall; CENTER-RIGHT (x 66%) a Korean man at the table writes an action card with a pen, a separately visible second colleague watches; RIGHT (x 86%) two Korean staff beside a simple calendar-like grid and three big blank status cards, one person moving a turquoise card on the board and the other discussing it. Subjects and objects spatially separable for interactive hotspots, no collage dividers. Show authentic hand gestures, natural gloves-free office environment, no legible text, no logos, no watermark, no software controls, no operational systems or actual facility floor plan.
+
+## 안내 수달과 소품 · 콘텐츠 판본 0.12.0
+
+사용자가 첨부한 3×2 클레이 캐릭터 이미지를 시각 레퍼런스로 사용해 내장 ImageGen에서 여섯 칸의 새 스프라이트 시트를 만들었다. 참조의 질감, 노란 안전모, 청록 조끼와 블록 색을 이어받았다. 새 시트는 배포 화면에 필요한 칸만 분리하고 투명도를 유지해 WebP로 저장했다. 캐릭터가 들어가는 위치는 그림 단서와 분리했다. 인쇄물의 본문은 교육 문항과 판본을 담고 안내 캐릭터는 화면에서 쓰인다.
+
+| 자산 | 배치 |
+| --- | --- |
+| `public/assets/guide/welcome.webp` | 학생용 시작 화면 · 손을 흔드는 환영 동작 |
+| `public/assets/guide/observe.webp` | 관찰 노트 · 돋보기로 살피는 동작 |
+| `public/assets/guide/share.webp` | 교실 공유 · 메가폰으로 토론을 권하는 동작 |
+| `public/assets/guide/review.webp` | 응답 피드백 · 작은 별로 활동 완료를 알리는 동작 |
+| `public/assets/guide/teach.webp` | 교사용 모드 · 헤드셋과 클립보드를 든 안내 동작 |
+| `public/assets/guide/field-notes.webp` | 교실 공유 안내 카드 · 콘·블록·잎 소품 |
+
+최종 생성 프롬프트
+
+> Use the supplied image as the mascot identity and visual style reference. Create a fresh transparent 3-column × 2-row landscape sprite atlas for CULTURE SPOT, a Korean safety culture observation classroom web game. Match the supplied art closely: cute cream round river otter with brown paws and tail, pea eyes, chocolate nose, tiny whiskers, coral cheek blush, polished soft handcrafted clay, bright warm golden construction helmet with plain cream shield, teal safety vest with white reflector straps, cheerful tactile coral-yellow-teal plastic block props. Six totally separate, centered sticker vignettes; each fully inside its equal-size cell with generous empty transparent gutters and margins; no overlaps between cells. Top left: otter waving hello next to a 3-block tower. Top middle: seated otter carefully examining an abstract clue card with a teal magnifier and little block. Top right: otter by two stacked blocks speaking into a tiny friendly coral megaphone to invite class discussion. Bottom left: delighted otter celebrating completion with two small clay stars and a coral block. Bottom middle: calm teacher-guide otter wearing a simple dark headset and holding a blank clipboard and pencil, one paw raised. Bottom right: a compact separate vignette of pastel coral and golden cones, teal block, and a tiny sprout, without character. Render crisp solid silhouettes at 60–160px usage, consistent proportions and clothing across poses, restrained little decorative accents, no text, no typography, no symbols resembling real organizations, no border, no panels, no shadows extending into gutters. Actual alpha transparency on everything between and around the 6 stickers.

@@ -1,6 +1,6 @@
 import { scenes, sampleSize } from "./scenes.mjs";
 import { hitSpot, loadProgress, loadStudy, percent, saveProgress, saveStudy } from "./engine.mjs";
-import { classroomOrigin, courseContents, followUpCases, lessonFormats, normalizeGroupCounts, readRoleRoute, roleRoute, sceneAssessments } from "./course.mjs";
+import { classroomOrigin, courseContents, followUpCases, lessonFormats, contentEdition, referenceSources, normalizeGroupCounts, readRoleRoute, roleRoute, sceneAssessments } from "./course.mjs";
 
 const get = id => document.getElementById(id);
 const storage = {
@@ -32,6 +32,41 @@ function action(label, className, onClick, focusKey) {
   if (focusKey) element.dataset.focus = focusKey;
   element.addEventListener("click", onClick);
   return element;
+}
+
+function guideImage(pose, size) {
+  const picture = make("img", "guide-illustration");
+  picture.src = `./assets/guide/${pose}.webp`;
+  picture.alt = "";
+  picture.width = size;
+  picture.height = size;
+  picture.loading = "lazy";
+  picture.decoding = "async";
+  return picture;
+}
+
+function editionLabel() {
+  const label = make("p", "content-edition", `콘텐츠 판본 ${contentEdition}`);
+  label.dataset.contentEdition = contentEdition;
+  return label;
+}
+
+function sceneProvenance(item) {
+  const course = courseContents[item.id];
+  const disclosure = make("details", "scene-provenance");
+  const list = make("ul");
+  for (const key of course.references) {
+    const source = referenceSources[key];
+    const link = make("a", "", source.title);
+    link.href = source.url;
+    const entry = make("li");
+    entry.append(link);
+    list.append(entry);
+  }
+  disclosure.append(make("summary", "", "장면 출처와 적용 범위"),
+    make("p", "", `사례·문항·해설 · ${course.source}. 장면 이미지는 ImageGen으로 제작한 가상 교육 삽화입니다.`),
+    make("p", "", "아래 문서는 공통언어 연결에 사용했습니다. 그림에서 확인한 행동과 교육용 가정을 구분해 보세요."), list);
+  return disclosure;
 }
 
 function announce(message) {
@@ -258,7 +293,8 @@ function showNotes(found) {
   actions.replaceChildren();
   if (selected) {
     body.append(make("span", "tag", selected.topic), make("h3", "", selected.title),
-      make("p", "", `관찰과 학습 포인트 · ${selected.observation}`));
+      make("p", "", `관찰한 사실 · ${selected.observation}`),
+      make("p", "learning-point", `학습 포인트 · ${selected.learningPoint}`));
     const detail = make("div", "topic");
     if (isHeat) {
       detail.append(make("strong", "", `가상 ${sampleSize}명 중 ${selected.count}명 선택 · ${percent(selected.count, sampleSize)}%`));
@@ -268,6 +304,10 @@ function showNotes(found) {
     if (!isHeat) body.append(renderLesson(selected));
   } else {
     const empty = make("div", "empty");
+    if (!isHeat) {
+      empty.classList.add("observe-guide");
+      empty.append(guideImage("observe", 144));
+    }
     empty.append(make("p", "", isHeat
       ? "가상 참가자가 어떤 단서를 더 자주 찾았는지 비교하세요. 한 사람이 여러 단서를 선택할 수 있습니다."
       : "그림이나 단서 목록에서 단서를 고르면 관찰한 행동과 토론 질문이 여기에 표시됩니다."));
@@ -375,7 +415,9 @@ function assessmentForm(item, criteria, example) {
         make("p", "", `1점 · ${partial}`), make("p", "", `2점 · ${complete}`));
       checks.append(row);
     });
-    feedback.replaceChildren(feedbackTitle,
+    const heading = make("header", "feedback-guide");
+    heading.append(feedbackTitle, guideImage("review", 160));
+    feedback.replaceChildren(heading,
       make("p", "", "문항별 0–2점, 세 문항 합계 0–6점입니다. 기준에 해당하는 내용이 없으면 0점입니다."),
       checks, make("h4", "", "응답 예시"), make("p", "assessment-example", example));
     feedback.hidden = false;
@@ -458,7 +500,7 @@ function printAssessment(item, mode) {
     "teacher-print": "강사용 채점지", "student-print": "학생용 활동지", guide: "교사용 수업 안내",
   }[mode];
   title.append(make("p", "", "NSC Academy · CULTURE SPOT"),
-    make("h1", "", `${item.title} · ${material}`), make("p", "", lessonGoals[item.id]));
+    make("h1", "", `${item.title} · ${material}`), make("p", "", courseContents[item.id].goal));
   const entry = make("p", "", "공개판의 해당 그림");
   const address = make("a", "", `culture-spot.ai.studio/#play-${item.id}`);
   address.href = new URL(`#play-${item.id}`, classroomOrigin).href;
@@ -529,6 +571,7 @@ function render() {
     followUp.replaceChildren(renderFollowUp(scene, true));
     get("follow-up").open = false;
     get("assessment-body").replaceChildren(assessmentContent(scene, "student"));
+    get("game-provenance").replaceChildren(sceneProvenance(scene));
     get("scene-assessment").open = false;
   }
   if (focusKey) document.querySelector(`[data-focus="${CSS.escape(focusKey)}"]`)?.focus({ preventScroll: true });
@@ -600,7 +643,7 @@ window.addEventListener("online", () => {
 window.addEventListener("offline", showNetworkStatus);
 
 function printTextWorksheet(...contents) {
-  get("text-worksheet").replaceChildren(...contents);
+  get("text-worksheet").replaceChildren(...contents, editionLabel());
   document.body.classList.add("text-worksheet-print");
   window.print();
 }
@@ -610,6 +653,7 @@ get("student-worksheet").addEventListener("click", () => {
   for (const spot of scene.spots) {
     const card = make("li");
     card.append(make("h2", "", spot.cue), make("p", "", spot.observation),
+      make("p", "learning-point", spot.learningPoint),
       make("p", "", spot.lesson.discussion), make("p", "response-line", "토론 메모"));
     cards.append(card);
   }
@@ -705,7 +749,7 @@ function classroomDetails(item, includeDiscussion) {
     const label = make("div", "classroom-clue-label");
     label.append(make("span", "classroom-number", String(position + 1)), make("h3", "", spot.title),
       make("span", "classroom-rate", `가상 ${spot.count}/${sampleSize}명 · ${percent(spot.count, sampleSize)}%`));
-    entry.append(label, make("p", "", spot.observation));
+    entry.append(label, make("p", "", spot.observation), make("p", "learning-point", spot.learningPoint));
     if (includeDiscussion) {
       const question = make("p", "classroom-question");
       question.append(make("strong", "", "함께 토론하기"), document.createTextNode(spot.lesson.discussion));
@@ -734,7 +778,7 @@ function classroomScene(item, index) {
   links.append(action("장면 QR", "quiet", () => openShareQr(`#classroom-${item.id}`, `${item.title} · 교실 공유`, item.id)),
     action("장면 링크 복사", "quiet", () => copyClassroom(item.id)));
   head.append(links);
-  section.append(head, classroomDetails(item, true));
+  section.append(head, classroomDetails(item, true), sceneProvenance(item));
   return section;
 }
 
@@ -975,6 +1019,8 @@ get("lesson-print").addEventListener("click", () => {
 });
 window.addEventListener("afterprint", () => document.body.classList.remove("worksheet-print"));
 
+for (const slot of document.querySelectorAll("[data-edition-slot]")) slot.replaceWith(editionLabel());
+
 const qrDialog = get("classroom-qr");
 const qrImage = get("classroom-qr-image");
 const defaultQr = qrImage.getAttribute("src");
@@ -1028,13 +1074,6 @@ const lessonTimes = {
   10: [2, 3, 2, 3],
   15: [2, 5, 3, 5],
   30: [4, 9, 6, 11],
-};
-
-const lessonGoals = {
-  briefing: "작업 전 설명에서 확인한 사실을 말하고, 서로 같은 내용을 이해했는지 확인할 질문을 만든다.",
-  handover: "인수인계에서 완료된 일과 남은 일을 구분하고, 남은 확인의 담당과 시점을 전달한다.",
-  "raising-concerns": "동료의 우려를 되짚고, 확인할 근거와 다음 회신 시점을 정한다.",
-  "operating-experience": "확인된 사실과 원인 가설을 구분하고, 재발방지 조치의 완료와 효과를 각각 설명한다.",
 };
 
 const teacherKey = "nsc-edu-003.teacher.v1";
@@ -1158,7 +1197,7 @@ function renderTeacher(focusStage = false) {
   const body = get("teacher-stage-body");
   body.replaceChildren();
   if (step === 0) {
-    body.append(make("h3", "", "학습 목표"), make("p", "", lessonGoals[item.id]),
+    body.append(make("h3", "", "학습 목표"), make("p", "", courseContents[item.id].goal),
       make("p", "", "학생들이 선택한 장면을 열 수 있도록 링크 또는 QR을 공유하세요."));
   } else if (step === 1) {
     body.append(make("p", "", "그림에서 인물이나 사물을 누르거나 단서 목록에서 선택하세요."),

@@ -1,4 +1,4 @@
-const cacheName = "culture-spot-recovery-v0.11.1";
+const cacheName = "culture-spot-recovery-v0.12.0";
 const scope = new URL(self.registration.scope);
 const shell = new URL("./", scope).href;
 

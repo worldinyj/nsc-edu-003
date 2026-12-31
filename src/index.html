@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="culture-spot-version" content="development">
+  <meta name="culture-spot-content-edition" content="development">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="그림에서 원자력안전문화 행동을 발견하고 가상 히트맵으로 복습하는 NSC Academy 교육 게임">
   <meta name="theme-color" content="#f5f6f1">
@@ -125,15 +126,17 @@
       <div id="review-list"></div>
     </details>
     <div id="announce" class="sr-only" role="status" aria-atomic="true"></div>
-    <footer><span>NSC Academy · CULTURE SPOT</span><span>가상의 교육용 장면</span></footer>
+    <div id="game-provenance"></div>
+    <footer><span>NSC Academy · CULTURE SPOT</span><span data-edition-slot></span></footer>
   </main>
   <main id="student" hidden aria-labelledby="student-title" tabindex="-1">
-    <header class="classroom-header">
+    <header class="classroom-header welcome-header">
       <div>
         <p class="kicker">NSC ACADEMY <span></span> 원자력안전문화</p>
         <h1 id="student-title">학생용 시작 화면</h1>
         <p class="intro-copy">그림 속 행동을 찾고, 무엇을 더 확인해야 하는지 생각해 보세요. 한 장면에 약 3–5분이 걸립니다.</p>
       </div>
+      <img class="guide-welcome" src="./assets/guide/welcome.webp" width="256" height="256" alt="" loading="lazy" decoding="async">
     </header>
     <p class="student-instructions">강사가 안내한 장면을 선택하세요. 그림을 누르거나 <strong>단서 보기</strong>에서 단서를 고를 수 있습니다.</p>
     <nav id="student-scenes" aria-label="학생용 장면 선택"></nav>
@@ -162,7 +165,11 @@
   <main id="classroom" hidden aria-labelledby="classroom-title" tabindex="-1">
     <header class="classroom-header">
       <div>
-        <h1 id="classroom-title">교실 공유</h1>
+        <div class="guide-heading">
+          <h1 id="classroom-title">교실 공유</h1>
+          <img src="./assets/guide/share.webp" width="160" height="160" alt="" loading="lazy" decoding="async">
+        </div>
+        <p data-edition-slot></p>
         <p class="intro-copy">원자력안전문화 네 장면의 핵심 단서와 토론 질문을 함께 살펴보세요.</p>
       </div>
       <div class="classroom-actions">
@@ -196,7 +203,7 @@
       </div>
     </details>
     <nav id="classroom-nav" aria-label="교실 공유 장면 이동"></nav>
-    <p class="classroom-legend"><strong>가상 히트맵</strong> · 장면별 가상 참가자 40명의 예시입니다. 한 사람이 여러 단서를 선택할 수 있습니다.</p>
+    <p class="classroom-legend field-notes"><strong>가상 히트맵</strong> · 장면별 가상 참가자 40명의 예시입니다. 한 사람이 여러 단서를 선택할 수 있습니다.</p>
     <p class="classroom-scale"><span class="legend" aria-hidden="true"></span>낮음 &lt;40% · 중간 40–74% · 높음 ≥75%</p>
     <div id="classroom-scenes"></div>
   </main>
@@ -204,7 +211,10 @@
     <header class="classroom-header">
       <div>
         <p class="kicker">NSC ACADEMY <span></span> CULTURE SPOT</p>
-        <h1 id="teacher-title">교사용 수업 모드</h1>
+        <div class="guide-heading">
+          <h1 id="teacher-title">교사용 수업 모드</h1>
+          <img src="./assets/guide/teach.webp" width="160" height="160" alt="" loading="lazy" decoding="async">
+        </div>
         <p class="intro-copy">한 장면을 선택하고 준비부터 토론까지 순서대로 진행하세요.</p>
       </div>
       <div class="classroom-actions">
@@ -212,6 +222,7 @@
         <a class="quiet route-link" href="#classroom">교실 공유 화면</a>
       </div>
     </header>
+    <p data-edition-slot></p>
     <ol id="teacher-steps" aria-label="수업 단계"></ol>
     <p id="teacher-status" role="status"></p>
     <fieldset id="teacher-settings">
@@ -249,6 +260,7 @@
     <img id="classroom-qr-image" src="./assets/classroom-qr.png" width="688" height="688" loading="lazy"
       alt="CULTURE SPOT 교실 공유 화면으로 연결되는 QR 코드">
     <p><a id="qr-address" class="qr-address" href="https://culture-spot.ai.studio/#classroom">https://culture-spot.ai.studio/#classroom</a></p>
+    <p data-edition-slot></p>
     <form method="dialog" class="qr-actions">
       <button class="quiet" autofocus>닫기</button>
       <button class="primary" id="print-classroom-qr" type="button" disabled>QR 인쇄</button>
