@@ -114,6 +114,7 @@ try {
   assert.equal(await androidPage.evaluate(() => navigator.clipboard.readText()), copied);
   await androidPage.reload();
   await androidPage.getByRole("link", { name: "게임으로 돌아가기" }).tap();
+  await androidPage.locator("#total-count").waitFor({ state: "visible" });
   assert.equal(await androidPage.locator("#total-count").textContent(), "1 / 16");
   assert.equal(await androidPage.evaluate(key => localStorage.getItem(key), storageKey), savedProgress);
 
