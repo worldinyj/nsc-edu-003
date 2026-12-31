@@ -268,3 +268,10 @@ dialog form { display: flex; justify-content: flex-end; gap: 8px; margin-top: 17
   #teacher-settings label { display: block; }
   #teacher-settings select { margin-bottom: 8px; }
 }
+
+.case-exercise { padding-block: 8px; }
+.case-exercise h3, .case-exercise p { margin-block: 6px; }
+.case-roles, .case-criteria { padding-inline-start: 24px; }
+.case-roles li + li, .case-criteria li + li { margin-top: 8px; }
+.case-feedback { border: 1px solid var(--line); border-radius: 8px; padding-inline: 10px; }
+.case-feedback summary { cursor: pointer; align-content: center; min-height: 44px; font-weight: 750; }

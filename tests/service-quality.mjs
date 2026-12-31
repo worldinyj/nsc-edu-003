@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
+import { followUpCases } from "../public/course.mjs";
 import { scenes } from "../public/scenes.mjs";
 
 const { chromium, webkit, devices } = createRequire(import.meta.url)("playwright");
@@ -91,6 +92,20 @@ try {
   assert.match(await page.locator("#scene-image").getAttribute("src"), /handover/);
   assert.equal(await page.locator("#total-count").textContent(), "2 / 16");
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+
+  for (const [index, scene] of scenes.entries()) {
+    await page.locator("#scene-list button").nth(index).click();
+    const followUp = page.locator("#follow-up");
+    if (await followUp.getAttribute("open") === null) await followUp.locator("summary").first().click();
+    const item = followUpCases[scene.id];
+    assert.equal(await followUp.locator("h3").textContent(), item.title);
+    assert.deepEqual(await followUp.locator(".case-roles li p").allTextContents(), item.turns.map(([, task]) => task));
+    assert.equal(await followUp.locator(".case-criteria:visible").count(), 0);
+    await followUp.locator(".case-feedback summary").click();
+    assert.equal(await followUp.locator(".case-feedback p").textContent(), item.example);
+    assert.deepEqual(await followUp.locator(".case-criteria li").allTextContents(), item.criteria);
+    assert.equal(await page.locator("#total-count").textContent(), "2 / 16");
+  }
 
   const blocked = await browser.newContext(device);
   await blocked.addInitScript(() => {

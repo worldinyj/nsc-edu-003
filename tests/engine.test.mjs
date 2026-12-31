@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import test from "node:test";
 import { hitSpot, loadProgress, loadStudy, percent, saveProgress, saveStudy, storageKey, studyKey } from "../public/engine.mjs";
-import { classroomLink, contentEdition, courseContents, editorialStatus, lessonFormats } from "../public/course.mjs";
+import { classroomLink, contentEdition, courseContents, editorialStatus, followUpCases, lessonFormats } from "../public/course.mjs";
 import { sampleSize, scenes } from "../public/scenes.mjs";
 
 test("각 장면의 고유 식별자, 자산, 좌표, 가상 응답 범위가 유효하다", () => {
@@ -100,4 +100,16 @@ test("수업 목표와 출처를 기록하고 탐색 상태 없이 장면을 공
   const preview = "https://example.test/lessons/culture-spot/?preview=private#play-briefing";
   assert.equal(classroomLink(preview), "https://example.test/lessons/culture-spot/#classroom");
   assert.equal(classroomLink(preview, "handover"), "https://example.test/lessons/culture-spot/#classroom-handover");
+});
+
+test("후속 사례 네 개에 두 역할, 응답 예시와 관찰 가능한 확인 기준이 있다", () => {
+  assert.deepEqual(Object.keys(followUpCases), scenes.map(({ id }) => id));
+  for (const item of Object.values(followUpCases)) {
+    assert.ok(item.title.trim() && item.situation.trim() && item.example.trim());
+    assert.equal(item.turns.length, 2);
+    assert.equal(new Set(item.turns.map(([role]) => role)).size, 2);
+    assert.ok(item.turns.every(([role, task]) => role.trim() && task.trim()));
+    assert.equal(item.criteria.length, 3);
+    assert.ok(item.criteria.every(criterion => criterion.trim()));
+  }
 });
