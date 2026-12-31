@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CULTURE SPOT 파일럿 관찰 기록지</title>
+  <style>
+    :root { color-scheme: light; font-family: system-ui, -apple-system, sans-serif; color: #192c26; background: #f2f5ee; }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; line-height: 1.55; }
+    main { max-width: 62rem; margin: auto; padding: 24px clamp(16px, 5vw, 52px) 44px; }
+    h1 { font-size: clamp(1.55rem, 5vw, 2.4rem); line-height: 1.2; margin: 5px 0 12px; overflow-wrap: anywhere; }
+    h2, p, dl { margin: 0 0 12px; }
+    .brand { font-weight: 750; font-size: .82rem; letter-spacing: .04em; }
+    header > p:last-child, .instruction { color: #43574f; }
+    form { display: grid; gap: 14px; }
+    fieldset, #results { min-width: 0; margin: 0; padding: 15px; border: 1px solid #c7d3c5; border-radius: 11px; background: white; }
+    legend { padding-inline: 5px; font-weight: 750; }
+    .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: 12px 16px; }
+    label { display: grid; align-content: start; gap: 5px; font-weight: 650; min-width: 0; overflow-wrap: anywhere; }
+    .wide { grid-column: 1 / -1; }
+    input, select, textarea, button { min-width: 0; min-height: 44px; border: 1px solid #9eafa1; border-radius: 7px; padding: 8px; background: #fff; color: inherit; font: inherit; }
+    textarea { resize: vertical; width: 100%; }
+    button { padding-inline: 16px; cursor: pointer; font-weight: 750; }
+    #export { background: #164b39; border-color: #164b39; color: #fff; }
+    button:disabled { opacity: .55; cursor: default; }
+    :is(input, select, textarea, button):focus-visible { outline: 3px solid #117250; outline-offset: 2px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    #results h2 { font-size: 1.1rem; }
+    #metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: 10px 16px; margin: 0; }
+    #metrics dt { color: #43574f; }
+    #metrics dd { margin: 2px 0 0; font-weight: 750; }
+    #form-status, #storage-status { margin: 0; overflow-wrap: anywhere; }
+    #form-status.error { color: #8c2d1c; }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="brand">NSC ACADEMY · CULTURE SPOT</p>
+      <h1>파일럿 관찰 기록지</h1>
+      <p>수업 한 회의 집계만 기록합니다. 이름과 응답 원문은 입력하지 않습니다. 기록은 이 브라우저에 임시로 저장되며 CSV는 다운로드할 때 생성됩니다.</p>
+    </header>
+
+    <form id="pilot" novalidate>
+      <fieldset>
+        <legend>수업 조건</legend>
+        <div class="fields">
+          <label>수업 코드
+            <input name="classCode" maxlength="20" spellcheck="false" autocapitalize="characters" placeholder="PILOT-A" required>
+          </label>
+          <label>날짜 <input name="date" type="date" required></label>
+          <label>장면
+            <select name="scene" required>
+              <option value="briefing">작업 전 브리핑</option>
+              <option value="handover">교대 인수인계</option>
+              <option value="raising-concerns">우려 제기와 답변</option>
+              <option value="operating-experience">운전경험 학습 회의</option>
+            </select>
+          </label>
+          <label>수업 시간
+            <select name="minutes" required>
+              <option value="10">10분</option><option value="15" selected>15분</option><option value="30">30분</option>
+            </select>
+          </label>
+          <label>QR 방식
+            <select name="qrMode" required>
+              <option value="screen">투사</option><option value="print">인쇄</option>
+              <option value="mixed">투사·인쇄 혼합</option><option value="none">QR 미사용</option>
+            </select>
+          </label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>접속과 수업 진행</legend>
+        <div class="fields">
+          <label>참여자 수 <input name="participants" type="number" min="1" max="999" step="1" inputmode="numeric" required></label>
+          <label>QR 시도 인원 <input name="qrAttempts" type="number" min="0" max="999" step="1" inputmode="numeric" required></label>
+          <label>QR 접속 성공 인원 <input name="qrOpened" type="number" min="0" max="999" step="1" inputmode="numeric" required></label>
+          <label>첫 단서 확인 인원 <input name="started" type="number" min="0" max="999" step="1" inputmode="numeric" required></label>
+          <label>수업 목표 완료 인원 <input name="completed" type="number" min="0" max="999" step="1" inputmode="numeric" required></label>
+          <label>진행을 막는 장애를 겪은 인원 <input name="blocked" type="number" min="0" max="999" step="1" inputmode="numeric" required></label>
+          <label class="wide">시간을 관찰한 첫 방문자 수(미발견 포함, 선택)
+            <input name="timingObserved" type="number" min="0" max="999" step="1" inputmode="numeric">
+          </label>
+          <label class="wide">처음 방문한 교육생의 첫 단서 시간(초, 선택)
+            <textarea name="times" rows="2" maxlength="6000" placeholder="18, 29.5, 42" aria-describedby="time-help"></textarea>
+          </label>
+        </div>
+        <p id="time-help" class="instruction">수업 시작 신호부터 첫 단서를 열 때까지 잰 시간을 쉼표나 공백으로 구분합니다. 끝까지 단서를 열지 못한 사람도 관찰 인원에 포함하고 해당 사람의 시간은 입력하지 않습니다.</p>
+      </fieldset>
+
+      <fieldset>
+        <legend>근거 확인 문항과 주요 관찰</legend>
+        <p class="instruction">선택 장면의 근거 확인 문항을 채점한 인원을 점수별로 기록합니다. 채점했다면 세 칸을 모두 채웁니다. 해당 인원이 없으면 0을 입력합니다.</p>
+        <div class="fields">
+          <label>0점 인원 <input name="score0" type="number" min="0" max="999" step="1" inputmode="numeric"></label>
+          <label>1점 인원 <input name="score1" type="number" min="0" max="999" step="1" inputmode="numeric"></label>
+          <label>2점 인원 <input name="score2" type="number" min="0" max="999" step="1" inputmode="numeric"></label>
+          <label>가장 자주 관찰한 문제
+            <select name="issue">
+              <option value="unrecorded">미기록</option><option value="none">해당 없음</option>
+              <option value="qr">QR 인식·주소</option><option value="network">연결·그림 로딩</option>
+              <option value="accessibility">화면·초점·읽기</option><option value="clue">단서 해석·도움 요청</option>
+              <option value="timing">활동 시간 부족</option><option value="evidence">판단 근거 설명</option>
+            </select>
+          </label>
+        </div>
+      </fieldset>
+
+      <section id="results" aria-labelledby="results-title">
+        <h2 id="results-title">수업 지표</h2>
+        <dl id="metrics" aria-live="polite"></dl>
+      </section>
+      <p id="form-status" role="status"></p>
+      <p id="storage-status" role="status"></p>
+      <div class="actions">
+        <button id="export" type="submit">집계 CSV 저장</button>
+        <button id="clear" type="button">이 수업 기록 비우기</button>
+      </div>
+    </form>
+  </main>
+<script>
+  const form = document.getElementById("pilot");
+  const metrics = document.getElementById("metrics");
+  const status = document.getElementById("form-status");
+  const storageStatus = document.getElementById("storage-status");
+  const storageKey = "culture-spot.pilot-record.v1";
+  const empty = "미측정";
+  const countNames = ["participants", "qrAttempts", "qrOpened", "started", "completed", "blocked"];
+  const scoreNames = ["score0", "score1", "score2"];
+  const percent = (count, total) => total > 0 ? (count * 100 / total).toFixed(1) : "";
+  const formatRate = value => value === "" ? empty : value + "%";
+  const integer = raw => /^\d{1,3}$/.test(raw) ? Number(raw) : null;
+  let hasStoredDraft = false;
+
+  function readDraft() {
+    return Object.fromEntries(new FormData(form));
+  }
+
+  function restoreDraft() {
+    try {
+      const draft = JSON.parse(localStorage.getItem(storageKey));
+      if (!draft || typeof draft !== "object") return;
+      for (const field of form.elements) {
+        if (field.name && typeof draft[field.name] === "string") field.value = draft[field.name];
+      }
+      hasStoredDraft = true;
+    } catch {
+      storageStatus.textContent = "이 브라우저에서 임시 기록을 읽을 수 없습니다. 완료한 기록은 CSV로 저장하세요.";
+    }
+  }
+
+  function saveDraft(draft) {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(draft));
+      hasStoredDraft = true;
+    } catch {
+      storageStatus.textContent = "임시 저장을 사용할 수 없습니다. 이 화면을 닫기 전에 CSV로 저장하세요.";
+    }
+  }
+
+  function validate(draft) {
+    const data = { ...draft, classCode: draft.classCode.trim().toUpperCase() };
+    const errors = [];
+    if (!/^[A-Z0-9][A-Z0-9_-]{0,19}$/.test(data.classCode)) {
+      errors.push(["classCode", "수업 코드에 영문자, 숫자, 하이픈 또는 밑줄을 입력하세요."]);
+    }
+    if (!form.elements.date.validity.valid) errors.push(["date", "수업 날짜를 입력하세요."]);
+    for (const [name, message] of [["scene", "수업 장면을 선택하세요."], ["minutes", "수업 시간을 선택하세요."],
+      ["qrMode", "QR 방식을 선택하세요."]]) {
+      if (!form.elements[name].validity.valid) errors.push([name, message]);
+    }
+    for (const name of countNames) {
+      data[name] = integer(draft[name]);
+      if (data[name] === null) {
+        errors.push([name, form.elements[name].labels[0].textContent.trim() + "에 0부터 999 사이의 정수를 입력하세요."]);
+      }
+    }
+    if (data.participants === 0) errors.push(["participants", "참여자는 한 명 이상이어야 합니다."]);
+    for (const [name, limit, message] of [
+      ["qrAttempts", "participants", "QR 시도 인원은 참여자 수 이하여야 합니다."],
+      ["qrOpened", "qrAttempts", "QR 접속 성공 인원은 QR 시도 인원 이하여야 합니다."],
+      ["started", "participants", "첫 단서 확인 인원은 참여자 수 이하여야 합니다."],
+      ["completed", "started", "수업 목표 완료 인원은 첫 단서 확인 인원 이하여야 합니다."],
+      ["blocked", "participants", "장애를 겪은 인원은 참여자 수 이하여야 합니다."],
+    ]) {
+      if (data[name] !== null && data[limit] !== null && data[name] > data[limit]) {
+        errors.push([name, message]);
+      }
+    }
+    if (data.qrMode === "none" && data.qrAttempts > 0) {
+      errors.push(["qrAttempts", "QR 미사용 수업은 QR 시도 인원과 접속 성공 인원을 0으로 입력하세요."]);
+    }
+    data.timingObserved = draft.timingObserved === "" ? "" : integer(draft.timingObserved);
+    if (data.timingObserved === null || (data.participants !== null && data.timingObserved > data.participants)) {
+      errors.push(["timingObserved", "관찰한 첫 방문자 수는 참여자 수 이하의 정수여야 합니다."]);
+    }
+    const tokens = draft.times.trim() ? draft.times.trim().split(/[\s,]+/) : [];
+    const validTimes = tokens.every(token => /^\d{1,4}(\.\d)?$/.test(token) && Number(token) <= 3600);
+    data.times = validTimes ? tokens.map(Number).sort((a, b) => a - b) : [];
+    if (!validTimes) errors.push(["times", "첫 단서 시간은 0–3600초 사이의 숫자로 입력하세요. 소수는 한 자리까지 사용할 수 있습니다."]);
+    if (data.times.length > data.timingObserved) {
+      errors.push(["timingObserved", "시간을 잰 첫 방문자 전체 인원을 입력하세요."]);
+    }
+    if (data.started !== null && data.times.length > data.started) {
+      errors.push(["times", "시간 측정 인원은 첫 단서 확인 인원 이하여야 합니다."]);
+    }
+    data.scores = scoreNames.every(name => draft[name] === "") ? null : scoreNames.map(name => integer(draft[name]));
+    if (data.scores?.includes(null)) {
+      errors.push([scoreNames.find(name => integer(draft[name]) === null), "채점했다면 0점·1점·2점 인원을 모두 정수로 입력하세요."]);
+    } else if (data.scores && data.completed !== null && data.scores.reduce((sum, count) => sum + count, 0) > data.completed) {
+      errors.push(["score0", "채점 인원 합계는 수업 목표 완료 인원 이하여야 합니다."]);
+    }
+    return { data, errors };
+  }
+
+  function summarize(data) {
+    const { times, scores } = data;
+    const middle = Math.floor(times.length / 2);
+    const median = !times.length ? "" : (times.length % 2 ? times[middle] : (times[middle - 1] + times[middle]) / 2).toFixed(1);
+    const graded = scores ? scores.reduce((sum, count) => sum + count, 0) : "";
+    const within30 = times.filter(seconds => seconds <= 30).length;
+    return {
+      qrRate: percent(data.qrOpened, data.qrAttempts),
+      startRate: percent(data.started, data.participants),
+      completionRate: percent(data.completed, data.started),
+      blockedRate: percent(data.blocked, data.participants),
+      timeCount: times.length, median, within30,
+      within30Rate: percent(within30, data.timingObserved),
+      graded, evidenceRate: scores ? percent(scores[2], graded) : "",
+    };
+  }
+
+  function render(draft, saving = false) {
+    if (saving) saveDraft(draft);
+    const { data, errors } = validate(draft);
+    for (const field of form.elements) {
+      if (field.name) field.removeAttribute("aria-invalid");
+    }
+    status.textContent = "";
+    status.classList.remove("error");
+    if (errors.length) {
+      metrics.replaceChildren();
+      const note = document.createElement("div");
+      note.textContent = "필수 입력을 채우면 수업 지표가 표시됩니다.";
+      metrics.append(note);
+      return;
+    }
+    const summary = summarize(data);
+    const rows = [
+      ["QR 접속 성공률", formatRate(summary.qrRate), "qr-rate"],
+      ["첫 단서 확인율", formatRate(summary.startRate), "start-rate"],
+      ["시작자 중 활동 완료율", formatRate(summary.completionRate), "completion-rate"],
+      ["수업 진행 장애율", formatRate(summary.blockedRate), "blocked-rate"],
+      ["첫 단서 시간 중앙값", summary.median === "" ? empty : summary.median + "초 (" + summary.timeCount + "명)", "first-clue-median"],
+      ["30초 이내 첫 단서", formatRate(summary.within30Rate), "within-30"],
+      ["근거 확인 2점 비율", formatRate(summary.evidenceRate), "evidence-rate"],
+    ];
+    metrics.replaceChildren(...rows.map(([label, value, id]) => {
+      const group = document.createElement("div");
+      const term = document.createElement("dt");
+      const detail = document.createElement("dd");
+      term.textContent = label;
+      detail.textContent = value;
+      detail.id = id;
+      group.append(term, detail);
+      return group;
+    }));
+  }
+
+  form.addEventListener("input", () => render(readDraft(), true));
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+    const { data, errors } = validate(readDraft());
+    if (errors.length) {
+      const [field, message] = errors[0];
+      status.textContent = message;
+      status.classList.add("error");
+      form.elements[field].setAttribute("aria-invalid", "true");
+      form.elements[field].focus();
+      return;
+    }
+    const sum = summarize(data);
+    const columns = ["class_code","date","scene","minutes","qr_mode","participants","qr_attempts","qr_opened",
+      "started","completed","blocked","qr_open_pct","started_pct","completed_pct_of_started","blocked_pct",
+      "first_visit_observed_count","timed_count","first_clue_median_seconds","first_clue_within_30_count","first_clue_within_30_pct",
+      "evidence_graded","evidence_score_0","evidence_score_1","evidence_score_2","evidence_full_pct","main_issue"];
+    const values = [data.classCode, data.date, data.scene, data.minutes, data.qrMode,
+      ...countNames.map(name => data[name]), sum.qrRate, sum.startRate, sum.completionRate, sum.blockedRate,
+      data.timingObserved, sum.timeCount, sum.median, sum.within30, sum.within30Rate, sum.graded, ...(data.scores ?? ["", "", ""]),
+      sum.evidenceRate, data.issue];
+    const csv = [columns, values].map(row => row.join(",")).join("\r\n") + "\r\n";
+    const file = new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" });
+    const link = document.createElement("a");
+    const href = URL.createObjectURL(file);
+    link.href = href;
+    link.download = "culture-spot-pilot-" + data.classCode + "-" + data.date + ".csv";
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(href), 1000);
+    status.textContent = "수업 집계 CSV를 생성했습니다.";
+  });
+
+  document.getElementById("clear").addEventListener("click", () => {
+    if (hasStoredDraft && !window.confirm("이 브라우저의 미저장 수업 초안을 비울까요?")) return;
+    form.reset();
+    try {
+      localStorage.removeItem(storageKey);
+      hasStoredDraft = false;
+    } catch {
+      storageStatus.textContent = "저장소를 사용할 수 없습니다. 브라우저에서 임시 기록을 삭제해 주세요.";
+    }
+    render(readDraft());
+    status.textContent = "수업 입력을 비웠습니다.";
+    form.elements.classCode.focus();
+  });
+
+  restoreDraft();
+  render(readDraft());
+</script>
+</body>
+</html>
