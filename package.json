@@ -5,7 +5,7 @@
   "type": "module",
   "engines": {"node": ">=22"},
   "scripts": {
-    "dev": "node scripts/serve.mjs --source",
+    "dev": "node scripts/serve.mjs --source --port 3000",
     "build": "node scripts/build.mjs",
     "start": "node scripts/serve.mjs",
     "test": "node --test tests/engine.test.mjs"

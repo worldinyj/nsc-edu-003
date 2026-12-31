@@ -2,7 +2,11 @@
 
 NSC-EDU-003 CULTURE SPOT은 Google AI Studio의 **Build 모드 웹앱**으로 가져오고 **Publish**를 통해 Cloud Run에 게시한다. 게임 안에 Gemini 호출이나 계정 기능이 없어 앱 코드에서 API 키와 Firebase 설정을 요구하지 않는다.
 
-## 가져오기
+## 검증한 AI Studio 편집기
+
+[GitHub 저장소](https://github.com/worldinyj/nsc-edu-003)에서 가져온 [CULTURE SPOT 편집기](https://aistudio.google.com/apps/49176fef-c9c6-4700-866e-d646fa0907a7?showAssistant=true&showPreview=true)가 준비되어 있다. 동일 계정으로 기존 편집기를 열어 게시를 이어갈 수 있다.
+
+## 처음 가져오는 경우
 
 1. [Build용 소스 ZIP](../release/culture-spot-v0.1.0-ai-studio-source.zip)을 풀고, 루트에 들어 있는 파일을 003 전용 GitHub 저장소에 올린다.
 2. Build 시작 화면의 입력창에서 **파일 추가(+) → Import from GitHub**를 선택한다. 해당 저장소를 가져와 앱 이름을 **CULTURE SPOT**으로 설정한다. [Google Build 공식 가이드](https://ai.google.dev/gemini-api/docs/aistudio-build-mode)
@@ -22,4 +26,6 @@ npm run build
 PORT=8080 npm start
 ```
 
-Build용 소스 ZIP을 별도 폴더에 풀어 의존성 설치, 단위 테스트, 프로덕션 빌드 및 서버의 Chrome 플레이를 확인한다. Google 계정에서의 가져오기와 공개 게시 상태는 로컬 검증과 구분한다.
+Build용 소스 ZIP을 별도 폴더에 풀어 의존성 설치, 단위 테스트, 프로덕션 빌드 및 서버의 Chrome 플레이를 확인했다.
+
+AI Studio 편집기에서 그림 탐색 화면이 렌더링되는 것을 확인했다. 편집기 프레임에는 Launch 오버레이가 남아 있어 실제 조작 검증은 같은 AI Studio 개발 미리보기를 별도 Chrome 탭에서 열어 진행했다. 두 장면 이미지, 단서 8개, 가상 응답 36/40명(90%)과 34/40명(85%), 새로고침 후 8/8 복구와 초기화 모두 통과했다. 공개 게시를 실행하지 않았다.

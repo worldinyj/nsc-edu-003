@@ -24,7 +24,7 @@ builder = release / "culture-spot-v0.1.0-ai-studio-source.zip"
 builder_files = [
     *files,
     *(project / name for name in (
-        "package.json", "package-lock.json", ".gitignore", "README.md",
+        "package.json", "package-lock.json", "metadata.json", ".gitignore", "README.md",
         "scripts/build.mjs", "scripts/serve.mjs", "scripts/package.py",
         "tests/engine.test.mjs", "tests/browser.mjs",
     )),
