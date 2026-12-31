@@ -350,7 +350,9 @@ function assessmentContent(item, mode) {
     const feedback = make("details", "case-feedback assessment-feedback");
     const checkpoints = make("ul", "assessment-criteria");
     checkpoints.append(...criteria.map(({ complete }) => make("li", "", complete)));
-    feedback.append(make("summary", "", "응답 예시로 점검하기"), make("p", "", example), checkpoints);
+    const completion = make("span", "dori dori-complete");
+    completion.setAttribute("aria-hidden", "true");
+    feedback.append(make("summary", "", "응답 예시로 점검하기"), completion, make("p", "", example), checkpoints);
     result.append(feedback);
   }
   return result;
@@ -915,7 +917,9 @@ const lessonGoals = {
 };
 
 const teacherKey = "nsc-edu-003.teacher.v1";
-const teacher = { scene: scenes[0].id, duration: 15, step: 0, large: false, groups: {} };
+const pilotEnabled = document.querySelector('meta[name="culture-spot-pilot"]')?.content === "on";
+const validPilotScore = score => Number.isInteger(score) && score >= 0 && score < 1000;
+const teacher = { scene: scenes[0].id, duration: 15, step: 0, large: false, groups: {}, pilotScores: {} };
 try {
   const saved = JSON.parse(sessionStorage.getItem(teacherKey));
   if (scenes.some(item => item.id === saved?.scene)) teacher.scene = saved.scene;
@@ -923,6 +927,10 @@ try {
   if (Number.isInteger(saved?.step) && teacherSteps[saved.step]) teacher.step = saved.step;
   teacher.large = saved?.large === true;
   for (const { id } of scenes) {
+    const savedScores = saved?.pilotScores?.[id];
+    if (Array.isArray(savedScores) && savedScores.length === 3 && savedScores.every(validPilotScore)) {
+      teacher.pilotScores[id] = savedScores;
+    }
     if (saved?.groups?.[id]) {
       teacher.groups[id] = normalizeGroupCounts(saved.groups[id], followUpCases[id].criteria.length);
     }
@@ -1007,6 +1015,57 @@ function teacherGroupSummary(item) {
   return fieldset;
 }
 
+function teacherPilotPanel(item) {
+  const panel = make("section", "role-card teacher-pilot");
+  panel.append(make("h3", "", "개인 평가 집계와 파일럿 기록"),
+    make("p", "", "마무리 평가의 근거 확인 문항만 채점한 뒤 0·1·2점 인원을 각각 입력하세요. 모둠 발표 집계는 따로 유지됩니다."));
+  const form = make("form");
+  const fields = make("div", "pilot-score-fields");
+  const saved = teacher.pilotScores[item.id];
+  const inputs = Array.from({ length: 3 }, (_, score) => {
+    const label = make("label");
+    const input = make("input");
+    input.type = "number";
+    input.inputMode = "numeric";
+    input.min = "0";
+    input.max = "999";
+    input.step = "1";
+    input.required = true;
+    input.value = saved ? String(saved[score]) : "";
+    label.append(make("span", "", `근거 확인 ${score}점 인원`), input);
+    fields.append(label);
+    return input;
+  });
+  const button = make("button", "quiet", "평가 집계와 함께 파일럿 기록지 열기");
+  button.type = "submit";
+  form.append(fields, button);
+  form.addEventListener("change", () => {
+    const counts = inputs.map(input => input.valueAsNumber);
+    if (counts.every(validPilotScore)) teacher.pilotScores[item.id] = counts;
+    else delete teacher.pilotScores[item.id];
+    rememberTeacher();
+  });
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+    const counts = inputs.map(input => input.valueAsNumber);
+    if (!counts.every(validPilotScore)) return;
+    teacher.pilotScores[item.id] = counts;
+    rememberTeacher();
+    const url = new URL("./pilot/", location.href);
+    url.search = "";
+    url.hash = new URLSearchParams({
+      scene: item.id,
+      minutes: String(teacher.duration),
+      score0: String(counts[0]),
+      score1: String(counts[1]),
+      score2: String(counts[2]),
+    }).toString();
+    window.open(url.href, "_blank", "noopener");
+  });
+  panel.append(form);
+  return panel;
+}
+
 function renderTeacher(focusStage = false) {
   const item = teacherScene();
   const step = teacher.step;
@@ -1055,8 +1114,14 @@ function renderTeacher(focusStage = false) {
       make("p", "teacher-takeaway", `마무리 질문 · ${courseContents[item.id].debrief}`));
   }
   if (step < 2 || step === 3) body.append(teacherRoleLinks(item));
+  if (step === 0 && pilotEnabled) {
+    body.append(make("p", "notice", "로컬 모의 수업에는 학생용 링크를 사용하세요. 기존 QR은 공개판 그림을 엽니다."));
+  }
   if (step === 0 || step === 3) body.append(teacherAssessment(item, step === 3));
-  if (step === 3) body.append(teacherGroupSummary(item));
+  if (step === 3) {
+    body.append(teacherGroupSummary(item));
+    if (pilotEnabled) body.append(teacherPilotPanel(item));
+  }
   get("teacher-sharing").hidden = step > 1;
   get("teacher-share-address").hidden = true;
   get("teacher-previous").disabled = step === 0;

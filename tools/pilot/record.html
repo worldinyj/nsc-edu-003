@@ -26,7 +26,9 @@
     button:disabled { opacity: .55; cursor: default; }
     :is(input, select, textarea, button):focus-visible { outline: 3px solid #117250; outline-offset: 2px; }
     .actions { display: flex; flex-wrap: wrap; gap: 8px; }
-    #results h2 { font-size: 1.1rem; }
+    #results h2, #handoff h2 { font-size: 1.1rem; }
+    #handoff { border-inline-start: 3px solid #3c8065; padding: 12px; margin: 0 0 16px; background: #e5f0e7; }
+    #handoff-status { margin: 8px 0 0; }
     #metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: 10px 16px; margin: 0; }
     #metrics dt { color: #43574f; }
     #metrics dd { margin: 2px 0 0; font-weight: 750; }
@@ -42,6 +44,12 @@
       <p>수업 한 회의 집계만 기록합니다. 이름과 응답 원문은 입력하지 않습니다. 기록은 이 브라우저에 임시로 저장되며 CSV는 다운로드할 때 생성됩니다.</p>
     </header>
 
+    <section id="handoff" hidden aria-labelledby="handoff-title">
+      <h2 id="handoff-title">교사용 화면의 평가 집계</h2>
+      <p id="handoff-summary"></p>
+      <button id="apply-handoff" type="button">이 기록에 반영</button>
+      <p id="handoff-status" role="status"></p>
+    </section>
     <form id="pilot" novalidate>
       <fieldset>
         <legend>수업 조건</legend>
@@ -318,8 +326,33 @@
     form.elements.classCode.focus();
   });
 
+  function showHandoff() {
+    const route = new URLSearchParams(location.hash.slice(1));
+    const scene = route.get("scene");
+    const minutes = route.get("minutes");
+    const scores = scoreNames.map(name => route.get(name) ?? "");
+    if (!Array.from(form.elements.scene.options).some(option => option.value === scene)
+      || !Array.from(form.elements.minutes.options).some(option => option.value === minutes)
+      || !scores.every(raw => integer(raw) !== null)) return;
+
+    const sceneName = Array.from(form.elements.scene.options).find(option => option.value === scene).textContent;
+    document.getElementById("handoff").hidden = false;
+    document.getElementById("handoff-summary").textContent =
+      `${sceneName} · ${minutes}분 · 근거 확인 0점 ${scores[0]}명, 1점 ${scores[1]}명, 2점 ${scores[2]}명`;
+    document.getElementById("apply-handoff").addEventListener("click", event => {
+      form.elements.scene.value = scene;
+      form.elements.minutes.value = minutes;
+      scoreNames.forEach((name, index) => { form.elements[name].value = scores[index]; });
+      render(readDraft(), true);
+      event.currentTarget.disabled = true;
+      document.getElementById("handoff-status").textContent = "장면, 수업 시간과 점수 분포를 기록지에 반영했습니다.";
+      history.replaceState(null, "", location.href.split("#")[0]);
+    });
+  }
+
   restoreDraft();
   render(readDraft());
+  showHandoff();
 </script>
 </body>
 </html>

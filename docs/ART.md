@@ -26,3 +26,15 @@
 자산 `public/assets/operating-experience.webp`
 
 > Scientific-educational illustration, 3:2 landscape, polished editorial painterly photorealism, clean fictional Korean nuclear safety culture classroom used for operating experience learning. Natural daylight, navy workwear with restrained teal accents. Four distinct activities in a single coherent wide angle scene: LEFT (x 21%) a small printed picture of an ordinary meeting room and paper notes are laid on a desk, a Korean instructor pointing to the print while two colleagues look; CENTER-LEFT (x 41%) a female worker points to one of two visibly separate groups of very plain nontext yellow and blue sticky notes on a matte planning wall; CENTER-RIGHT (x 66%) a Korean man at the table writes an action card with a pen, a separately visible second colleague watches; RIGHT (x 86%) two Korean staff beside a simple calendar-like grid and three big blank status cards, one person moving a turquoise card on the board and the other discussing it. Subjects and objects spatially separable for interactive hotspots, no collage dividers. Show authentic hand gestures, natural gloves-free office environment, no legible text, no logos, no watermark, no software controls, no operational systems or actual facility floor plan.
+
+## 로컬 모의 수업의 점토 수달 캐릭터와 소품
+
+- 사용자 제공 캐릭터 이미지의 입체 점토 질감과 둥근 형태를 참고해 새 수달 안내 캐릭터 일러스트를 제작했다. 노란 안전모, 청록 반사 조끼와 옅은 볼 색을 공통으로 사용했다.
+- 학생용 시작 화면에는 색 블록과 함께 손을 흔드는 포즈, 장면 평가에는 확대경, 짝 발표에는 확성기, 응답 점검에는 별을 곁들인 완료 동작, 교사용 화면에는 헤드셋과 체크보드 포즈를 배치했다. 교실 공유에는 안전콘·블록·새싹 소품을 쓴다.
+- 학생 시작 배너는 민트 창문과 작은 점토 책상, 연필과 클립보드로 꾸몄다. 캐릭터와 소품은 장식으로 표시하고 관찰 대상인 네 원본 장면에는 배치하지 않았다.
+- 프로젝트 파일은 `public/assets/guide/dori-poses.webp`와 `public/assets/guide/classroom-desk.webp`이다. 사용자 이미지는 스타일과 형태의 참조로 쓰고 내장 ImageGen으로 새로 생성한 뒤 WebP로 변환했다.
+
+### 생성 프롬프트
+
+- 캐릭터 · 첨부 이미지의 입체 점토 수달을 참조한다. 노란 안전모, 청록 조끼, 크림색 볼과 부드러운 조명. 투명 배경 3열·2행, 셀별로 블록과 인사, 확대경 관찰, 확성기 발표, 별과 완료, 헤드셋과 체크보드, 안전콘·블록·새싹. 셀 사이에 여백을 두고 글자·로고·광륜 없이 제작한다.
+- 배경 · 첨부 이미지의 점토 질감에 맞춘 가로 교실. 왼쪽은 글을 위한 크림색 여백, 오른쪽에 민트색 아치 창문과 작은 책상, 블록·클립보드·연필·새싹을 둔다. 캐릭터와 글자를 넣지 않는다.

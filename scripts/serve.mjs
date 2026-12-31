@@ -16,15 +16,27 @@ const mime = {
   ".webp": "image/webp",
   ".png": "image/png",
 };
+const pilot = process.argv.includes("--pilot");
 const files = new Map();
+function store(route, type, data) {
+  files.set(route, { type, data, gzip: type.startsWith("text/") && data.length >= 1024 ? gzipSync(data) : null });
+}
+
 for (const relative of await readdir(base, { recursive: true })) {
   const type = mime[extname(relative)];
   if (!type || relative.split("/").some(part => part.startsWith("."))) continue;
   const route = "/" + relative.split("/").map(encodeURIComponent).join("/");
-  const data = await readFile(new URL(route.slice(1), base));
-  files.set(route, { type, data, gzip: type.startsWith("text/") && data.length >= 1024 ? gzipSync(data) : null });
+  let data = await readFile(new URL(route.slice(1), base));
+  if (pilot && route === "/index.html") {
+    data = Buffer.from(data.toString("utf8").replace(
+      '<meta name="culture-spot-pilot" content="off">', '<meta name="culture-spot-pilot" content="on">'));
+  }
+  store(route, type, data);
 }
 files.set("/", files.get("/index.html"));
+if (pilot) {
+  store("/pilot/", mime[".html"], await readFile(new URL("../tools/pilot/record.html", import.meta.url)));
+}
 
 const portArg = process.argv.indexOf("--port");
 const port = Number(process.env.PORT ?? (portArg < 0 ? 8080 : process.argv[portArg + 1]));
@@ -54,4 +66,5 @@ const server = createServer((request, response) => {
     "X-Content-Type-Options": "nosniff",
   }).end(request.method === "HEAD" ? undefined : data);
 });
-server.listen(port, "0.0.0.0", () => console.log(`CULTURE SPOT listening on port ${server.address().port}`));
+const host = pilot ? (process.env.CULTURE_SPOT_PILOT_HOST || "127.0.0.1") : "0.0.0.0";
+server.listen(port, host, () => console.log(`CULTURE SPOT listening on port ${server.address().port}`));

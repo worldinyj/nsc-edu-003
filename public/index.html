@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="culture-spot-version" content="0.11.0">
+  <meta name="culture-spot-pilot" content="off">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="그림에서 원자력안전문화 행동을 발견하고 가상 히트맵으로 복습하는 NSC Academy 교육 게임">
   <meta name="theme-color" content="#f5f6f1">
@@ -392,6 +393,52 @@ dialog form { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8p
   #text-worksheet .assessment-content { font-size: 10.5pt; }
   #text-worksheet .assessment-content li { margin-block: 5pt; }
   #text-worksheet .assessment-content .response-line { min-height: 56pt; }
+}
+
+.dori {
+  display: block;
+  flex: none;
+  width: clamp(80px, 20vw, 160px);
+  aspect-ratio: 1;
+  background: url("./assets/guide/dori-poses.webp") no-repeat 0 0 / 300% 200%;
+}
+.dori-look { background-position-x: 50%; }
+.dori-speak { background-position-x: 100%; }
+.dori-complete { background-position: 0 100%; }
+.dori-check { background-position: 50% 100%; }
+.dori-props { background-position: 100% 100%; }
+.dori-role-header { align-items: center; gap: 8px 14px; }
+.dori-role-header .dori { width: clamp(66px, 15vw, 104px); }
+.classroom-intro { display: flex; align-items: center; gap: 8px; }
+.classroom-intro .dori { width: clamp(52px, 11vw, 80px); }
+.assessment-feedback .dori-complete { width: 62px; float: inline-end; margin: 4px; }
+.assessment-feedback .assessment-criteria { clear: both; }
+@media (prefers-reduced-motion: no-preference) {
+  .assessment-feedback[open] .dori-complete { animation: dori-pop 230ms ease-out both; }
+  @keyframes dori-pop {
+    from { transform: translateY(3px) scale(.94); }
+    to { transform: translateY(0) scale(1); }
+  }
+}
+.dori-banner {
+  align-items: center;
+  padding: clamp(12px, 3vw, 34px);
+  border: 1px solid #e1dfc8;
+  border-radius: 16px;
+  background: #faf2dc url("./assets/guide/classroom-desk.webp") no-repeat right bottom / cover;
+}
+.dori-banner > div { flex: 1 1 12rem; min-width: 0; }
+.dori-banner .intro-copy { max-width: 32rem; color: #314e43; }
+.dori-teacher { align-items: center; }
+.dori-teacher .dori { width: clamp(64px, 12vw, 104px); }
+.dori-summary { position: relative; padding-inline-end: 56px; }
+.dori-summary .dori { position: absolute; inset-block-start: 0; inset-inline-end: 0; width: 46px; }
+.pilot-score-fields { display: flex; flex-wrap: wrap; gap: 8px 14px; margin-block: 12px; }
+.pilot-score-fields label { display: grid; gap: 4px; }
+.pilot-score-fields input { width: 5rem; min-height: 44px; padding: 6px; font: inherit; }
+@media (max-width: 480px) {
+  .dori-banner .dori { margin-inline-start: auto; }
+  .dori-teacher .dori { width: 60px; }
 }
 
 </style>
@@ -1343,7 +1390,9 @@ function assessmentContent(item, mode) {
     const feedback = make("details", "case-feedback assessment-feedback");
     const checkpoints = make("ul", "assessment-criteria");
     checkpoints.append(...criteria.map(({ complete }) => make("li", "", complete)));
-    feedback.append(make("summary", "", "응답 예시로 점검하기"), make("p", "", example), checkpoints);
+    const completion = make("span", "dori dori-complete");
+    completion.setAttribute("aria-hidden", "true");
+    feedback.append(make("summary", "", "응답 예시로 점검하기"), completion, make("p", "", example), checkpoints);
     result.append(feedback);
   }
   return result;
@@ -1908,7 +1957,9 @@ const lessonGoals = {
 };
 
 const teacherKey = "nsc-edu-003.teacher.v1";
-const teacher = { scene: scenes[0].id, duration: 15, step: 0, large: false, groups: {} };
+const pilotEnabled = document.querySelector('meta[name="culture-spot-pilot"]')?.content === "on";
+const validPilotScore = score => Number.isInteger(score) && score >= 0 && score < 1000;
+const teacher = { scene: scenes[0].id, duration: 15, step: 0, large: false, groups: {}, pilotScores: {} };
 try {
   const saved = JSON.parse(sessionStorage.getItem(teacherKey));
   if (scenes.some(item => item.id === saved?.scene)) teacher.scene = saved.scene;
@@ -1916,6 +1967,10 @@ try {
   if (Number.isInteger(saved?.step) && teacherSteps[saved.step]) teacher.step = saved.step;
   teacher.large = saved?.large === true;
   for (const { id } of scenes) {
+    const savedScores = saved?.pilotScores?.[id];
+    if (Array.isArray(savedScores) && savedScores.length === 3 && savedScores.every(validPilotScore)) {
+      teacher.pilotScores[id] = savedScores;
+    }
     if (saved?.groups?.[id]) {
       teacher.groups[id] = normalizeGroupCounts(saved.groups[id], followUpCases[id].criteria.length);
     }
@@ -2000,6 +2055,57 @@ function teacherGroupSummary(item) {
   return fieldset;
 }
 
+function teacherPilotPanel(item) {
+  const panel = make("section", "role-card teacher-pilot");
+  panel.append(make("h3", "", "개인 평가 집계와 파일럿 기록"),
+    make("p", "", "마무리 평가의 근거 확인 문항만 채점한 뒤 0·1·2점 인원을 각각 입력하세요. 모둠 발표 집계는 따로 유지됩니다."));
+  const form = make("form");
+  const fields = make("div", "pilot-score-fields");
+  const saved = teacher.pilotScores[item.id];
+  const inputs = Array.from({ length: 3 }, (_, score) => {
+    const label = make("label");
+    const input = make("input");
+    input.type = "number";
+    input.inputMode = "numeric";
+    input.min = "0";
+    input.max = "999";
+    input.step = "1";
+    input.required = true;
+    input.value = saved ? String(saved[score]) : "";
+    label.append(make("span", "", `근거 확인 ${score}점 인원`), input);
+    fields.append(label);
+    return input;
+  });
+  const button = make("button", "quiet", "평가 집계와 함께 파일럿 기록지 열기");
+  button.type = "submit";
+  form.append(fields, button);
+  form.addEventListener("change", () => {
+    const counts = inputs.map(input => input.valueAsNumber);
+    if (counts.every(validPilotScore)) teacher.pilotScores[item.id] = counts;
+    else delete teacher.pilotScores[item.id];
+    rememberTeacher();
+  });
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+    const counts = inputs.map(input => input.valueAsNumber);
+    if (!counts.every(validPilotScore)) return;
+    teacher.pilotScores[item.id] = counts;
+    rememberTeacher();
+    const url = new URL("./pilot/", location.href);
+    url.search = "";
+    url.hash = new URLSearchParams({
+      scene: item.id,
+      minutes: String(teacher.duration),
+      score0: String(counts[0]),
+      score1: String(counts[1]),
+      score2: String(counts[2]),
+    }).toString();
+    window.open(url.href, "_blank", "noopener");
+  });
+  panel.append(form);
+  return panel;
+}
+
 function renderTeacher(focusStage = false) {
   const item = teacherScene();
   const step = teacher.step;
@@ -2048,8 +2154,14 @@ function renderTeacher(focusStage = false) {
       make("p", "teacher-takeaway", `마무리 질문 · ${courseContents[item.id].debrief}`));
   }
   if (step < 2 || step === 3) body.append(teacherRoleLinks(item));
+  if (step === 0 && pilotEnabled) {
+    body.append(make("p", "notice", "로컬 모의 수업에는 학생용 링크를 사용하세요. 기존 QR은 공개판 그림을 엽니다."));
+  }
   if (step === 0 || step === 3) body.append(teacherAssessment(item, step === 3));
-  if (step === 3) body.append(teacherGroupSummary(item));
+  if (step === 3) {
+    body.append(teacherGroupSummary(item));
+    if (pilotEnabled) body.append(teacherPilotPanel(item));
+  }
   get("teacher-sharing").hidden = step > 1;
   get("teacher-share-address").hidden = true;
   get("teacher-previous").disabled = step === 0;
@@ -2188,7 +2300,7 @@ if ("serviceWorker" in navigator) {
       <div id="follow-up-case"></div>
     </details>
     <details class="review-box" id="scene-assessment">
-      <summary>장면 마무리 평가</summary>
+      <summary class="dori-summary"><span class="dori dori-look" aria-hidden="true"></span>장면 마무리 평가</summary>
       <p>가상 상황을 읽고 세 문항에 먼저 답한 뒤 응답 예시와 비교해 보세요.</p>
       <div id="assessment-body"></div>
       <button type="button" class="quiet" id="assessment-print-student">학생용 활동지 인쇄</button>
@@ -2201,22 +2313,24 @@ if ("serviceWorker" in navigator) {
     <footer><span>NSC Academy · CULTURE SPOT</span><span>가상의 교육용 장면</span></footer>
   </main>
   <main id="student" hidden aria-labelledby="student-title" tabindex="-1">
-    <header class="classroom-header">
+    <header class="classroom-header dori-banner">
       <div>
         <p class="kicker">NSC ACADEMY <span></span> 원자력안전문화</p>
         <h1 id="student-title">학생용 시작 화면</h1>
         <p class="intro-copy">그림 속 행동을 찾고, 무엇을 더 확인해야 하는지 생각해 보세요. 한 장면에 약 3–5분이 걸립니다.</p>
       </div>
+      <span class="dori dori-wave" aria-hidden="true"></span>
     </header>
     <p class="student-instructions">강사가 안내한 장면을 선택하세요. 그림을 누르거나 <strong>단서 보기</strong>에서 단서를 고를 수 있습니다.</p>
     <nav id="student-scenes" aria-label="학생용 장면 선택"></nav>
   </main>
   <main id="role-practice" class="role-screen" hidden aria-labelledby="role-title" tabindex="-1">
-    <header class="classroom-header">
+    <header class="classroom-header dori-role-header">
       <div>
         <p id="role-scene-name" class="kicker"></p>
         <h1 id="role-title"></h1>
       </div>
+      <span class="dori dori-speak" aria-hidden="true"></span>
     </header>
     <nav id="role-switch" aria-label="짝 연습 역할 선택"></nav>
     <section class="role-card" aria-labelledby="role-task-title">
@@ -2236,7 +2350,10 @@ if ("serviceWorker" in navigator) {
     <header class="classroom-header">
       <div>
         <h1 id="classroom-title">교실 공유</h1>
-        <p class="intro-copy">원자력안전문화 네 장면의 핵심 단서와 토론 질문을 함께 살펴보세요.</p>
+        <div class="classroom-intro">
+          <p class="intro-copy">원자력안전문화 네 장면의 핵심 단서와 토론 질문을 함께 살펴보세요.</p>
+          <span class="dori dori-props" aria-hidden="true"></span>
+        </div>
       </div>
       <div class="classroom-actions">
         <div class="share-target">
@@ -2274,12 +2391,13 @@ if ("serviceWorker" in navigator) {
     <div id="classroom-scenes"></div>
   </main>
   <main id="teach" hidden aria-labelledby="teacher-title" tabindex="-1">
-    <header class="classroom-header">
+    <header class="classroom-header dori-teacher">
       <div>
         <p class="kicker">NSC ACADEMY <span></span> CULTURE SPOT</p>
         <h1 id="teacher-title">교사용 수업 모드</h1>
         <p class="intro-copy">한 장면을 선택하고 준비부터 토론까지 순서대로 진행하세요.</p>
       </div>
+      <span class="dori dori-check" aria-hidden="true"></span>
       <div class="classroom-actions">
         <button id="teacher-project" class="quiet" type="button" aria-pressed="false">큰 글씨</button>
         <a class="quiet route-link" href="#classroom">교실 공유 화면</a>

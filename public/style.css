@@ -358,3 +358,49 @@ dialog form { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8p
   #text-worksheet .assessment-content li { margin-block: 5pt; }
   #text-worksheet .assessment-content .response-line { min-height: 56pt; }
 }
+
+.dori {
+  display: block;
+  flex: none;
+  width: clamp(80px, 20vw, 160px);
+  aspect-ratio: 1;
+  background: url("./assets/guide/dori-poses.webp") no-repeat 0 0 / 300% 200%;
+}
+.dori-look { background-position-x: 50%; }
+.dori-speak { background-position-x: 100%; }
+.dori-complete { background-position: 0 100%; }
+.dori-check { background-position: 50% 100%; }
+.dori-props { background-position: 100% 100%; }
+.dori-role-header { align-items: center; gap: 8px 14px; }
+.dori-role-header .dori { width: clamp(66px, 15vw, 104px); }
+.classroom-intro { display: flex; align-items: center; gap: 8px; }
+.classroom-intro .dori { width: clamp(52px, 11vw, 80px); }
+.assessment-feedback .dori-complete { width: 62px; float: inline-end; margin: 4px; }
+.assessment-feedback .assessment-criteria { clear: both; }
+@media (prefers-reduced-motion: no-preference) {
+  .assessment-feedback[open] .dori-complete { animation: dori-pop 230ms ease-out both; }
+  @keyframes dori-pop {
+    from { transform: translateY(3px) scale(.94); }
+    to { transform: translateY(0) scale(1); }
+  }
+}
+.dori-banner {
+  align-items: center;
+  padding: clamp(12px, 3vw, 34px);
+  border: 1px solid #e1dfc8;
+  border-radius: 16px;
+  background: #faf2dc url("./assets/guide/classroom-desk.webp") no-repeat right bottom / cover;
+}
+.dori-banner > div { flex: 1 1 12rem; min-width: 0; }
+.dori-banner .intro-copy { max-width: 32rem; color: #314e43; }
+.dori-teacher { align-items: center; }
+.dori-teacher .dori { width: clamp(64px, 12vw, 104px); }
+.dori-summary { position: relative; padding-inline-end: 56px; }
+.dori-summary .dori { position: absolute; inset-block-start: 0; inset-inline-end: 0; width: 46px; }
+.pilot-score-fields { display: flex; flex-wrap: wrap; gap: 8px 14px; margin-block: 12px; }
+.pilot-score-fields label { display: grid; gap: 4px; }
+.pilot-score-fields input { width: 5rem; min-height: 44px; padding: 6px; font: inherit; }
+@media (max-width: 480px) {
+  .dori-banner .dori { margin-inline-start: auto; }
+  .dori-teacher .dori { width: 60px; }
+}
