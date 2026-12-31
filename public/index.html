@@ -497,7 +497,7 @@ function renderLesson(spot) {
   const buttons = lesson.choices.map(([label], index) => action(label, "quiet", () => {
     practiceAnswers.set(spot.id, index);
     updateFeedback();
-    announce(feedback.textContent);
+    announce(Array.from(feedback.children, item => item.textContent).join("\n"));
   }));
   function updateFeedback() {
     const answer = practiceAnswers.get(spot.id);

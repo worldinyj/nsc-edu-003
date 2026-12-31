@@ -97,6 +97,7 @@ try {
         assert.ok(detail.includes(verdict));
         assert.ok(detail.includes(explanation));
         assert.ok(detail.includes(spot.lesson.discussion));
+        assert.ok((await phone.locator("#announce").textContent()).includes("함께 토론하기\n"));
       }
     }
   }
