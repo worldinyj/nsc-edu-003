@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
+import { followUpCases } from "../public/course.mjs";
 import { scenes } from "../public/scenes.mjs";
 
 const { chromium, webkit, devices } = createRequire(import.meta.url)("playwright");
@@ -68,6 +69,13 @@ try {
   await stage(page, "토론");
   assert.deepEqual(await page.locator(".teacher-questions li p").allTextContents(),
     scene.spots.map(spot => spot.lesson.discussion));
+  assert.equal(await page.locator("#teacher-stage .case-exercise h3").textContent(), followUpCases[scene.id].title);
+  await page.locator("#teacher-stage .case-feedback summary").press("Enter");
+  assert.deepEqual(await page.locator("#teacher-stage .case-criteria li").allTextContents(),
+    followUpCases[scene.id].criteria);
+  await page.reload();
+  await stage(page, "토론");
+  assert.equal(await page.locator("#teacher-stage .case-exercise h3").textContent(), followUpCases[scene.id].title);
   await page.getByRole("button", { name: "이전 단계" }).press("Enter");
   await stage(page, "결과 공개");
   await page.getByRole("button", { name: "토론 시작" }).press("Enter");

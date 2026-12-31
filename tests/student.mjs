@@ -29,7 +29,7 @@ async function firstClue(page, scene) {
     .evaluate(button => button.getAttribute("aria-pressed") === "true"));
   const image = page.locator("#scene-image");
   await image.evaluate(img => img.decode());
-  assert.equal(await image.getAttribute("src"), scene.image);
+  assert.equal(await image.getAttribute("src"), scene.image.replace("/assets/", "/assets/mobile/"));
   await image.scrollIntoViewIfNeeded();
   const rect = await image.boundingBox();
   const clue = scene.spots[0];

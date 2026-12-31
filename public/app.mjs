@@ -1,6 +1,6 @@
 import { scenes, sampleSize } from "./scenes.mjs";
 import { hitSpot, loadProgress, loadStudy, percent, saveProgress, saveStudy } from "./engine.mjs";
-import { classroomOrigin, courseContents, lessonFormats } from "./course.mjs";
+import { classroomOrigin, courseContents, followUpCases, lessonFormats } from "./course.mjs";
 
 const get = id => document.getElementById(id);
 const storage = {
@@ -304,6 +304,24 @@ function showNotes(found) {
   }
 }
 
+function renderFollowUp(item) {
+  const practice = followUpCases[item.id];
+  const section = make("section", "case-exercise");
+  section.append(make("h3", "", practice.title), make("p", "", practice.situation));
+  const roles = make("ol", "case-roles");
+  for (const [role, task] of practice.turns) {
+    const turn = make("li");
+    turn.append(make("strong", "", role), make("p", "", task));
+    roles.append(turn);
+  }
+  const feedback = make("details", "case-feedback");
+  const criteria = make("ul", "case-criteria");
+  criteria.append(...practice.criteria.map(text => make("li", "", text)));
+  feedback.append(make("summary", "", "응답 예시와 확인 기준"), make("p", "", practice.example), criteria);
+  section.append(roles, feedback);
+  return section;
+}
+
 function render() {
   const focusKey = document.activeElement?.dataset.focus;
   const found = progress[scene.id];
@@ -316,6 +334,12 @@ function render() {
   renderSceneButtons();
   showNotes(found);
   renderReview();
+  const followUp = get("follow-up-case");
+  if (followUp.dataset.scene !== scene.id) {
+    followUp.dataset.scene = scene.id;
+    followUp.replaceChildren(renderFollowUp(scene));
+    get("follow-up").open = false;
+  }
   if (focusKey) document.querySelector(`[data-focus="${CSS.escape(focusKey)}"]`)?.focus({ preventScroll: true });
 }
 
@@ -829,7 +853,8 @@ function renderTeacher(focusStage = false) {
       question.append(make("h3", "", spot.title), make("p", "", spot.lesson.discussion));
       questions.append(question);
     }
-    body.append(questions, make("p", "teacher-takeaway", "마무리 질문 · 다음 브리핑이나 교대에서 적용할 행동을 한 문장으로 말해 보세요."));
+    body.append(questions, make("h3", "", "후속 역할 연습"), renderFollowUp(item),
+      make("p", "teacher-takeaway", `마무리 질문 · ${courseContents[item.id].debrief}`));
   }
   get("teacher-sharing").hidden = step > 1;
   get("teacher-share-address").hidden = true;

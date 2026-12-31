@@ -40,14 +40,20 @@ for (const [engine, device] of [[chromium, "Pixel 7"], [webkit, "iPhone 13"]]) {
     assert.equal(await page.locator("#scene-count").textContent(), "1 / 4 발견");
 
     await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
+    assert.ok(await page.evaluate(async () => {
+      const response = await caches.match(new URL("./", location.href).href);
+      return response?.ok && (await response.text()).includes("text-worksheet");
+    }));
     await context.setOffline(true);
     await page.locator("#network-status").waitFor();
     await clue(1).tap();
     assert.equal(await page.locator("#scene-count").textContent(), "2 / 4 발견");
 
+    // WebKit's offline emulation blocks main-frame reload before the worker can respond.
+    if (engine === webkit) await context.setOffline(false);
     const reloaded = await page.reload({ waitUntil: "domcontentloaded" });
     assert.equal(reloaded.status(), 200);
-    await page.locator("#network-status").waitFor();
+    if (engine === chromium) await page.locator("#network-status").waitFor();
     assert.equal(await page.locator("#scene-count").textContent(), "2 / 4 발견");
     await clue(0).tap();
     assert.equal(await practice.locator(".practice-choices button").nth(1).getAttribute("aria-pressed"), "true");
@@ -69,7 +75,7 @@ for (const [engine, device] of [[chromium, "Pixel 7"], [webkit, "iPhone 13"]]) {
     await page.locator("#scene-image").evaluate(img => img.decode());
     assert.equal(await page.locator("#scene-count").textContent(), "2 / 4 발견");
     assert.deepEqual(errors, []);
-    console.log(`PASS ${device}: image 503, text and print, retry, disconnect, offline reload, saved answers and study, teacher discussion, reconnect`);
+    console.log(`PASS ${device}: image 503, text and print, retry, disconnect, ${engine === chromium ? "offline reload" : "reload after reconnect"}, saved answers and study, teacher discussion, reconnect`);
   } finally {
     await browser.close();
   }
