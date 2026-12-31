@@ -1,5 +1,6 @@
 import { scenes, sampleSize } from "./scenes.mjs";
-import { hitSpot, loadProgress, percent, saveProgress } from "./engine.mjs";
+import { hitSpot, loadProgress, loadStudy, percent, saveProgress, saveStudy } from "./engine.mjs";
+import { classroomOrigin, courseContents, lessonFormats } from "./course.mjs";
 
 const get = id => document.getElementById(id);
 const storage = {
@@ -7,9 +8,11 @@ const storage = {
   setItem: (key, value) => window.localStorage.setItem(key, value),
 };
 const progress = loadProgress(storage, scenes);
+const study = loadStudy(storage, scenes);
+study.lastScene ??= scenes.findLast(item => progress[item.id].length)?.id ?? null;
 const practiceAnswers = new Map();
 const maxTotal = scenes.reduce((sum, scene) => sum + scene.spots.length, 0);
-let scene = scenes[0];
+let scene = scenes.find(item => item.id === study.lastScene) ?? scenes[0];
 let mode = "explore";
 let showHints = false;
 let selected = null;
@@ -33,6 +36,33 @@ function announce(message) {
   get("announce").textContent = message;
 }
 
+function reportStorage(saved) {
+  if (!saved) get("storage-status").hidden = false;
+}
+
+function selectScene(item, guide = false) {
+  scene = item;
+  const direct = get("direct-scene");
+  if (!direct.hidden) {
+    history.replaceState(null, "", `#play-${scene.id}`);
+    get("direct-scene-title").textContent = scene.title;
+  }
+  study.lastScene = item.id;
+  reportStorage(saveStudy(storage, study));
+  if (guide) {
+    mode = "explore";
+    showHints = true;
+  }
+  selected = null;
+  render();
+  announce(`${item.title} 장면을 열었습니다.`);
+}
+
+function startLearning(item) {
+  selectScene(item, true);
+  get("clues").querySelector("button")?.focus();
+}
+
 function setMode(next) {
   mode = next;
   selected = null;
@@ -46,7 +76,7 @@ function choose(spot) {
     const found = progress[scene.id];
     if (!found.includes(spot.id)) {
       found.push(spot.id);
-      saveProgress(storage, progress);
+      reportStorage(saveProgress(storage, progress));
     }
     const completed = found.length === scene.spots.length ? " 장면 탐색을 완료했습니다." : "";
     announce(`${spot.title}. ${spot.observation} ${found.length}개 발견.${completed}`);
@@ -58,20 +88,15 @@ function choose(spot) {
 
 function renderSceneButtons() {
   get("scene-list").replaceChildren(...scenes.map((item, index) => {
-    const button = action("", "scene", () => {
-      scene = item;
-      if (location.hash.startsWith("#play-")) {
-        history.replaceState(null, "", `#play-${scene.id}`);
-        get("direct-scene-title").textContent = scene.title;
-      }
-      selected = null;
-      render();
-      announce(`${item.title} 장면을 열었습니다.`);
-    }, `scene-${item.id}`);
+    const button = action("", "scene", () => selectScene(item), `scene-${item.id}`);
     button.setAttribute("aria-pressed", String(item === scene));
     const thumbnail = make("img");
-    thumbnail.src = item.image;
+    thumbnail.src = item.image.replace("./assets/", "./assets/thumbs/");
     thumbnail.alt = "";
+    thumbnail.width = 160;
+    thumbnail.height = 107;
+    thumbnail.loading = "lazy";
+    thumbnail.decoding = "async";
     const label = make("span");
     label.append(make("small", "", `장면 ${String(index + 1).padStart(2, "0")}`), make("strong", "", item.title));
     const count = progress[item.id].length;
@@ -92,7 +117,9 @@ function makeHeatBlob(spot, ratio) {
 
 function renderBoard(found) {
   const image = get("scene-image");
-  if (image.getAttribute("src") !== scene.image) {
+  if (image.dataset.source !== scene.image) {
+    image.dataset.source = scene.image;
+    get("retry-scene-image").hidden = true;
     image.alt = scene.alt;
     image.src = scene.image;
   }
@@ -184,8 +211,42 @@ function renderLesson(spot) {
   choices.append(...buttons);
   updateFeedback();
   practice.append(make("summary", "", "판단 연습"), make("p", "", lesson.situation), choices, feedback);
-  block.append(practice);
+  const review = action("", "quiet review-toggle", () => {
+    study.review = study.review.includes(spot.id)
+      ? study.review.filter(id => id !== spot.id) : [...study.review, spot.id];
+    reportStorage(saveStudy(storage, study));
+    updateReviewButton();
+    renderReview();
+    announce(review.textContent);
+  });
+  function updateReviewButton() {
+    const saved = study.review.includes(spot.id);
+    review.textContent = saved ? "복습 목록에서 빼기" : "복습 목록에 담기";
+    review.setAttribute("aria-pressed", String(saved));
+  }
+  updateReviewButton();
+  block.append(practice, review);
   return block;
+}
+
+function renderReview() {
+  const panel = get("review-list");
+  const list = make("ul", "entry-list");
+  for (const item of scenes) {
+    for (const spot of item.spots.filter(({ id }) => study.review.includes(id))) {
+      const entry = make("li");
+      entry.append(action(`${item.title} · ${spot.title}`, "quiet", () => {
+        selectScene(item, true);
+        choose(spot);
+        get("notebook-title").focus();
+      }));
+      list.append(entry);
+    }
+  }
+  const remaining = scenes.find(item => progress[item.id].length < item.spots.length);
+  const intro = make("p", "", list.childElementCount ? `저장한 단서 ${list.childElementCount}개` : "관찰 노트에서 다시 볼 단서를 저장할 수 있습니다.");
+  panel.replaceChildren(intro, list);
+  if (remaining) panel.append(action(`미발견 단서 찾기 · ${remaining.title}`, "quiet", () => startLearning(remaining)));
 }
 
 function showNotes(found) {
@@ -198,7 +259,7 @@ function showNotes(found) {
   actions.replaceChildren();
   if (selected) {
     body.append(make("span", "tag", selected.topic), make("h3", "", selected.title),
-      make("p", "", selected.observation));
+      make("p", "", `관찰과 학습 포인트 · ${selected.observation}`));
     const detail = make("div", "topic");
     if (isHeat) {
       detail.append(make("strong", "", `가상 ${sampleSize}명 중 ${selected.count}명 선택 · ${percent(selected.count, sampleSize)}%`));
@@ -251,11 +312,36 @@ function render() {
   get("total-count").textContent = `${total} / ${maxTotal}`;
   get("total-progress").max = maxTotal;
   get("total-progress").value = total;
+  get("start-learning").textContent = study.lastScene ? `이어하기 · ${scene.title}` : "그림 탐색 시작";
   renderSceneButtons();
   renderBoard(found);
   showNotes(found);
+  renderReview();
   if (focusKey) document.querySelector(`[data-focus="${CSS.escape(focusKey)}"]`)?.focus({ preventScroll: true });
 }
+
+function showImageFallback(failed) {
+  get("retry-scene-image").hidden = !failed;
+  if (failed && mode === "explore" && !showHints) {
+    showHints = true;
+    render();
+  }
+  if (failed) announce("그림을 불러오지 못했습니다. 단서 목록에서 계속 학습하거나 다시 시도하세요.");
+}
+
+get("scene-image").addEventListener("load", () => showImageFallback(false));
+get("scene-image").addEventListener("error", () => showImageFallback(true));
+get("retry-scene-image").addEventListener("click", () => {
+  const address = new URL(scene.image, location.href);
+  address.searchParams.set("retry", Date.now());
+  get("scene-image").src = address.href;
+});
+get("start-learning").addEventListener("click", () => startLearning(scene));
+get("start-learning").disabled = false;
+function showNetworkStatus() { get("network-status").hidden = navigator.onLine; }
+window.addEventListener("online", showNetworkStatus);
+window.addEventListener("offline", showNetworkStatus);
+showNetworkStatus();
 
 get("board").addEventListener("click", event => {
   if (mode !== "explore" || event.target.closest("button")) return;
@@ -296,7 +382,7 @@ get("reset-dialog").addEventListener("close", () => {
   if (get("reset-dialog").returnValue !== "reset") return;
   progress[scene.id] = [];
   for (const spot of scene.spots) practiceAnswers.delete(spot.id);
-  saveProgress(storage, progress);
+  reportStorage(saveProgress(storage, progress));
   selected = null;
   render();
   get("explore").focus();
@@ -336,7 +422,10 @@ function classroomDetails(item, includeDiscussion) {
     if (includeDiscussion) {
       const question = make("p", "classroom-question");
       question.append(make("strong", "", "함께 토론하기"), document.createTextNode(spot.lesson.discussion));
-      entry.append(question);
+      const [response, explanation] = spot.lesson.choices[spot.lesson.preferred];
+      const answer = make("p", "classroom-answer", `권장 대응 · ${response} ${explanation}`);
+      answer.hidden = true;
+      entry.append(question, answer);
     }
     list.append(entry);
   }
@@ -354,8 +443,69 @@ function classroomScene(item, index) {
   section.setAttribute("aria-labelledby", title.id);
   const head = make("header", "classroom-scene-head");
   head.append(make("span", "tag", `장면 ${String(index + 1).padStart(2, "0")}`), title, make("p", "", item.brief));
+  const links = make("div", "classroom-actions scene-share-actions");
+  links.append(action("장면 QR", "quiet", () => openShareQr(`#classroom-${item.id}`, `${item.title} · 교실 공유`, item.id)),
+    action("장면 링크 복사", "quiet", () => copyClassroom(item.id)));
+  head.append(links);
   section.append(head, classroomDetails(item, true));
   return section;
+}
+
+const agendaLabels = ["도입", "그림 탐색", "판단과 토론", "마무리"];
+let isProjection = false;
+
+function lessonSelection() {
+  const chosen = Array.from(get("lesson-scenes").querySelectorAll(":checked"), input => input.value);
+  return scenes.filter(item => chosen.includes(item.id));
+}
+
+function renderTeachingPlan(changed) {
+  const format = lessonFormats[get("lesson-duration").value];
+  if (changed?.checked && lessonSelection().length > format.count) changed.checked = false;
+  const chosen = lessonSelection();
+  get("lesson-limit").textContent = `장면 최대 ${format.count}개 · 현재 ${chosen.length}개 선택`;
+  get("lesson-projection").disabled = chosen.length === 0;
+  get("lesson-print").disabled = chosen.length === 0;
+  if (!chosen.length) {
+    isProjection = false;
+    get("lesson-projection").setAttribute("aria-pressed", "false");
+  }
+  const timeline = make("ol", "agenda-times");
+  agendaLabels.forEach((label, index) => timeline.append(make("li", "", `${label} ${format.activity[index]}분`)));
+  const agenda = make("div", "agenda-content");
+  agenda.append(timeline);
+  for (const item of chosen) {
+    const content = courseContents[item.id];
+    agenda.append(make("h3", "", item.title), make("p", "", `목표 · ${content.goal}`),
+      make("p", "", `마무리 질문 · ${content.debrief}`));
+  }
+  get("lesson-agenda").replaceChildren(agenda);
+  for (const item of scenes) {
+    const section = get(`classroom-${item.id}`);
+    const show = chosen.includes(item);
+    section.hidden = isProjection && !show;
+    section.classList.toggle("lesson-picked", show);
+    get("classroom-nav").querySelector(`[href="#classroom-${item.id}"]`).hidden = section.hidden;
+  }
+}
+
+function resetTeachingPlan() {
+  const count = lessonFormats[get("lesson-duration").value].count;
+  Array.from(get("lesson-scenes").querySelectorAll("input")).forEach((input, index) => { input.checked = index < count; });
+  renderTeachingPlan();
+}
+
+function setupTeachingPlan() {
+  for (const item of scenes) {
+    const label = make("label", "lesson-choice");
+    const input = make("input");
+    input.type = "checkbox";
+    input.value = item.id;
+    input.addEventListener("change", () => renderTeachingPlan(input));
+    label.append(input, document.createTextNode(item.title));
+    get("lesson-scenes").append(label);
+  }
+  resetTeachingPlan();
 }
 
 function renderStudentStart() {
@@ -365,10 +515,10 @@ function renderStudentStart() {
     const link = make("a", "student-scene route-link");
     link.href = `#play-${item.id}`;
     const photo = make("img");
-    photo.src = item.image;
+    photo.src = item.image.replace("./assets/", "./assets/thumbs/");
     photo.alt = "";
-    photo.width = 1536;
-    photo.height = 1024;
+    photo.width = 160;
+    photo.height = 107;
     const label = make("span");
     label.append(make("strong", "", item.title), make("small", "", `단서 ${item.spots.length}개`));
     link.append(photo, label);
@@ -409,18 +559,31 @@ function showRoute(focus = false) {
       option.value = `#play-${item.id}`;
       get("classroom-share-target").append(option);
     }
+    setupTeachingPlan();
+  }
+  if (isClassroom) {
+    const direct = scenes.find(item => hash === `#classroom-${item.id}`);
+    const entry = direct ?? scenes.find(item => item.id === study.lastScene) ?? scenes[0];
+    const start = get("classroom-start");
+    start.href = `#play-${entry.id}`;
+    start.textContent = !direct && study.lastScene ? `이어하기 · ${entry.title}` : "게임 시작";
+    if (direct && get(hash.slice(1)).hidden) {
+      isProjection = false;
+      get("lesson-projection").setAttribute("aria-pressed", "false");
+      renderTeachingPlan();
+    }
   }
   if (directScene) {
-    scene = directScene;
-    mode = "explore";
-    selected = null;
-    get("direct-scene-title").textContent = scene.title;
+    selectScene(directScene, true);
+    workspace.scrollIntoView();
+    if (focus) workspace.focus({ preventScroll: true });
+    return;
   }
-  if (!main.hidden && (directScene || !get("scene-image").hasAttribute("src"))) render();
+  if (!main.hidden && !get("scene-image").hasAttribute("src")) render();
   const target = classroomSceneId ? get(`classroom-${classroomSceneId}`)
-    : isClassroom ? classroom : isStudent ? get("student") : isTeacher ? get("teach") : directScene ? workspace : main;
-  if (classroomSceneId || directScene) target.scrollIntoView();
-  if (focus) target.focus({ preventScroll: Boolean(classroomSceneId || directScene) });
+    : isClassroom ? classroom : isStudent ? get("student") : isTeacher ? get("teach") : main;
+  if (classroomSceneId) target.scrollIntoView();
+  if (focus) target.focus({ preventScroll: Boolean(classroomSceneId) });
 }
 
 get("skip-link").addEventListener("click", event => {
@@ -447,10 +610,29 @@ async function copyShareLink(hash, status, address, message) {
   }
 }
 
-get("copy-classroom").addEventListener("click", () => {
-  void copyShareLink(get("classroom-share-target").value, get("classroom-copy-status"),
-    get("classroom-share-address"), "교실 공유 링크를 복사했습니다.");
+function copyClassroom(sceneId) {
+  const hash = sceneId ? `#classroom-${sceneId}` : get("classroom-share-target").value;
+  return copyShareLink(hash, get("classroom-copy-status"), get("classroom-share-address"),
+    "교실 공유 링크를 복사했습니다.");
+}
+
+get("copy-classroom").addEventListener("click", () => copyClassroom());
+get("lesson-duration").addEventListener("change", resetTeachingPlan);
+get("lesson-projection").addEventListener("click", () => {
+  isProjection = !isProjection;
+  get("lesson-projection").setAttribute("aria-pressed", String(isProjection));
+  renderTeachingPlan();
 });
+get("lesson-reveal").addEventListener("click", event => {
+  const reveal = event.currentTarget.getAttribute("aria-pressed") === "false";
+  event.currentTarget.setAttribute("aria-pressed", String(reveal));
+  document.querySelectorAll(".classroom-answer").forEach(answer => { answer.hidden = !reveal; });
+});
+get("lesson-print").addEventListener("click", () => {
+  document.body.classList.add("worksheet-print");
+  window.print();
+});
+window.addEventListener("afterprint", () => document.body.classList.remove("worksheet-print"));
 
 const qrDialog = get("classroom-qr");
 const qrImage = get("classroom-qr-image");
@@ -466,22 +648,22 @@ get("classroom-share-target").addEventListener("change", () => {
 });
 
 qrImage.addEventListener("load", () => { printQr.disabled = false; });
-function openShareQr(hash, label) {
-  const picture = qrAssets.get(hash) ?? defaultQr;
+function openShareQr(hash, label, sceneId) {
+  const picture = sceneId ? `./assets/classroom-qr-${sceneId}.png` : qrAssets.get(hash) ?? defaultQr;
   const address = get("qr-address");
-  const url = new URL(hash, "https://culture-spot.ai.studio/");
-  get("classroom-qr-title").textContent = hash === "#classroom" ? "CULTURE SPOT 교실 공유" : label;
+  const url = new URL(hash, classroomOrigin);
+  get("classroom-qr-title").textContent = label;
   qrImage.alt = `${label}(으)로 연결되는 QR 코드`;
   address.href = url.href;
   address.textContent = url.href;
   if (qrImage.getAttribute("src") !== picture) qrImage.src = picture;
-  printQr.disabled = !(qrImage.complete && qrImage.naturalWidth);
+  printQr.disabled = !qrImage.complete || !qrImage.naturalWidth;
   qrDialog.showModal();
 }
 
 get("open-classroom-qr").addEventListener("click", () => {
   const picker = get("classroom-share-target");
-  openShareQr(picker.value, picker.selectedOptions[0].textContent);
+  openShareQr(picker.value, picker.value === "#classroom" ? "CULTURE SPOT 교실 공유" : picker.selectedOptions[0].textContent);
 });
 get("qr-address").addEventListener("click", event => {
   const url = new URL(event.currentTarget.href);

@@ -7,8 +7,10 @@
     "node": ">=22"
   },
   "scripts": {
+    "predev": "npm run build",
     "dev": "node scripts/serve.mjs --source --port 3000",
     "build": "node scripts/build.mjs",
+    "prestart": "npm run build",
     "start": "node scripts/serve.mjs",
     "test": "node --test tests/engine.test.mjs"
   }

@@ -1,4 +1,5 @@
 export const storageKey = "nsc-edu-003.progress.v1";
+export const studyKey = "nsc-edu-003.study.v1";
 
 export function loadProgress(storage, scenes) {
   try {
@@ -14,8 +15,32 @@ export function loadProgress(storage, scenes) {
 export function saveProgress(storage, progress) {
   try {
     storage.setItem(storageKey, JSON.stringify(progress));
+    return true;
   } catch {
-    // Sessions still work when browser policy disables persistent storage.
+    return false;
+  }
+}
+
+export function loadStudy(storage, scenes) {
+  const empty = { lastScene: null, review: [] };
+  try {
+    const raw = JSON.parse(storage.getItem(studyKey));
+    return {
+      lastScene: scenes.some(({ id }) => id === raw?.lastScene) ? raw.lastScene : null,
+      review: scenes.flatMap(({ spots }) => spots.filter(({ id }) =>
+        Array.isArray(raw?.review) && raw.review.includes(id)).map(({ id }) => id)),
+    };
+  } catch {
+    return empty;
+  }
+}
+
+export function saveStudy(storage, study) {
+  try {
+    storage.setItem(studyKey, JSON.stringify(study));
+    return true;
+  } catch {
+    return false;
   }
 }
 

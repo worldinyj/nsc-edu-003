@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import test from "node:test";
-import { hitSpot, loadProgress, percent, saveProgress, storageKey } from "../public/engine.mjs";
+import { hitSpot, loadProgress, loadStudy, percent, saveProgress, saveStudy, storageKey, studyKey } from "../public/engine.mjs";
+import { classroomLink, contentEdition, courseContents, editorialStatus, lessonFormats } from "../public/course.mjs";
 import { sampleSize, scenes } from "../public/scenes.mjs";
 
 test("각 장면의 고유 식별자, 자산, 좌표, 가상 응답 범위가 유효하다", () => {
@@ -64,4 +65,39 @@ test("v0.3의 탐색 기록 12개를 복구하고 네 번째 장면을 미탐색
   ));
   const restored = loadProgress({ getItem: () => JSON.stringify(previous) }, scenes);
   assert.deepEqual(restored, { ...previous, "operating-experience": [] });
+});
+
+test("복습 기록은 유효한 장면과 단서만 복구하고 저장 실패를 알린다", () => {
+  let payload;
+  const storage = {
+    setItem(key, value) { assert.equal(key, studyKey); payload = value; },
+    getItem(key) { assert.equal(key, studyKey); return payload; },
+  };
+  const id = scenes[0].spots[0].id;
+  assert.equal(saveStudy(storage, { lastScene: "handover", review: [id, id, "unknown"] }), true);
+  assert.deepEqual(loadStudy(storage, scenes), { lastScene: "handover", review: [id] });
+  assert.deepEqual(loadStudy({ getItem: () => '{"lastScene":"unknown","review":true}' }, scenes),
+    { lastScene: null, review: [] });
+  assert.deepEqual(loadStudy({ getItem: () => { throw Error("blocked"); } }, scenes),
+    { lastScene: null, review: [] });
+  const blocked = { setItem: () => { throw Error("blocked"); } };
+  assert.equal(saveStudy(blocked, {}), false);
+  assert.equal(saveProgress(blocked, {}), false);
+});
+
+test("수업 목표와 출처를 기록하고 탐색 상태 없이 장면을 공유한다", () => {
+  assert.deepEqual(Object.keys(courseContents), scenes.map(({ id }) => id));
+  assert.match(contentEdition, /^\d+\.\d+\.\d+$/);
+  assert.equal(editorialStatus, "pilot-review-pending");
+  for (const scene of scenes) {
+    assert.ok(scene.alt.trim());
+    for (const field of ["goal", "debrief", "source", "artwork"]) assert.ok(courseContents[scene.id][field].trim());
+  }
+  for (const [minutes, { activity, count }] of Object.entries(lessonFormats)) {
+    assert.equal(activity.reduce((sum, value) => sum + value, 0), Number(minutes));
+    assert.ok(count <= scenes.length);
+  }
+  const preview = "https://example.test/lessons/culture-spot/?preview=private#play-briefing";
+  assert.equal(classroomLink(preview), "https://example.test/lessons/culture-spot/#classroom");
+  assert.equal(classroomLink(preview, "handover"), "https://example.test/lessons/culture-spot/#classroom-handover");
 });

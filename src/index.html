@@ -33,6 +33,13 @@
       </div>
     </header>
 
+    <div class="learning-entry">
+      <button class="primary" id="start-learning" type="button" disabled>그림 탐색 시작</button>
+      <p id="start-guide">단서 목록에서 하나를 골라 관찰 노트를 열어 보세요.</p>
+    </div>
+    <p id="network-status" class="notice" role="status" hidden>연결이 끊겼습니다. 이미 열린 장면과 단서 목록에서 계속 학습할 수 있습니다.</p>
+    <p id="storage-status" class="notice" role="status" hidden>브라우저에 기록을 저장할 수 없습니다. 이 탭에서 학습을 이어갈 수 있습니다.</p>
+
     <section aria-labelledby="scenes-title" class="scenes">
       <h2 id="scenes-title">장면 선택</h2>
       <div class="scene-list" id="scene-list"></div>
@@ -58,10 +65,11 @@
           <a href="#notebook-title" id="read-note" class="quiet route-link" hidden>선택한 단서의 관찰 노트로 이동</a>
         </section>
         <div id="board" class="board">
-          <img id="scene-image" alt="" width="1536" height="1024" draggable="false">
+          <img id="scene-image" alt="" width="1536" height="1024" fetchpriority="high" draggable="false">
           <div id="overlay" class="overlay"></div>
         </div>
         <div id="board-caption" class="board-caption"></div>
+        <button id="retry-scene-image" class="quiet image-retry" type="button" hidden>그림 다시 불러오기</button>
       </div>
       <aside class="notebook" aria-labelledby="notebook-title">
         <div class="notebook-head"><h2 id="notebook-title" tabindex="-1">관찰 노트</h2><span id="scene-count" class="count"></span></div>
@@ -69,6 +77,10 @@
         <div id="notebook-actions" class="notebook-actions"></div>
       </aside>
     </section>
+    <details class="review-box" id="review-box">
+      <summary>복습할 단서</summary>
+      <div id="review-list"></div>
+    </details>
     <div id="announce" class="sr-only" role="status" aria-atomic="true"></div>
     <footer><span>NSC Academy · CULTURE SPOT</span><span>가상의 교육용 장면</span></footer>
   </main>
@@ -99,12 +111,26 @@
         </div>
         <button class="primary" id="open-classroom-qr" type="button" aria-haspopup="dialog">QR 코드</button>
         <button class="quiet" id="copy-classroom" type="button">공유 링크 복사</button>
+        <a class="primary route-link" id="classroom-start" href="#play-briefing">게임 시작</a>
         <a class="quiet route-link" href="#teach">교사용 수업 모드</a>
         <a class="quiet route-link" href="#main">게임으로 돌아가기</a>
       </div>
     </header>
     <p id="classroom-copy-status" role="status"></p>
     <input id="classroom-share-address" aria-label="교실 공유 주소" type="text" readonly hidden>
+    <details class="lesson-planner" id="lesson-planner">
+      <summary>강사용 수업 구성</summary>
+      <label for="lesson-duration">수업 시간</label>
+      <select id="lesson-duration"><option value="10">10분</option><option value="15" selected>15분</option><option value="30">30분</option></select>
+      <fieldset><legend>사용할 장면</legend><div id="lesson-scenes"></div></fieldset>
+      <p id="lesson-limit" role="status"></p>
+      <div id="lesson-agenda"></div>
+      <div class="classroom-actions">
+        <button class="quiet" type="button" id="lesson-projection" aria-pressed="false">수업 화면 보기</button>
+        <button class="quiet" type="button" id="lesson-reveal" aria-pressed="false">권장 대응 보기</button>
+        <button class="quiet" type="button" id="lesson-print">토론 자료 인쇄</button>
+      </div>
+    </details>
     <nav id="classroom-nav" aria-label="교실 공유 장면 이동"></nav>
     <p class="classroom-legend"><strong>가상 히트맵</strong> · 장면별 가상 참가자 40명의 예시입니다. 한 사람이 여러 단서를 선택할 수 있습니다.</p>
     <p class="classroom-scale"><span class="legend" aria-hidden="true"></span>낮음 &lt;40% · 중간 40–74% · 높음 ≥75%</p>

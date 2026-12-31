@@ -31,7 +31,7 @@ try {
   await stage(page, "준비");
   const scene = scenes[3];
   await page.getByLabel("수업 장면").selectOption(scene.id);
-  await page.getByLabel("수업 시간").selectOption("30");
+  await page.getByRole("group", { name: "수업 설정" }).getByLabel("수업 시간").selectOption("30");
   assert.match(await page.locator("#teacher-time").textContent(), /4분 \/ 전체 30분/);
   assert.equal(await page.locator("#teacher-stage .classroom-map").count(), 0);
   assert.equal(await page.locator("#teacher-stage .teacher-questions").count(), 0);
@@ -81,7 +81,7 @@ try {
   await phone.goto(teacherUrl);
   await stage(phone, "준비");
   await phone.getByLabel("수업 장면").selectOption("handover");
-  await phone.getByLabel("수업 시간").selectOption("10");
+  await phone.getByRole("group", { name: "수업 설정" }).getByLabel("수업 시간").selectOption("10");
   await phone.getByRole("button", { name: "개별 탐색 시작" }).tap();
   await stage(phone, "개별 탐색");
   await phone.getByRole("button", { name: "결과 공개", exact: true }).tap();
@@ -98,7 +98,9 @@ try {
   await student.getByRole("heading", { name: scene.title, exact: true }).waitFor();
   assert.ok(!(await student.getByRole("heading", { name: "교사용 수업 모드" }).isVisible()));
   assert.ok(!(await student.getByRole("link", { name: "교실 공유", exact: true }).isVisible()));
-  await student.getByRole("button", { name: "단서 보기", exact: true }).tap();
+  if (!(await student.locator("#clues button").first().isVisible())) {
+    await student.getByRole("button", { name: "단서 보기", exact: true }).tap();
+  }
   await student.locator("#clues button").first().tap();
   assert.equal(await student.locator("#total-count").textContent(), "1 / 16");
   assert.deepEqual(errors, []);

@@ -1,11 +1,12 @@
 import { cp, readFile, writeFile } from "node:fs/promises";
+import { Script } from "node:vm";
 
 const publicFiles = new URL("../public/", import.meta.url);
 const template = new URL("../src/index.html", import.meta.url);
 const dist = new URL("../dist/", import.meta.url);
-const [html, css, engine, scenes, app] = await Promise.all([
+const [html, css, engine, scenes, course, app] = await Promise.all([
   readFile(template, "utf8"),
-  ...["style.css", "engine.mjs", "scenes.mjs", "app.mjs"].map(name =>
+  ...["style.css", "engine.mjs", "scenes.mjs", "course.mjs", "app.mjs"].map(name =>
     readFile(new URL(name, publicFiles), "utf8")
   ),
 ]);
@@ -14,9 +15,12 @@ const script = [
   '(() => { "use strict";',
   engine.replace(/^export /gm, ""),
   scenes.replace(/^export /gm, ""),
+  course.replace(/^export /gm, ""),
   app.replace(/^import .*\n/gm, ""),
   "})();",
 ].join("\n").replace(/<\/script/gi, "<\\/script");
+
+new Script(script, { filename: "culture-spot-bundle.js" });
 
 const qrSources = [...html.matchAll(/src="(\.\/assets\/[a-z-]+-qr\.png)"/g)];
 const qrImages = await Promise.all(qrSources.map(async ([attribute, path]) => {

@@ -20,6 +20,8 @@ python3 -m http.server 8733 --bind 127.0.0.1 --directory public
 
 네 장면에 단서와 **판단 연습**이 각각 16개 있습니다. 선택지 48개에 응답별 해설을 제공합니다. 발견 기록은 새로고침 후에도 복구되며, 판단 연습 선택은 열린 탭에서만 유지됩니다. v0.5.0의 **교실 공유** 화면에서 네 장면의 단서, 가상 히트맵과 토론 질문을 함께 볼 수 있고, 진행 기록 없이 링크를 공유할 수 있습니다.
 
+- [v0.7.0 서비스 품질 개선 및 검증 기록](docs/QUALITY_IMPLEMENTATION.md)
+- [강사용 파일럿 안내](docs/PILOT_GUIDE.md)
 - [제품 및 기술 설계](docs/DESIGN.md)
 - [단계별 콘텐츠 강화 및 15분 수업 진행안](docs/CONTENT_EXPANSION.md)
 - [이미지 제작 기록](docs/ART.md)
@@ -42,4 +44,7 @@ CULTURE_SPOT_CHROME_CHANNEL=chrome node tests/browser.mjs
 npx playwright install webkit
 CULTURE_SPOT_ENGINE=webkit node tests/browser.mjs
 CULTURE_SPOT_TEST_URL=http://127.0.0.1:8733/ CULTURE_SPOT_CHROME_CHANNEL=chrome node tests/classroom.mjs
+CULTURE_SPOT_TEST_URL=http://127.0.0.1:8733/ CULTURE_SPOT_CHROME_CHANNEL=chrome node tests/service-quality.mjs
+CULTURE_SPOT_TEST_URL=http://127.0.0.1:8733/ CULTURE_SPOT_ENGINE=webkit node tests/service-quality.mjs
+node scripts/verify-release.mjs http://127.0.0.1:8733/
 ```

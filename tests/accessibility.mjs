@@ -47,7 +47,8 @@ for (const [engine, device] of [[webkit, "iPhone 13"], [chromium, "Pixel 7"]]) {
     await student.getByRole("link", { name: /운전경험 학습 회의/ }).tap();
     await page.locator("#direct-scene-title").getByText("운전경험 학습 회의").waitFor();
     await fits(page);
-    const toggle = page.getByRole("button", { name: "단서 보기" });
+    const toggle = page.locator("#hint");
+    if (await toggle.getAttribute("aria-expanded") === "true") await toggle.tap();
     assert.equal(await toggle.getAttribute("aria-expanded"), "false");
     await toggle.tap();
     await page.getByRole("region", { name: "단서 목록" }).waitFor();
@@ -68,7 +69,7 @@ for (const [engine, device] of [[webkit, "iPhone 13"], [chromium, "Pixel 7"]]) {
     await confirmTargetSize(page);
     await page.getByRole("button", { name: "가상 히트맵", exact: true }).tap();
     assert.equal(await page.locator("#clue-panel").isVisible(), false);
-    assert.match(await page.locator(".entry-list").textContent(), /%/);
+    assert.match(await page.locator("#notebook-body .entry-list").textContent(), /%/);
     await fits(page);
 
     await page.goto(target("#classroom"));
@@ -76,7 +77,7 @@ for (const [engine, device] of [[webkit, "iPhone 13"], [chromium, "Pixel 7"]]) {
     await page.getByRole("heading", { name: "교사용 수업 모드" }).waitFor();
     await focusIs(page, "#teach");
     await page.getByLabel("수업 장면").selectOption("operating-experience");
-    await page.getByLabel("수업 시간").selectOption("30");
+    await page.locator("#teach").getByLabel("수업 시간").selectOption("30");
     await fits(page);
     await confirmTargetSize(page);
     await page.getByRole("button", { name: "학생용 QR 코드" }).press("Enter");
