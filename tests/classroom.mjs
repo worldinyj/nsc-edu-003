@@ -59,6 +59,12 @@ try {
   await game.getByRole("link", { name: "게임으로 돌아가기" }).click();
   assert.equal(await game.locator("#total-count").textContent(), "1 / 16");
 
+  const android = await chrome.newContext(devices["Pixel 7"]);
+  const androidPage = await android.newPage();
+  observe(androidPage);
+  await androidPage.goto(copied);
+  await verifyShare(androidPage);
+
   const phoneContext = await safari.newContext(devices["iPhone 13"]);
   await phoneContext.addInitScript(() => Object.defineProperty(navigator, "clipboard", { value: undefined }));
   const phone = await phoneContext.newPage();
@@ -77,7 +83,7 @@ try {
   await phone.getByRole("link", { name: "게임으로 돌아가기" }).tap();
   assert.equal(await phone.locator("#total-count").textContent(), "0 / 16");
   assert.deepEqual(errors, []);
-  console.log("PASS classroom: four maps, all 16 clues/questions/rates, clipboard, iPhone 13 fresh direct link, section reload, copy fallback and progress");
+  console.log("PASS classroom: four maps, all 16 clues/questions/rates, clipboard, Pixel 7 and iPhone 13 fresh direct links, section reload, copy fallback and progress");
 } finally {
   await Promise.all([chrome.close(), safari.close()]);
 }
