@@ -42,6 +42,11 @@ function reportStorage(saved) {
 
 function selectScene(item, guide = false) {
   scene = item;
+  const direct = get("direct-scene");
+  if (!direct.hidden) {
+    history.replaceState(null, "", `#play-${scene.id}`);
+    get("direct-scene-title").textContent = scene.title;
+  }
   study.lastScene = item.id;
   reportStorage(saveStudy(storage, study));
   if (guide) {
@@ -488,23 +493,53 @@ function setupTeachingPlan() {
   resetTeachingPlan();
 }
 
+function renderStudentStart() {
+  const nav = get("student-scenes");
+  if (nav.hasChildNodes()) return;
+  for (const item of scenes) {
+    const link = make("a", "student-scene route-link");
+    link.href = `#play-${item.id}`;
+    const photo = make("img");
+    photo.src = item.image.replace("./assets/", "./assets/thumbs/");
+    photo.alt = "";
+    photo.width = 160;
+    photo.height = 107;
+    const label = make("span");
+    label.append(make("strong", "", item.title), make("small", "", `단서 ${item.spots.length}개`));
+    link.append(photo, label);
+    nav.append(link);
+  }
+}
+
 function showRoute(focus = false) {
   const hash = location.hash;
-  const isClassroom = hash === "#classroom" || scenes.some(item => hash === `#classroom-${item.id}`);
+  const classroomSceneId = scenes.find(item => hash === `#classroom-${item.id}`)?.id;
+  const directScene = scenes.find(item => hash === `#play-${item.id}`);
+  const isClassroom = hash === "#classroom" || Boolean(classroomSceneId);
+  const isStudent = hash === "#student";
   const classroom = get("classroom");
-  get("main").hidden = isClassroom;
+  const main = get("main");
+  const workspace = get("scene-workspace");
+  main.hidden = isClassroom || isStudent;
   classroom.hidden = !isClassroom;
-  get("help").hidden = isClassroom;
+  get("student").hidden = !isStudent;
+  get("help").hidden = main.hidden;
   get("open-classroom").hidden = isClassroom;
+  get("direct-scene").hidden = !directScene;
   const skip = get("skip-link");
-  skip.href = isClassroom ? "#classroom" : "#main";
-  skip.textContent = isClassroom ? "교실 공유 내용으로 건너뛰기" : "게임으로 건너뛰기";
+  skip.href = isClassroom ? "#classroom" : isStudent ? "#student" : directScene ? hash : "#main";
+  skip.textContent = isClassroom ? "교실 공유 내용으로 건너뛰기"
+    : isStudent ? "학생용 시작 화면으로 건너뛰기" : "게임으로 건너뛰기";
+  if (isStudent) renderStudentStart();
   if (isClassroom && !get("classroom-scenes").hasChildNodes()) {
     get("classroom-scenes").append(...scenes.map(classroomScene));
     for (const item of scenes) {
       const link = make("a", "quiet route-link", item.title);
       link.href = `#classroom-${item.id}`;
       get("classroom-nav").append(link);
+      const option = make("option", "", item.title);
+      option.value = `#play-${item.id}`;
+      get("classroom-share-target").append(option);
     }
     setupTeachingPlan();
   }
@@ -519,29 +554,39 @@ function showRoute(focus = false) {
       get("lesson-projection").setAttribute("aria-pressed", "false");
       renderTeachingPlan();
     }
-    if (direct) get(hash.slice(1)).scrollIntoView();
   }
-  const play = scenes.find(item => hash === `#play-${item.id}`);
-  if (play) {
-    startLearning(play);
+  if (directScene) {
+    selectScene(directScene, true);
+    workspace.scrollIntoView();
+    if (focus) workspace.focus({ preventScroll: true });
     return;
   }
-  if (focus) {
-    const target = isClassroom ? get(hash.slice(1)) : get("main");
-    target.focus();
-  }
+  if (!main.hidden && !get("scene-image").hasAttribute("src")) render();
+  const target = classroomSceneId ? get(`classroom-${classroomSceneId}`)
+    : isClassroom ? classroom : isStudent ? get("student") : main;
+  if (classroomSceneId) target.scrollIntoView();
+  if (focus) target.focus({ preventScroll: Boolean(classroomSceneId) });
 }
 
+get("skip-link").addEventListener("click", event => {
+  event.preventDefault();
+  const hash = location.hash;
+  const target = hash.startsWith("#play-") ? get("scene-workspace") : get(event.currentTarget.hash.slice(1));
+  target.focus();
+  target.scrollIntoView();
+});
+
 async function copyClassroom(sceneId = "") {
-  const url = classroomLink(location.href, sceneId);
+  const url = new URL(classroomLink(location.href, sceneId));
+  if (!sceneId) url.hash = get("classroom-share-target").value;
   const status = get("classroom-copy-status");
   const address = get("classroom-share-address");
   try {
-    await navigator.clipboard.writeText(url);
+    await navigator.clipboard.writeText(url.href);
     address.hidden = true;
     status.textContent = "교실 공유 링크를 복사했습니다.";
   } catch {
-    address.value = url;
+    address.value = url.href;
     address.hidden = false;
     status.textContent = "주소를 길게 누르거나 선택해 복사하세요.";
     address.focus();
@@ -569,17 +614,31 @@ window.addEventListener("afterprint", () => document.body.classList.remove("work
 
 const qrDialog = get("classroom-qr");
 const qrImage = get("classroom-qr-image");
-const overviewQr = qrImage.getAttribute("src");
+const defaultQr = qrImage.getAttribute("src");
+const qrAssets = new Map(Array.from(get("share-qr-assets").content.querySelectorAll("img"), image =>
+  [image.dataset.target, image.getAttribute("src")]
+));
 const printQr = get("print-classroom-qr");
+
+get("classroom-share-target").addEventListener("change", () => {
+  get("classroom-copy-status").textContent = "";
+  get("classroom-share-address").hidden = true;
+});
+
 qrImage.addEventListener("load", () => { printQr.disabled = false; });
 function openQr(item) {
-  const url = classroomLink(classroomOrigin, item?.id);
-  const link = get("qr-address");
-  link.href = url;
-  link.textContent = url;
-  get("classroom-qr-title").textContent = item ? `${item.title} · 교실 공유` : "CULTURE SPOT 교실 공유";
-  const image = item ? `./assets/classroom-qr-${item.id}.png` : overviewQr;
-  if (qrImage.getAttribute("src") !== image) qrImage.src = image;
+  const picker = get("classroom-share-target");
+  const hash = item ? `#classroom-${item.id}` : picker.value;
+  const label = item ? `${item.title} · 교실 공유`
+    : hash === "#classroom" ? "CULTURE SPOT 교실 공유" : picker.selectedOptions[0].textContent;
+  const picture = item ? `./assets/classroom-qr-${item.id}.png` : qrAssets.get(hash) ?? defaultQr;
+  const address = get("qr-address");
+  const url = new URL(hash, classroomOrigin);
+  get("classroom-qr-title").textContent = label;
+  qrImage.alt = `${label}(으)로 연결되는 QR 코드`;
+  address.href = url.href;
+  address.textContent = url.href;
+  if (qrImage.getAttribute("src") !== picture) qrImage.src = picture;
   printQr.disabled = !qrImage.complete || !qrImage.naturalWidth;
   qrDialog.showModal();
 }
@@ -587,5 +646,4 @@ get("open-classroom-qr").addEventListener("click", () => openQr());
 printQr.addEventListener("click", () => window.print());
 
 window.addEventListener("hashchange", () => showRoute(true));
-render();
 showRoute();

@@ -2,9 +2,9 @@
 
 NSC-EDU-003 · 그림 속 원자력안전문화 행동 찾기와 가상 히트맵을 결합한 NSC Academy 웹게임입니다. 작업 전 브리핑, 교대 인수인계, 우려 제기와 답변, 운전경험 학습 회의의 네 장면에서 각각 네 가지 관찰 단서를 찾습니다.
 
-[공개 게임 열기](https://culture-spot.ai.studio/) · [교실 공유](https://culture-spot.ai.studio/#classroom) · [배포 기준과 검증 기록](docs/RELEASE.md)
+[공개 게임 열기](https://culture-spot.ai.studio/) · [학생용 시작 화면](https://culture-spot.ai.studio/#student) · [교실 공유](https://culture-spot.ai.studio/#classroom) · [배포 기준과 검증 기록](docs/RELEASE.md)
 
-공개판 v0.5.1에는 교실 공유 화면의 **QR 코드**와 인쇄 기능이 추가됐습니다. QR은 공개 교실 공유 주소를 엽니다.
+v0.6.0에는 학생용 시작 화면과 장면별 링크·QR이 있습니다. 교실 공유에서 **공유할 화면**을 고르고 **공유 링크 복사** 또는 **QR 코드**를 누릅니다. 장면 링크는 해당 그림을 바로 엽니다.
 
 ## 실행
 
@@ -18,7 +18,7 @@ python3 -m http.server 8733 --bind 127.0.0.1 --directory public
 
 네 장면에 단서와 **판단 연습**이 각각 16개 있습니다. 선택지 48개에 응답별 해설을 제공합니다. 발견 기록은 새로고침 후에도 복구되며, 판단 연습 선택은 열린 탭에서만 유지됩니다. v0.5.0의 **교실 공유** 화면에서 네 장면의 단서, 가상 히트맵과 토론 질문을 함께 볼 수 있고, 진행 기록 없이 링크를 공유할 수 있습니다.
 
-- [v0.6.0 서비스 품질 개선 및 검증 기록](docs/QUALITY_IMPLEMENTATION.md)
+- [v0.7.0 서비스 품질 개선 및 검증 기록](docs/QUALITY_IMPLEMENTATION.md)
 - [강사용 파일럿 안내](docs/PILOT_GUIDE.md)
 - [제품 및 기술 설계](docs/DESIGN.md)
 - [단계별 콘텐츠 강화 및 15분 수업 진행안](docs/CONTENT_EXPANSION.md)
