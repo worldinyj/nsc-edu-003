@@ -77,6 +77,17 @@ progress::-moz-progress-bar { background: #277a5d; border-radius: 8px; }
 .empty { border: 1px dashed #b8ccbf; border-radius: 10px; background: #f5f8f2; padding: 15px 12px; }
 .topic { margin-top: 12px; padding: 10px 11px; background: #f2f4ed; border-radius: 8px; }
 .topic strong { font-size: .78rem; }
+.lesson { margin-top: 14px; padding-top: 13px; border-top: 1px solid var(--line); }
+.lesson h4 { margin: 0 0 5px; font-size: .88rem; }
+.lesson .lesson-concept { margin: 8px 0 10px; font-size: .75rem; font-weight: 750; color: var(--accent); }
+.practice { border: 1px solid var(--line); border-radius: 9px; padding: 0 10px; background: #f5f8f2; }
+.practice summary { cursor: pointer; min-height: 44px; align-content: center; font-size: .86rem; font-weight: 800; }
+.practice summary:focus-visible { outline: 3px solid #167e61; outline-offset: 2px; }
+.practice-choices { display: grid; gap: 6px; margin: 9px 0 10px; }
+.practice-choices button { text-align: start; line-height: 1.5; }
+.practice-choices button[aria-pressed=true] { border-color: var(--accent); background: #e2efe6; }
+.practice-feedback { border-top: 1px solid var(--line); padding: 9px 0 12px; }
+.practice-feedback strong { display: block; font-size: .79rem; margin: 5px 0 2px; }
 .entry-list { list-style: none; padding: 0; margin: 13px 0 0; display: grid; gap: 6px; }
 .entry-list button { width: 100%; min-height: 44px; padding: 7px 9px; border-radius: 8px; text-align: left; background: #fff; border: 1px solid var(--line); font-size: .83rem; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .entry-list button[aria-pressed=true] { border-color: #5a957e; background: #e9f2e9; }

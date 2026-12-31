@@ -7,6 +7,7 @@ const storage = {
   setItem: (key, value) => window.localStorage.setItem(key, value),
 };
 const progress = loadProgress(storage, scenes);
+const practiceAnswers = new Map();
 const maxTotal = scenes.reduce((sum, scene) => sum + scene.spots.length, 0);
 let scene = scenes[0];
 let mode = "explore";
@@ -134,6 +135,48 @@ function renderBoard(found) {
   }
 }
 
+function renderLesson(spot) {
+  const lesson = spot.lesson;
+  const block = make("section", "lesson");
+  block.setAttribute("aria-label", "원자력안전문화 심화 학습");
+  block.append(make("h4", "", "추가로 확인할 점"), make("p", "", lesson.check),
+    make("p", "lesson-concept", `원자력안전문화 공통언어 · ${lesson.concept}`));
+
+  const practice = make("details", "practice");
+  practice.open = practiceAnswers.has(spot.id);
+  const choices = make("div", "practice-choices");
+  choices.setAttribute("role", "group");
+  choices.setAttribute("aria-label", "판단 연습 선택지");
+  const feedback = make("div", "practice-feedback");
+  const buttons = lesson.choices.map(([label], index) => action(label, "quiet", () => {
+    practiceAnswers.set(spot.id, index);
+    updateFeedback();
+    announce(feedback.textContent);
+  }));
+  function updateFeedback() {
+    const answer = practiceAnswers.get(spot.id);
+    buttons.forEach((button, index) => button.setAttribute("aria-pressed", String(index === answer)));
+    feedback.hidden = answer === undefined;
+    if (feedback.hidden) return;
+
+    const preferred = answer === lesson.preferred;
+    feedback.replaceChildren(
+      make("strong", "", preferred ? "상황에 맞는 대응입니다" : "이 선택에서 더 확인할 점"),
+      make("p", "", lesson.choices[answer][1]),
+    );
+    if (!preferred) {
+      const [alternative, reason] = lesson.choices[lesson.preferred];
+      feedback.append(make("strong", "", "더 적절한 대응"), make("p", "", `${alternative} ${reason}`));
+    }
+    feedback.append(make("strong", "", "함께 토론하기"), make("p", "", lesson.discussion));
+  }
+  choices.append(...buttons);
+  updateFeedback();
+  practice.append(make("summary", "", "판단 연습"), make("p", "", lesson.situation), choices, feedback);
+  block.append(practice);
+  return block;
+}
+
 function showNotes(found) {
   const isHeat = mode === "heatmap";
   get("notebook-title").textContent = isHeat ? "가상 응답 분포" : "관찰 노트";
@@ -151,6 +194,7 @@ function showNotes(found) {
     }
     detail.append(make("p", "", selected.question));
     body.append(detail);
+    if (!isHeat) body.append(renderLesson(selected));
   } else {
     const empty = make("div", "empty");
     empty.append(make("p", "", isHeat
@@ -237,6 +281,7 @@ get("help").addEventListener("click", () => get("help-dialog").showModal());
 get("reset-dialog").addEventListener("close", () => {
   if (get("reset-dialog").returnValue !== "reset") return;
   progress[scene.id] = [];
+  for (const spot of scene.spots) practiceAnswers.delete(spot.id);
   saveProgress(storage, progress);
   selected = null;
   render();

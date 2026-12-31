@@ -37,3 +37,15 @@ test("가상 응답 비율을 단서별로 계산한다", () => {
   assert.equal(percent(30, 40), 75);
   assert.equal(percent(40, 40), 100);
 });
+
+test("여덟 단서 각각에 근거 확인, 세 가지 응답과 토론이 있다", () => {
+  const lessons = scenes.flatMap(scene => scene.spots.map(spot => spot.lesson));
+  assert.equal(lessons.length, 8);
+  for (const lesson of lessons) {
+    for (const field of ["concept", "check", "situation", "discussion"]) assert.ok(lesson[field].trim());
+    assert.equal(lesson.choices.length, 3);
+    assert.equal(new Set(lesson.choices.map(([label]) => label)).size, 3);
+    assert.ok(lesson.choices[lesson.preferred]);
+    for (const [label, explanation] of lesson.choices) assert.ok(label.trim() && explanation.trim());
+  }
+});

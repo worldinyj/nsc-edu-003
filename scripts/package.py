@@ -1,13 +1,15 @@
 """Create and verify the hosting artifact from the public tree."""
 from hashlib import sha256
+from json import loads
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 project = Path(__file__).resolve().parents[1]
 public = project / "public"
+version = loads((project / "package.json").read_text(encoding="utf-8"))["version"]
 release = project / "release"
 release.mkdir(exist_ok=True)
-package = release / "culture-spot-v0.1.0.zip"
+package = release / f"culture-spot-v{version}.zip"
 files = sorted(path for path in public.rglob("*") if path.is_file() and not path.name.startswith("."))
 with ZipFile(package, "w") as archive:
     for path in files:
@@ -20,7 +22,7 @@ digest = sha256(package.read_bytes()).hexdigest()
 (release / "SHA256SUMS.txt").write_text(f"{digest}  {package.name}\n", encoding="utf-8")
 print(f"{package.name} · {len(files)} files · {package.stat().st_size:,} B · SHA-256 {digest}")
 
-builder = release / "culture-spot-v0.1.0-ai-studio-source.zip"
+builder = release / f"culture-spot-v{version}-ai-studio-source.zip"
 builder_files = [
     *files,
     *(project / name for name in (

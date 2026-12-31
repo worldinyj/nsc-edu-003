@@ -16,6 +16,7 @@ async function openPage(context) {
   tab.on("response", response => { if (response.status() >= 400) issues.push(response.url()); });
   await tab.goto(base);
   await tab.locator("#scene-image").evaluate(img => img.decode());
+  await tab.getByRole("heading", { name: /그림에서 찾는 원자력안전문화/ }).waitFor();
   return tab;
 }
 async function touchSpot(page, spot, isTouch) {
@@ -83,6 +84,20 @@ try {
     for (const spot of scene.spots) {
       await touchSpot(phone, spot, true);
       assert.equal(await phone.locator("#notebook-body h3").textContent(), spot.title);
+      const lesson = phone.getByRole("region", { name: "원자력안전문화 심화 학습" });
+      await lesson.getByText("판단 연습", { exact: true }).tap();
+      const feedback = lesson.locator(".practice-feedback");
+      assert.ok(!(await feedback.isVisible()));
+      for (const [index, [label, explanation]] of spot.lesson.choices.entries()) {
+        const option = lesson.getByRole("button", { name: label, exact: true });
+        await option.tap();
+        assert.equal(await option.getAttribute("aria-pressed"), "true");
+        const verdict = index === spot.lesson.preferred ? "상황에 맞는 대응입니다" : "더 적절한 대응";
+        const detail = await feedback.textContent();
+        assert.ok(detail.includes(verdict));
+        assert.ok(detail.includes(explanation));
+        assert.ok(detail.includes(spot.lesson.discussion));
+      }
     }
   }
   assert.equal(await phone.locator("#total-count").textContent(), "8 / 8");
@@ -92,7 +107,7 @@ try {
     await phone.screenshot({ path: process.env.CULTURE_SPOT_SCREENSHOTS + "/mobile.png", fullPage: true });
   }
   assert.deepEqual(issues, []);
-  console.log("PASS 데스크톱 탐색과 가상 히트맵, 키보드, 재접속, 초기화, 모바일 두 장면 터치, 브라우저 오류 0");
+  console.log("PASS 데스크톱 탐색과 가상 히트맵, 키보드, 재접속, 초기화, 모바일 단서 8개와 연습 8개, 브라우저 오류 0");
 } finally {
   await browser.close();
 }

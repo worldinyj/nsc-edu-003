@@ -6,9 +6,13 @@ NSC-EDU-003 CULTURE SPOT은 Google AI Studio의 **Build 모드 웹앱**으로 �
 
 [GitHub 저장소](https://github.com/worldinyj/nsc-edu-003)에서 가져온 [CULTURE SPOT 편집기](https://aistudio.google.com/apps/49176fef-c9c6-4700-866e-d646fa0907a7?showAssistant=true&showPreview=true)가 준비되어 있다. 동일 계정으로 기존 편집기를 열어 게시를 이어갈 수 있다.
 
+## 기존 앱에 콘텐츠 강화본 적용
+
+[v0.2 소스 ZIP](../release/culture-spot-v0.2.0-ai-studio-source.zip)의 파일을 기존 편집기의 코드와 대조해 적용한다. 게임 원본은 `src/index.html`, `public/app.mjs`, `public/scenes.mjs`, `public/style.css`에 있으며 `npm run build`로 인라인 배포 HTML을 다시 생성한다. 기존 편집기의 빌드가 이 경로를 지원하도록 ZIP의 `scripts/build.mjs`도 함께 확인한다. 기존 앱에서 두 장면과 판단 연습이 표시되는지 확인한 뒤 같은 게시 주소를 갱신할 수 있다.
+
 ## 처음 가져오는 경우
 
-1. [Build용 소스 ZIP](../release/culture-spot-v0.1.0-ai-studio-source.zip)을 풀고, 루트에 들어 있는 파일을 003 전용 GitHub 저장소에 올린다.
+1. [Build용 소스 ZIP](../release/culture-spot-v0.2.0-ai-studio-source.zip)을 풀고, 루트에 들어 있는 파일을 003 전용 GitHub 저장소에 올린다.
 2. Build 시작 화면의 입력창에서 **파일 추가(+) → Import from GitHub**를 선택한다. 해당 저장소를 가져와 앱 이름을 **CULTURE SPOT**으로 설정한다. [Google Build 공식 가이드](https://ai.google.dev/gemini-api/docs/aistudio-build-mode)
 3. Preview에서 두 그림과 여덟 개의 단서를 확인한다. 가상 히트맵, 모바일 레이아웃, 새로고침 후 복구를 점검한다.
 4. Preview 확인 후 AI Studio의 **Publish**에서 대상 Google Cloud 프로젝트와 게시 범위를 확인하고 배포한다. 생성된 주소를 대상 참가자의 브라우저에서 열어 3단계 검증을 반복한다.

@@ -86,6 +86,17 @@ progress::-moz-progress-bar { background: #277a5d; border-radius: 8px; }
 .empty { border: 1px dashed #b8ccbf; border-radius: 10px; background: #f5f8f2; padding: 15px 12px; }
 .topic { margin-top: 12px; padding: 10px 11px; background: #f2f4ed; border-radius: 8px; }
 .topic strong { font-size: .78rem; }
+.lesson { margin-top: 14px; padding-top: 13px; border-top: 1px solid var(--line); }
+.lesson h4 { margin: 0 0 5px; font-size: .88rem; }
+.lesson .lesson-concept { margin: 8px 0 10px; font-size: .75rem; font-weight: 750; color: var(--accent); }
+.practice { border: 1px solid var(--line); border-radius: 9px; padding: 0 10px; background: #f5f8f2; }
+.practice summary { cursor: pointer; min-height: 44px; align-content: center; font-size: .86rem; font-weight: 800; }
+.practice summary:focus-visible { outline: 3px solid #167e61; outline-offset: 2px; }
+.practice-choices { display: grid; gap: 6px; margin: 9px 0 10px; }
+.practice-choices button { text-align: start; line-height: 1.5; }
+.practice-choices button[aria-pressed=true] { border-color: var(--accent); background: #e2efe6; }
+.practice-feedback { border-top: 1px solid var(--line); padding: 9px 0 12px; }
+.practice-feedback strong { display: block; font-size: .79rem; margin: 5px 0 2px; }
 .entry-list { list-style: none; padding: 0; margin: 13px 0 0; display: grid; gap: 6px; }
 .entry-list button { width: 100%; min-height: 44px; padding: 7px 9px; border-radius: 8px; text-align: left; background: #fff; border: 1px solid var(--line); font-size: .83rem; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .entry-list button[aria-pressed=true] { border-color: #5a957e; background: #e9f2e9; }
@@ -169,6 +180,18 @@ const scenes = [
         topic: "안전을 중시하는 의사소통",
         observation: "왼쪽의 한 사람이 손짓하며 설명하고, 동료는 몸을 돌려 그 사람을 바라봅니다. 설명을 들은 뒤 중요한 내용을 자기 말로 확인할 수 있습니다.",
         question: "어떤 질문을 하면 서로 같은 내용으로 이해했는지 확인할 수 있을까요?",
+        lesson: {
+          concept: "CO.1 · 업무 소통",
+          check: "서로 바라봤다는 사실은 보이지만, 전달받은 내용까지 일치하는지는 알 수 없습니다. 듣는 사람이 중요한 내용을 자기 말로 설명하는지 확인해 보세요.",
+          situation: "브리핑을 들은 동료가 고개를 끄덕였습니다. 설명을 맡은 사람이 이어서 할 말로 무엇이 적절할까요?",
+          choices: [
+            ["‘이해하셨죠?’라고 묻고 고개를 끄덕이면 넘어간다.", "예·아니요 질문은 대화의 시작이 될 수 있지만, 같은 뜻으로 들었는지 확인하기 어렵습니다."],
+            ["‘어떻게 이해하셨는지 핵심을 한 문장으로 말씀해 주시겠어요?’라고 묻는다.", "동료의 말로 듣고 서로의 이해가 다른 부분을 바로 확인할 수 있습니다."],
+            ["내 설명을 한 번 더 읽어 주고 다음 안건으로 넘어간다.", "다시 설명하면 들을 기회는 생기지만, 서로의 이해를 대조하는 과정이 빠져 있습니다."],
+          ],
+          preferred: 1,
+          discussion: "설명자와 청자 역할을 나눠 되말하기를 실습하세요. 전달 내용이 달랐을 때 서로 어떤 말로 바로잡았나요?",
+        },
       },
       {
         id: "check", x: 48, y: 38, rx: 10.5, ry: 18, count: 32,
@@ -177,6 +200,18 @@ const scenes = [
         topic: "업무 절차와 정보 확인",
         observation: "가운데의 두 사람이 종이 자료와 클립보드를 함께 살핍니다. 작업 전에는 서로가 같은 자료와 기준을 사용하고 있는지 확인할 수 있습니다.",
         question: "두 사람이 보는 자료의 내용이 다르면 어디에 알리고 무엇을 확인하면 좋을까요?",
+        lesson: {
+          concept: "WP.3 · 문서화",
+          check: "종이 두 장을 함께 보고 있지만 그림에서 판본과 최신 여부를 읽을 수는 없습니다. 공식 문서의 확인 경로가 있는지 살펴보세요.",
+          situation: "원자력 시설의 교육용 브리핑에서 두 사람이 가진 목록의 개정 번호가 다릅니다. 어떻게 대응하면 좋을까요?",
+          choices: [
+            ["승인된 문서 관리 경로에서 적용 판본을 확인하고 참석자와 공유한다.", "공식 자료를 확인하고 결과를 함께 알면 서로 다른 판본을 기준으로 이해하는 일을 줄일 수 있습니다."],
+            ["종이의 인쇄 상태를 보고 더 새것으로 보이는 목록을 고른다.", "종이 상태만으로 적용 판본이나 승인 상태를 판단할 수 없습니다."],
+            ["참석자 다수가 가지고 온 목록을 기준으로 삼는다.", "같은 목록이 여러 장 있어도 현재 적용본이라는 근거가 되지는 않습니다."],
+          ],
+          preferred: 0,
+          discussion: "판본 확인 결과가 바로 나오지 않을 때, 미확인 사항과 확인 책임을 팀에 어떤 말로 알릴 수 있을까요?",
+        },
       },
       {
         id: "question", x: 65, y: 22, rx: 7, ry: 14, count: 36,
@@ -185,6 +220,18 @@ const scenes = [
         topic: "의문을 제기하는 태도",
         observation: "노란 조끼를 입은 사람이 손을 들었습니다. 진행자가 발언 시간을 주면 의문이나 우려를 브리핑 중에 함께 다룰 수 있습니다.",
         question: "질문한 사람이 안심하고 설명을 이어가도록 진행자가 어떻게 반응하면 좋을까요?",
+        lesson: {
+          concept: "QA.2 · 불확실성 확인",
+          check: "손을 든 동작은 보이지만 질문의 내용과 중요도는 알 수 없습니다. 진행자가 질문의 내용을 듣고 미확인 사항을 분리하는지 살펴보세요.",
+          situation: "참가자가 ‘이 조건에 대해서는 확신이 없습니다’라고 합니다. 진행자의 첫 반응으로 무엇이 적절할까요?",
+          choices: [
+            ["시간이 부족하니 마지막에 남아서 따로 묻도록 한다.", "질문의 성격을 듣지 않고 넘기면 팀 전체가 알아야 할 불확실성인지 판단하기 어렵습니다."],
+            ["지난 교대에서도 같은 내용으로 진행했다고 설명한다.", "이전 사례는 참고할 수 있지만 이번 조건이 같은지 확인해야 합니다."],
+            ["어느 조건이 불확실한지 함께 짚고 확인할 자료와 담당을 정한다.", "질문을 환영하면서 팀이 확인해야 할 사항을 구체적으로 남길 수 있습니다."],
+          ],
+          preferred: 2,
+          discussion: "질문을 먼저 환영하는 문장과 질문을 정리하는 후속 질문을 각각 한 문장씩 만들어 보세요.",
+        },
       },
       {
         id: "attention", x: 84, y: 39, rx: 10, ry: 18, count: 13,
@@ -193,6 +240,18 @@ const scenes = [
         topic: "집중과 상호 확인",
         observation: "오른쪽 참가자는 휴대전화 화면을 보고 있습니다. 그림만으로 무엇을 보고 있는지는 알 수 없습니다.",
         question: "휴대전화의 사용 목적을 섣불리 단정하지 않으면서 모두가 핵심 설명을 들었는지 어떻게 확인할까요?",
+        lesson: {
+          concept: "QA.3 · 가정상황 확인",
+          check: "휴대전화 화면을 보고 있다는 관찰과 브리핑에 관심이 없다는 해석을 구분하세요. 자료를 확인 중이었을 가능성도 있습니다.",
+          situation: "한 참석자가 휴대전화를 봅니다. 화면 내용은 알 수 없고 곧 브리핑을 마칠 예정입니다. 무엇을 먼저 하면 좋을까요?",
+          choices: [
+            ["참석자 모두에게 핵심 내용을 서로 확인하고 놓친 부분이 있으면 말해 달라고 한다.", "화면을 보는 이유를 추정하지 않고, 모든 참석자의 이해와 남은 질문을 함께 확인합니다."],
+            ["휴대전화를 본 참석자가 집중하지 않았다고 기록한다.", "관찰된 행동으로 개인의 태도나 이해 여부를 평가할 근거는 부족합니다."],
+            ["별다른 질문이 없었으니 누구도 놓친 내용이 없다고 본다.", "질문이 없다는 사실만으로 참석자의 이해를 확인할 수 없습니다."],
+          ],
+          preferred: 0,
+          discussion: "사진에서 확실히 알 수 있는 사실 한 문장과 확인하기 전까지 보류해야 할 판단 한 문장을 말해 보세요.",
+        },
       },
     ],
   },
@@ -210,6 +269,18 @@ const scenes = [
         topic: "안전을 중시하는 의사소통",
         observation: "왼쪽 두 사람이 탁자에 놓인 자료를 함께 봅니다. 교대할 때 남은 질문과 후속 확인 사항을 기록과 함께 전달할 수 있습니다.",
         question: "다음 근무조가 같은 상황을 이해했는지 어떤 방식으로 확인할까요?",
+        lesson: {
+          concept: "CO.1 · 업무 소통",
+          check: "두 사람이 기록을 함께 보는 행동은 확인됩니다. 무엇이 끝났고 무엇이 남았는지 같은 뜻으로 이해했는지는 별도로 확인해야 합니다.",
+          situation: "교대 기록의 한 항목에 ‘확인 중’이라고만 적혀 있습니다. 인수하는 사람이 무엇을 묻는 것이 적절할까요?",
+          choices: [
+            ["‘확인 중이면 제가 적당히 마무리하면 되죠?’라고 묻는다.", "혼자 추정하면 다른 조에서 확인한 범위나 다음 확인 책임을 놓칠 수 있습니다."],
+            ["‘확인 중’으로 복사해 다음 교대 기록에도 남긴다.", "문구를 그대로 옮기는 것만으로는 남은 일이 무엇인지 더 분명해지지 않습니다."],
+            ["지금까지 확인한 내용, 남은 확인 항목, 누가 언제 확인할지 함께 묻는다.", "완료와 미완료를 분리하고 담당자와 시점을 확인하면 교대 이후에도 이어서 확인할 수 있습니다."],
+          ],
+          preferred: 2,
+          discussion: "‘확인 중’을 받았을 때 인계자와 인수자가 각각 한 번씩 말하는 짧은 확인 대화를 만들어 보세요.",
+        },
       },
       {
         id: "note", x: 46, y: 64, rx: 9, ry: 16, count: 15,
@@ -218,6 +289,18 @@ const scenes = [
         topic: "기록과 업무 연속성",
         observation: "참가자가 펼친 노트에 내용을 적습니다. 교대 후 확인할 일이 있다면 기록에 대상, 확인 시점과 담당을 남길 수 있습니다.",
         question: "개인 노트에 적은 내용을 다음 근무조도 확인해야 한다면 어디에 공유하면 좋을까요?",
+        lesson: {
+          concept: "WP.3 · 문서화",
+          check: "노트에 적는 행동은 보이지만 다음 근무조가 그 기록을 열람할 수 있는지, 담당과 기한이 적혔는지는 알 수 없습니다.",
+          situation: "교육용 사례에서 새로 접수한 확인 요청을 개인 노트에 적었습니다. 다음 교대에도 이 요청이 남을 수 있습니다. 무엇이 적절할까요?",
+          choices: [
+            ["개인 노트를 가지고 있으니 질문받으면 구두로 알려준다.", "필요한 사람이 기록에 접근하지 못하면 다음 교대에서 누락될 수 있습니다."],
+            ["기관에서 정한 인수인계 기록에 확인 항목과 담당·예정 시점을 남긴다.", "관련 근무자가 내용을 확인하고 후속 책임을 추적할 수 있습니다."],
+            ["회의에 참석했으니 다른 사람이 기록했을 것으로 생각한다.", "누가 기록했는지 확인되지 않으면 여러 사람이 같은 가정을 할 수 있습니다."],
+          ],
+          preferred: 1,
+          discussion: "다음 교대가 추가 설명 없이 읽을 수 있는 한 줄을 써 보세요. 항목·담당·시점이 모두 보이는지 서로 확인하세요.",
+        },
       },
       {
         id: "shared-board", x: 68, y: 28, rx: 12, ry: 16, count: 34,
@@ -226,6 +309,18 @@ const scenes = [
         topic: "투명한 정보 공유",
         observation: "한 사람이 게시판의 메모를 가리키고, 동료는 그쪽을 바라봅니다. 공용 게시판을 쓰면 구성원들이 같은 항목을 보고 이야기할 수 있습니다.",
         question: "게시한 정보의 변경과 최신 상태를 팀이 함께 알 수 있도록 어떻게 관리하면 좋을까요?",
+        lesson: {
+          concept: "CO.3 · 투명한 정보 공유",
+          check: "게시판을 함께 가리키는 것만으로 정보가 최신인지, 게시판에 없는 근무자도 변경을 알았는지는 확인할 수 없습니다.",
+          situation: "게시판과 공식 인수인계 기록에 적힌 확인 일정이 다릅니다. 바뀐 일정을 팀에 어떻게 전달하면 좋을까요?",
+          choices: [
+            ["공식 기록에서 최신 상태를 확인하고 차이를 알린 뒤, 갱신된 내용과 확인 경로를 전달한다.", "서로 다른 표시를 숨기지 않고, 같은 근거를 공유해 다음 교대에도 변경을 따라갈 수 있습니다."],
+            ["사람들이 더 자주 보는 게시판에 적힌 시간을 따르기로 한다.", "가독성과 최신성은 별개입니다. 확인 경로 없이 한쪽을 고르면 근거가 남지 않습니다."],
+            ["인계자에게만 구두로 일정이 다르다고 말하고 두 기록은 그대로 둔다.", "문제를 알리는 출발점이 될 수 있지만, 이후 참석자는 계속 두 일정을 볼 수 있습니다."],
+          ],
+          preferred: 0,
+          discussion: "일정이 바뀌었다는 공지를 만들고, 변경 내용·시점·확인할 원본이 모두 들어갔는지 확인하세요.",
+        },
       },
       {
         id: "invite", x: 91, y: 36, rx: 8, ry: 22, count: 19,
@@ -234,6 +329,18 @@ const scenes = [
         topic: "존중하는 업무환경",
         observation: "오른쪽에 서 있는 사람은 다른 쪽을 바라봅니다. 그림만으로 어떤 의견이 있는지, 대화를 들었는지 알 수 없습니다.",
         question: "진행자는 참석자의 태도를 추정하지 않고 어떻게 발언 기회를 고르게 줄 수 있을까요?",
+        lesson: {
+          concept: "WE.2 · 의견 존중",
+          check: "한 사람이 오른쪽에 서 있다는 사실은 보이지만, 그 사람이 동의하는지 궁금한 점이 있는지는 그림으로 알 수 없습니다.",
+          situation: "교대 인수인계가 끝날 무렵 아직 발언하지 않은 사람이 있습니다. 진행자는 어떻게 의견을 물을 수 있을까요?",
+          choices: [
+            ["말이 없는 것으로 보아 동의한 것으로 정리한다.", "침묵은 동의의 근거가 아닙니다. 질문이나 우려를 남길 방법을 확인하는 편이 좋습니다."],
+            ["그 사람만 지목해 바로 대답할 때까지 기다린다.", "발언 기회를 줄 수 있지만 공개적으로 답변을 강요하면 의견을 말하기 더 어려울 수 있습니다."],
+            ["모두에게 추가 사항을 묻고, 바로 말하기 어렵다면 정해진 경로로도 남길 수 있게 안내한다.", "발언할 기회를 넓히면서 의견 전달 방법도 열어 두고, 침묵을 태도로 해석하지 않습니다."],
+          ],
+          preferred: 2,
+          discussion: "회의 중 발언 기회와 회의 뒤 우려 전달 기회를 함께 열어 두는 마무리 문장을 만들어 보세요.",
+        },
       },
     ],
   },
@@ -246,6 +353,7 @@ const storage = {
   setItem: (key, value) => window.localStorage.setItem(key, value),
 };
 const progress = loadProgress(storage, scenes);
+const practiceAnswers = new Map();
 const maxTotal = scenes.reduce((sum, scene) => sum + scene.spots.length, 0);
 let scene = scenes[0];
 let mode = "explore";
@@ -373,6 +481,48 @@ function renderBoard(found) {
   }
 }
 
+function renderLesson(spot) {
+  const lesson = spot.lesson;
+  const block = make("section", "lesson");
+  block.setAttribute("aria-label", "원자력안전문화 심화 학습");
+  block.append(make("h4", "", "추가로 확인할 점"), make("p", "", lesson.check),
+    make("p", "lesson-concept", `원자력안전문화 공통언어 · ${lesson.concept}`));
+
+  const practice = make("details", "practice");
+  practice.open = practiceAnswers.has(spot.id);
+  const choices = make("div", "practice-choices");
+  choices.setAttribute("role", "group");
+  choices.setAttribute("aria-label", "판단 연습 선택지");
+  const feedback = make("div", "practice-feedback");
+  const buttons = lesson.choices.map(([label], index) => action(label, "quiet", () => {
+    practiceAnswers.set(spot.id, index);
+    updateFeedback();
+    announce(feedback.textContent);
+  }));
+  function updateFeedback() {
+    const answer = practiceAnswers.get(spot.id);
+    buttons.forEach((button, index) => button.setAttribute("aria-pressed", String(index === answer)));
+    feedback.hidden = answer === undefined;
+    if (feedback.hidden) return;
+
+    const preferred = answer === lesson.preferred;
+    feedback.replaceChildren(
+      make("strong", "", preferred ? "상황에 맞는 대응입니다" : "이 선택에서 더 확인할 점"),
+      make("p", "", lesson.choices[answer][1]),
+    );
+    if (!preferred) {
+      const [alternative, reason] = lesson.choices[lesson.preferred];
+      feedback.append(make("strong", "", "더 적절한 대응"), make("p", "", `${alternative} ${reason}`));
+    }
+    feedback.append(make("strong", "", "함께 토론하기"), make("p", "", lesson.discussion));
+  }
+  choices.append(...buttons);
+  updateFeedback();
+  practice.append(make("summary", "", "판단 연습"), make("p", "", lesson.situation), choices, feedback);
+  block.append(practice);
+  return block;
+}
+
 function showNotes(found) {
   const isHeat = mode === "heatmap";
   get("notebook-title").textContent = isHeat ? "가상 응답 분포" : "관찰 노트";
@@ -390,6 +540,7 @@ function showNotes(found) {
     }
     detail.append(make("p", "", selected.question));
     body.append(detail);
+    if (!isHeat) body.append(renderLesson(selected));
   } else {
     const empty = make("div", "empty");
     empty.append(make("p", "", isHeat
@@ -476,6 +627,7 @@ get("help").addEventListener("click", () => get("help-dialog").showModal());
 get("reset-dialog").addEventListener("close", () => {
   if (get("reset-dialog").returnValue !== "reset") return;
   progress[scene.id] = [];
+  for (const spot of scene.spots) practiceAnswers.delete(spot.id);
   saveProgress(storage, progress);
   selected = null;
   render();
@@ -543,6 +695,7 @@ render();
     <ol>
       <li>장면을 고르고 원자력안전문화와 연결된 인물이나 물건을 눌러보세요.</li>
       <li>관찰 노트에서 보이는 행동과 토론 질문을 확인하세요. 키보드나 화면 읽기 도구를 사용한다면 ‘단서 보기’를 켜고 번호가 붙은 단서 버튼을 선택하세요.</li>
+      <li>‘판단 연습’을 열어 가상 상황의 대응을 고르고, 선택 이유와 토론 질문을 확인하세요.</li>
       <li>가상 히트맵에서 단서별 예시 선택 비율을 비교하세요.</li>
     </ol>
     <form method="dialog"><button class="primary">확인</button></form>
