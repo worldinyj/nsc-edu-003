@@ -29,7 +29,7 @@ async function firstClue(page, scene) {
     .evaluate(button => button.getAttribute("aria-pressed") === "true"));
   const image = page.locator("#scene-image");
   await image.evaluate(img => img.decode());
-  assert.equal(await image.getAttribute("src"), scene.image);
+  assert.equal(await image.getAttribute("src"), scene.image.replace("/assets/", "/assets/mobile/"));
   await image.scrollIntoViewIfNeeded();
   const rect = await image.boundingBox();
   const clue = scene.spots[0];
@@ -94,7 +94,7 @@ try {
       await firstClue(phone, scene);
       await phone.reload();
       assert.equal(await phone.locator("#total-count").textContent(), "1 / 16");
-      assert.equal(await phone.locator("#scene-image").getAttribute("src"), scene.image);
+      assert.equal(await phone.locator("#scene-image").getAttribute("src"), scene.image.replace("/assets/", "/assets/mobile/"));
       await context.close();
     }
     console.log(`PASS ${device}: start screen and first clue, all four scanned scene links and touch clues, progress restored`);

@@ -10,7 +10,9 @@ const storage = {
 const progress = loadProgress(storage, scenes);
 const study = loadStudy(storage, scenes);
 study.lastScene ??= scenes.findLast(item => progress[item.id].length)?.id ?? null;
-const practiceAnswers = new Map();
+const mobileImage = matchMedia("(max-width: 760px)");
+let imageTimer;
+let imageState = "idle";
 const maxTotal = scenes.reduce((sum, scene) => sum + scene.spots.length, 0);
 let scene = scenes.find(item => item.id === study.lastScene) ?? scenes[0];
 let mode = "explore";
@@ -91,7 +93,8 @@ function renderSceneButtons() {
     const button = action("", "scene", () => selectScene(item), `scene-${item.id}`);
     button.setAttribute("aria-pressed", String(item === scene));
     const thumbnail = make("img");
-    thumbnail.src = item.image.replace("./assets/", "./assets/thumbs/");
+    thumbnail.dataset.src = item.image.replace("./assets/", "./assets/thumbs/");
+    if (imageState !== "loading") thumbnail.src = thumbnail.dataset.src;
     thumbnail.alt = "";
     thumbnail.width = 160;
     thumbnail.height = 107;
@@ -116,13 +119,8 @@ function makeHeatBlob(spot, ratio) {
 }
 
 function renderBoard(found) {
-  const image = get("scene-image");
-  if (image.dataset.source !== scene.image) {
-    image.dataset.source = scene.image;
-    get("retry-scene-image").hidden = true;
-    image.alt = scene.alt;
-    image.src = scene.image;
-  }
+  const address = mobileImage.matches ? scene.image.replace("/assets/", "/assets/mobile/") : scene.image;
+  if (get("scene-image").dataset.source !== address) loadSceneImage(address);
   const isHeat = mode === "heatmap";
   get("board").className = `board is-${mode}`;
   get("hint").hidden = isHeat;
@@ -181,18 +179,19 @@ function renderLesson(spot) {
     make("p", "lesson-concept", `원자력안전문화 공통언어 · ${lesson.concept}`));
 
   const practice = make("details", "practice");
-  practice.open = practiceAnswers.has(spot.id);
+  practice.open = Object.hasOwn(study.answers, spot.id);
   const choices = make("div", "practice-choices");
   choices.setAttribute("role", "group");
   choices.setAttribute("aria-label", "판단 연습 선택지");
   const feedback = make("div", "practice-feedback");
   const buttons = lesson.choices.map(([label], index) => action(label, "quiet", () => {
-    practiceAnswers.set(spot.id, index);
+    study.answers[spot.id] = index;
+    reportStorage(saveStudy(storage, study));
     updateFeedback();
     announce(Array.from(feedback.children, item => item.textContent).join("\n"));
   }));
   function updateFeedback() {
-    const answer = practiceAnswers.get(spot.id);
+    const answer = study.answers[spot.id];
     buttons.forEach((button, index) => button.setAttribute("aria-pressed", String(index === answer)));
     feedback.hidden = answer === undefined;
     if (feedback.hidden) return;
@@ -336,8 +335,8 @@ function render() {
   get("total-progress").max = maxTotal;
   get("total-progress").value = total;
   get("start-learning").textContent = study.lastScene ? `이어하기 · ${scene.title}` : "그림 탐색 시작";
-  renderSceneButtons();
   renderBoard(found);
+  renderSceneButtons();
   showNotes(found);
   renderReview();
   const followUp = get("follow-up-case");
@@ -349,31 +348,89 @@ function render() {
   if (focusKey) document.querySelector(`[data-focus="${CSS.escape(focusKey)}"]`)?.focus({ preventScroll: true });
 }
 
-function showImageFallback(failed) {
-  get("retry-scene-image").hidden = !failed;
-  if (failed && mode === "explore" && !showHints) {
+function showImageState(state) {
+  imageState = state;
+  const status = get("image-status");
+  const retry = get("retry-scene-image");
+  status.hidden = state === "ready";
+  retry.hidden = state !== "failed";
+  get("board").hidden = state === "failed";
+  if (state === "ready") {
+    for (const thumbnail of document.querySelectorAll("#scene-list img[data-src]:not([src])")) {
+      thumbnail.src = thumbnail.dataset.src;
+    }
+    if (document.activeElement === retry) get("hint").focus();
+    return;
+  }
+  status.textContent = state === "loading"
+    ? "장면 그림을 불러오는 중입니다. 단서 목록에서 먼저 시작할 수 있습니다."
+    : "장면 그림을 불러오지 못했습니다. 단서 목록과 판단 연습을 계속 이용할 수 있습니다.";
+  if (state === "failed" && mode === "explore" && !showHints) {
     showHints = true;
     render();
   }
-  if (failed) announce("그림을 불러오지 못했습니다. 단서 목록에서 계속 학습하거나 다시 시도하세요.");
 }
 
-get("scene-image").addEventListener("load", () => showImageFallback(false));
-get("scene-image").addEventListener("error", () => showImageFallback(true));
+function loadSceneImage(path, retry = false) {
+  clearTimeout(imageTimer);
+  const image = get("scene-image");
+  image.dataset.source = path;
+  image.alt = scene.alt;
+  showImageState("loading");
+  const address = retry ? `${path}?retry=${Date.now()}` : path;
+  image.src = address;
+  imageTimer = setTimeout(() => showImageState("failed"), 6500);
+}
+
+const sceneImage = get("scene-image");
+sceneImage.addEventListener("load", () => {
+  clearTimeout(imageTimer);
+  showImageState("ready");
+});
+sceneImage.addEventListener("error", () => {
+  clearTimeout(imageTimer);
+  showImageState("failed");
+});
 get("retry-scene-image").addEventListener("click", () => {
-  const address = new URL(scene.image, location.href);
-  address.searchParams.set("retry", Date.now());
-  get("scene-image").src = address.href;
+  loadSceneImage(sceneImage.dataset.source, true);
+  get("image-status").focus();
 });
 get("start-learning").addEventListener("click", () => startLearning(scene));
 get("start-learning").disabled = false;
-function showNetworkStatus() { get("network-status").hidden = navigator.onLine; }
-window.addEventListener("online", showNetworkStatus);
+mobileImage.addEventListener("change", () => {
+  if (!get("main").hidden) render();
+});
+function showNetworkStatus() {
+  get("network-status").hidden = navigator.onLine;
+  if (!navigator.onLine && !get("main").hidden && mode === "explore" && !showHints) {
+    showHints = true;
+    render();
+  }
+}
+window.addEventListener("online", () => {
+  showNetworkStatus();
+  if (!get("main").hidden && imageState === "failed") loadSceneImage(sceneImage.dataset.source, true);
+});
 window.addEventListener("offline", showNetworkStatus);
-showNetworkStatus();
+
+get("student-worksheet").addEventListener("click", () => {
+  const worksheet = get("text-worksheet");
+  const cards = make("ol");
+  for (const spot of scene.spots) {
+    const card = make("li");
+    card.append(make("h2", "", spot.cue), make("p", "", spot.observation),
+      make("p", "", spot.lesson.discussion), make("p", "response-line", "토론 메모"));
+    cards.append(card);
+  }
+  worksheet.replaceChildren(make("h1", "", `${scene.title} · 단서 활동지`),
+    make("p", "", "관찰 내용과 추가로 확인할 점을 구분해 이야기해 보세요."), cards);
+  document.body.classList.add("text-worksheet-print");
+  window.print();
+});
+window.addEventListener("afterprint", () => document.body.classList.remove("text-worksheet-print"));
 
 get("board").addEventListener("click", event => {
-  if (mode !== "explore" || event.target.closest("button")) return;
+  if (mode !== "explore" || imageState !== "ready" || event.target.closest("button")) return;
   const box = get("scene-image").getBoundingClientRect();
   if (!box.width || !box.height) return;
   const spot = hitSpot(scene.spots, (event.clientX - box.left) * 100 / box.width,
@@ -410,7 +467,8 @@ get("help").addEventListener("click", () => get("help-dialog").showModal());
 get("reset-dialog").addEventListener("close", () => {
   if (get("reset-dialog").returnValue !== "reset") return;
   progress[scene.id] = [];
-  for (const spot of scene.spots) practiceAnswers.delete(spot.id);
+  for (const spot of scene.spots) delete study.answers[spot.id];
+  reportStorage(saveStudy(storage, study));
   reportStorage(saveProgress(storage, progress));
   selected = null;
   render();
@@ -421,6 +479,11 @@ get("reset-dialog").addEventListener("close", () => {
 function classroomMap(item) {
   const map = make("div", "board is-heatmap classroom-map");
   const image = make("img");
+  image.addEventListener("error", () => {
+    map.replaceChildren(make("p", "image-status", "그림을 표시할 수 없습니다. 단서 목록과 가상 응답 비율을 읽어보세요."));
+  }, { once: true });
+  image.srcset = `${item.image.replace("/assets/", "/assets/mobile/")} 576w, ${item.image} 1536w`;
+  image.sizes = "(max-width: 760px) 85vw, 40vw";
   image.src = item.image;
   image.alt = item.alt;
   image.width = 1536;
@@ -546,6 +609,8 @@ function renderStudentStart() {
     const photo = make("img");
     photo.src = item.image.replace("./assets/", "./assets/thumbs/");
     photo.alt = "";
+    photo.loading = "lazy";
+    photo.fetchPriority = "low";
     photo.width = 160;
     photo.height = 107;
     const label = make("span");
@@ -965,3 +1030,12 @@ get("teacher-qr").addEventListener("click", () => {
 
 window.addEventListener("hashchange", () => showRoute(true));
 showRoute();
+showNetworkStatus();
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./recovery-sw.js").catch(() => {
+      // The already loaded activity still works when the browser blocks offline storage.
+    });
+  }, { once: true });
+}

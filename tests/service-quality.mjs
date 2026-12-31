@@ -12,7 +12,7 @@ const device = devices[safari ? "iPhone 13" : "Pixel 7"];
 const errors = [];
 
 try {
-  const context = await browser.newContext(device);
+  const context = await browser.newContext({ ...device, serviceWorkers: "block" });
   const page = await context.newPage();
   page.on("pageerror", error => errors.push(error.message));
   const initialAssets = new Set();
@@ -21,17 +21,18 @@ try {
   });
   await page.goto(base.href);
   await page.locator("#scene-image").evaluate(img => img.decode());
-  assert.ok([...initialAssets].every(path => !/assets\/(handover|raising-concerns|operating-experience)\.webp$/.test(path)));
+  assert.ok([...initialAssets].every(path => !/assets\/(?:mobile\/)?(handover|raising-concerns|operating-experience)\.webp$/.test(path)));
   await page.locator("#start-learning").click();
   assert.equal(await page.locator("#clues button:focus").count(), 1);
   await page.locator("#clues button").first().click();
   await page.getByRole("button", { name: "복습 목록에 담기" }).click();
 
-  await page.route("**/assets/handover.webp", route => route.abort());
+  const handoverImage = /\/assets\/(?:mobile\/)?handover\.webp$/;
+  await page.route(handoverImage, route => route.abort());
   await page.locator("#scene-list button").nth(1).click();
   await page.locator("#retry-scene-image").waitFor();
   assert.equal(await page.locator("#clues button:visible").count(), 4);
-  await page.unroute("**/assets/handover.webp");
+  await page.unroute(handoverImage);
   await page.locator("#retry-scene-image").click();
   await page.locator("#retry-scene-image").waitFor({ state: "hidden" });
   await page.locator("#scene-image").evaluate(img => img.decode());

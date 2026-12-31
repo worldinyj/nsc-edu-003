@@ -22,10 +22,15 @@ export function saveProgress(storage, progress) {
 }
 
 export function loadStudy(storage, scenes) {
-  const empty = { lastScene: null, review: [] };
+  const empty = { lastScene: null, review: [], answers: {} };
   try {
     const raw = JSON.parse(storage.getItem(studyKey));
+    const validAnswers = scenes.flatMap(({ spots }) => spots.flatMap(({ id, lesson }) => {
+      const choice = raw?.answers?.[id];
+      return Number.isInteger(choice) && choice >= 0 && choice < lesson.choices.length ? [[id, choice]] : [];
+    }));
     return {
+      answers: Object.fromEntries(validAnswers),
       lastScene: scenes.some(({ id }) => id === raw?.lastScene) ? raw.lastScene : null,
       review: scenes.flatMap(({ spots }) => spots.filter(({ id }) =>
         Array.isArray(raw?.review) && raw.review.includes(id)).map(({ id }) => id)),

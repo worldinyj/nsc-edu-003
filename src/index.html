@@ -6,6 +6,31 @@
   <meta name="description" content="그림에서 원자력안전문화 행동을 발견하고 가상 히트맵으로 복습하는 NSC Academy 교육 게임">
   <meta name="theme-color" content="#f5f6f1">
   <title>CULTURE SPOT | 원자력안전문화 관찰 게임</title>
+  <script>
+    (() => {
+      const ids = ["briefing", "handover", "raising-concerns", "operating-experience"];
+      const hash = location.hash;
+      if (hash === "#student" || hash === "#teach" || hash.startsWith("#classroom") || hash.startsWith("#role-")) return;
+      let scene = hash.startsWith("#play-") ? hash.slice(6) : null;
+      if (!scene) {
+        try {
+          scene = JSON.parse(localStorage.getItem("nsc-edu-003.study.v1"))?.lastScene;
+          if (!ids.includes(scene)) {
+            const progress = JSON.parse(localStorage.getItem("nsc-edu-003.progress.v1"));
+            scene = ids.findLast(id => progress?.[id]?.length);
+          }
+        } catch {}
+      }
+      if (!ids.includes(scene)) scene = ids[0];
+      const preload = document.createElement("link");
+      preload.rel = "preload";
+      preload.as = "image";
+      preload.media = "(max-width: 760px)";
+      preload.href = `./assets/mobile/${scene}.webp`;
+      preload.fetchPriority = "high";
+      document.head.append(preload);
+    })();
+  </script>
   <link rel="stylesheet" href="./style.css">
   <script type="module" src="./app.mjs"></script>
 </head>
@@ -20,6 +45,7 @@
       </div>
     </div>
   </header>
+  <p id="network-status" class="notice network-notice" role="status" hidden>연결이 끊겼습니다. 단서 목록과 토론 자료로 수업을 계속할 수 있습니다.</p>
   <main id="main" tabindex="-1">
     <header class="intro">
       <div><p class="kicker">NSC ACADEMY <span></span> 원자력안전문화 관찰 게임</p>
@@ -37,7 +63,7 @@
       <button class="primary" id="start-learning" type="button" disabled>그림 탐색 시작</button>
       <p id="start-guide">단서 목록에서 하나를 골라 관찰 노트를 열어 보세요.</p>
     </div>
-    <p id="network-status" class="notice" role="status" hidden>연결이 끊겼습니다. 이미 열린 장면과 단서 목록에서 계속 학습할 수 있습니다.</p>
+    <p class="record-scope">발견 기록, 복습 목록과 판단 선택은 이 브라우저에 저장됩니다.</p>
     <p id="storage-status" class="notice" role="status" hidden>브라우저에 기록을 저장할 수 없습니다. 이 탭에서 학습을 이어갈 수 있습니다.</p>
 
     <section aria-labelledby="scenes-title" class="scenes">
@@ -64,12 +90,16 @@
           <ol id="clues" class="clues" role="list"></ol>
           <a href="#notebook-title" id="read-note" class="quiet route-link" hidden>선택한 단서의 관찰 노트로 이동</a>
         </section>
+        <p id="image-status" class="image-status" role="status" tabindex="-1" hidden></p>
         <div id="board" class="board">
           <img id="scene-image" alt="" width="1536" height="1024" fetchpriority="high" draggable="false">
           <div id="overlay" class="overlay"></div>
         </div>
         <div id="board-caption" class="board-caption"></div>
-        <button id="retry-scene-image" class="quiet image-retry" type="button" hidden>그림 다시 불러오기</button>
+        <div class="image-actions">
+          <button id="retry-scene-image" class="quiet" type="button" hidden>그림 다시 불러오기</button>
+          <button id="student-worksheet" class="quiet" type="button">단서 활동지 인쇄</button>
+        </div>
       </div>
       <aside class="notebook" aria-labelledby="notebook-title">
         <div class="notebook-head"><h2 id="notebook-title" tabindex="-1">관찰 노트</h2><span id="scene-count" class="count"></span></div>
@@ -198,6 +228,7 @@
         <button class="quiet" type="button" id="teacher-qr" aria-haspopup="dialog">학생용 QR 코드</button>
       </div>
       <input id="teacher-share-address" aria-label="학생용 공유 주소" type="text" readonly hidden>
+      <p class="record-scope">수업 단계는 이 탭에서 새로고침해도 유지됩니다.</p>
       <div class="teacher-controls">
         <button class="quiet" id="teacher-previous" type="button">이전 단계</button>
         <button class="primary" id="teacher-next" type="button"></button>
@@ -237,6 +268,7 @@
     <p>현재 장면의 관찰 기록이 초기화됩니다.</p>
     <form method="dialog"><button class="quiet" value="cancel">취소</button><button class="primary" value="reset">다시 탐색</button></form>
   </dialog>
+  <section id="text-worksheet" hidden></section>
   <noscript>게임을 플레이하려면 브라우저에서 JavaScript를 켜 주세요.</noscript>
 </body>
 </html>

@@ -2,6 +2,7 @@ import { createServer } from "node:http";
 import { readdir, readFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { extname } from "node:path";
+import { gzipSync } from "node:zlib";
 
 const build = new URL("../dist/index.html", import.meta.url);
 const base = !process.argv.includes("--source") && existsSync(build)
@@ -10,6 +11,7 @@ const base = !process.argv.includes("--source") && existsSync(build)
 const mime = {
   ".html": "text/html; charset=utf-8",
   ".css": "text/css; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
   ".mjs": "text/javascript; charset=utf-8",
   ".webp": "image/webp",
   ".png": "image/png",
@@ -19,7 +21,8 @@ for (const relative of await readdir(base, { recursive: true })) {
   const type = mime[extname(relative)];
   if (!type || relative.split("/").some(part => part.startsWith("."))) continue;
   const route = "/" + relative.split("/").map(encodeURIComponent).join("/");
-  files.set(route, { type, data: await readFile(new URL(route.slice(1), base)) });
+  const data = await readFile(new URL(route.slice(1), base));
+  files.set(route, { type, data, gzip: type.startsWith("text/") && data.length >= 1024 ? gzipSync(data) : null });
 }
 files.set("/", files.get("/index.html"));
 
@@ -36,11 +39,19 @@ const server = createServer((request, response) => {
     response.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" }).end("Not found");
     return;
   }
+  const gzipAccepted = (request.headers["accept-encoding"] ?? "").split(",").some(value => {
+    const [coding, quality = "q=1"] = value.trim().toLowerCase().split(";");
+    return (coding === "gzip" || coding === "*") && Number(quality.trim().slice(2)) > 0;
+  });
+  const compressed = gzipAccepted && file.gzip;
+  const data = compressed || file.data;
   response.writeHead(200, {
     "Content-Type": file.type,
-    "Content-Length": file.data.length,
+    "Content-Length": data.length,
+    ...(file.gzip && { Vary: "Accept-Encoding" }),
+    ...(compressed && { "Content-Encoding": "gzip" }),
     "Cache-Control": "no-cache",
     "X-Content-Type-Options": "nosniff",
-  }).end(request.method === "HEAD" ? undefined : file.data);
+  }).end(request.method === "HEAD" ? undefined : data);
 });
 server.listen(port, "0.0.0.0", () => console.log(`CULTURE SPOT listening on port ${server.address().port}`));

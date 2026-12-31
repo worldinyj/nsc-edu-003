@@ -4,9 +4,10 @@ import { scenes } from "../public/scenes.mjs";
 
 const build = new URL("../dist/", import.meta.url);
 const assets = [
-  "index.html",
+  "index.html", "recovery-sw.js",
   ...scenes.map(({ image }) => image.replace(/^\.\//, "")),
   ...scenes.map(({ image }) => image.replace("./assets/", "assets/thumbs/")),
+  ...scenes.map(({ image }) => image.replace("./assets/", "assets/mobile/")),
   ...scenes.map(({ id }) => `assets/classroom-qr-${id}.png`),
 ];
 const digest = bytes => createHash("sha256").update(bytes).digest("hex");

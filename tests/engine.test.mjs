@@ -75,11 +75,14 @@ test("복습 기록은 유효한 장면과 단서만 복구하고 저장 실패�
   };
   const id = scenes[0].spots[0].id;
   assert.equal(saveStudy(storage, { lastScene: "handover", review: [id, id, "unknown"] }), true);
-  assert.deepEqual(loadStudy(storage, scenes), { lastScene: "handover", review: [id] });
+  assert.deepEqual(loadStudy(storage, scenes), { lastScene: "handover", review: [id], answers: {} });
   assert.deepEqual(loadStudy({ getItem: () => '{"lastScene":"unknown","review":true}' }, scenes),
-    { lastScene: null, review: [] });
+    { lastScene: null, review: [], answers: {} });
   assert.deepEqual(loadStudy({ getItem: () => { throw Error("blocked"); } }, scenes),
-    { lastScene: null, review: [] });
+    { lastScene: null, review: [], answers: {} });
+  const other = scenes[0].spots[1].id;
+  assert.equal(saveStudy(storage, { answers: { [id]: 1, [other]: 9, unknown: 0 } }), true);
+  assert.deepEqual(loadStudy(storage, scenes).answers, { [id]: 1 });
   const blocked = { setItem: () => { throw Error("blocked"); } };
   assert.equal(saveStudy(blocked, {}), false);
   assert.equal(saveProgress(blocked, {}), false);
