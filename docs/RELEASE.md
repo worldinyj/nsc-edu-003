@@ -1,10 +1,10 @@
-# CULTURE SPOT v0.5.1 QR 공유 배포 준비
+# CULTURE SPOT v0.5.1 QR 공유 공개 배포
 
-v0.5.1은 QR 공유와 인쇄를 추가한 릴리스 후보다. 검토 기준은 [v0.5.0 커밋 `a85c077`](https://github.com/worldinyj/nsc-edu-003/commit/a85c0777a37be7b70e0911675c61ae72777aed84)이다. 점검 시작 때 [공개 운영 주소](https://culture-spot.ai.studio/)의 HTML은 이 커밋의 빌드와 일치했다.
+기존 Google AI Studio 앱을 사용해 [공개 교실 공유 주소](https://culture-spot.ai.studio/#classroom)에 QR 공유와 인쇄를 추가한 v0.5.1을 재게시했다.
 
 ## 콘텐츠와 호환성
 
-- 후보판의 **QR 코드** 버튼은 투사용 QR을 열고 **QR 인쇄**는 주소가 적힌 인쇄 화면을 연다. PNG는 빌드 HTML에 내장된다. QR에는 공개 교실 공유 주소 `https://culture-spot.ai.studio/#classroom`만 담긴다. 후보판이 로컬이나 AI Studio 미리보기에서 열려 있어도 스캔 결과는 공개 주소다.
+- v0.5.1의 **QR 코드** 버튼은 투사용 QR을 열고 **QR 인쇄**는 주소가 적힌 인쇄 화면을 연다. PNG는 빌드 HTML에 내장된다. QR에는 공개 교실 공유 주소 `https://culture-spot.ai.studio/#classroom`만 담긴다. v0.5.1이 로컬이나 AI Studio 미리보기에서 열려 있어도 스캔 결과는 공개 주소다.
 
 - [교실 공유](https://culture-spot.ai.studio/#classroom)는 네 장면의 단서, 가상 히트맵과 토론 질문을 한 페이지에서 제공한다. 링크는 같은 사이트 경로와 `#classroom`으로 구성되고 브라우저 진행 기록과 URL 쿼리를 포함하지 않는다.
 
@@ -14,7 +14,7 @@ v0.5.1은 QR 공유와 인쇄를 추가한 릴리스 후보다. 검토 기준은
 
 ## 공개판 대조 기록
 
-2027-01-01 KST에 인증 없이 공개 URL에서 받은 HTML과 WebP 네 장을 대조했다. 아래 표는 점검 시작 시의 v0.5.0 응답이다. 후보판의 네 장면 이미지와 단서·연습 데이터는 v0.5.0과 일치한다.
+2027-01-01 KST에 인증 없이 공개 URL에서 받은 HTML과 WebP 네 장을 대조했다. 아래 표는 점검 시작 시의 v0.5.0 응답이다. v0.5.1의 네 장면 이미지와 단서·연습 데이터는 v0.5.0과 일치한다.
 
 | 공개 경로 | SHA-256 |
 | --- | --- |
@@ -24,9 +24,9 @@ v0.5.1은 QR 공유와 인쇄를 추가한 릴리스 후보다. 검토 기준은
 | `/assets/raising-concerns.webp` | `0ae28288392b0e366914f099dd3b8dd701d4a79f6a72f92f4778c4cb3ef418bb` |
 | `/assets/operating-experience.webp` | `e8420fb4cd0eef986eca455079476cb41cd2af1c3d2323d793996f64a78b0e67` |
 
-후보판 HTML의 SHA-256은 `bc7696aced71e37c166edb8f1abdd033a4b4d12b7af3e3409ef8019e743021ad`이다. 내장한 QR PNG의 SHA-256은 `dc2d4875c98d5fd0fbd2f62a83acb50e4ed8522b1854a80d4b7152a2a54e2737`이다.
+v0.5.1 HTML의 SHA-256은 `bc7696aced71e37c166edb8f1abdd033a4b4d12b7af3e3409ef8019e743021ad`이다. 내장한 QR PNG의 SHA-256은 `dc2d4875c98d5fd0fbd2f62a83acb50e4ed8522b1854a80d4b7152a2a54e2737`이다.
 
-점검 후 공개 HTML의 SHA-256은 `acb85d01d2af3304a8cb9577eebff804c3675b434aefe19b1d01ec27e3606ef7`이었다. 기준 HTML에서 QR용 CSS만 추가됐으며 QR 버튼과 대화상자는 아직 없었다. 공개 WebP 네 장은 일치했고 모두 HTTP 200이었다. 이번 작업에서 공개 게시나 설정 변경은 실행하지 않았다.
+처음 재게시했을 때는 QR 스타일만 공개됐다. 템플릿과 스크립트의 저장을 확인하고 같은 주소에 다시 게시했다. 최종 공개 주소는 HTTP 200을 반환했고, HTML은 위 v0.5.1 빌드와 바이트 단위로 일치했다. 공개 화면 캡처와 A4 인쇄 미리보기에서 각각 QR을 해독한 뒤 Pixel 7 Chrome과 iPhone 13 Safari 에뮬레이션의 새 세션으로 주소를 열었다.
 
 ## 회귀 검증
 

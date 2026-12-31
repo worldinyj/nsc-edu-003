@@ -4,7 +4,7 @@ NSC-EDU-003 · 그림 속 원자력안전문화 행동 찾기와 가상 히트�
 
 [공개 게임 열기](https://culture-spot.ai.studio/) · [교실 공유](https://culture-spot.ai.studio/#classroom) · [배포 기준과 검증 기록](docs/RELEASE.md)
 
-v0.5.1 후보에는 교실 공유 화면의 **QR 코드**와 인쇄 기능이 추가됐습니다. QR은 공개 교실 공유 주소를 엽니다.
+공개판 v0.5.1에는 교실 공유 화면의 **QR 코드**와 인쇄 기능이 추가됐습니다. QR은 공개 교실 공유 주소를 엽니다.
 
 ## 실행
 
