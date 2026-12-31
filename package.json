@@ -12,6 +12,7 @@
     "build": "node scripts/build.mjs",
     "prestart": "npm run build",
     "start": "node scripts/serve.mjs",
-    "test": "node --test tests/engine.test.mjs"
+    "test": "node --test tests/engine.test.mjs",
+    "release:check": "node scripts/release-gate.mjs"
   }
 }
