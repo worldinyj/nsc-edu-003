@@ -1,5 +1,5 @@
 export const classroomOrigin = "https://culture-spot.ai.studio";
-export const contentEdition = "0.8.0";
+export const contentEdition = "0.9.0";
 export const editorialStatus = "pilot-review-pending";
 
 export const courseContents = {
