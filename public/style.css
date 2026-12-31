@@ -303,3 +303,17 @@ dialog form { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8p
 @media (forced-colors: active) {
   :is(.share-target, #teacher-settings) select { appearance: auto; background-image: none; }
 }
+
+.network-notice { max-width: 1204px; margin: 8px auto; padding-inline: 12px; }
+.record-scope { color: var(--muted); font-size: .83rem; line-height: 1.5; margin-block: 8px; }
+.image-status { margin: 8px 14px; padding: 8px 10px; background: #eef4ec; color: var(--deep); border-radius: 8px; font-size: .85rem; line-height: 1.5; }
+.image-actions { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 14px 12px; }
+@media print {
+  .text-worksheet-print > :not(#text-worksheet) { display: none !important; }
+  .text-worksheet-print #text-worksheet { display: block !important; color: #000; margin: 10mm; }
+  #text-worksheet h1 { font-size: 20pt; }
+  #text-worksheet h2 { font-size: 13pt; }
+  #text-worksheet li { break-inside: avoid; margin-block: 12pt; }
+  #text-worksheet p { margin-block: 5pt; line-height: 1.45; }
+  #text-worksheet .response-line { min-height: 24pt; border-bottom: 1px solid #555; }
+}
