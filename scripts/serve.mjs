@@ -3,6 +3,8 @@ import { readdir, readFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { extname } from "node:path";
 import { gzipSync } from "node:zlib";
+import { pathToFileURL } from "node:url";
+import { googleTeacherAccess } from "./teacher-access.mjs";
 
 const build = new URL("../dist/index.html", import.meta.url);
 const base = !process.argv.includes("--source") && existsSync(build)
@@ -26,27 +28,48 @@ function store(route, type, data) {
 for (const relative of await readdir(base, { recursive: true })) {
   const type = mime[extname(relative)];
   if (!type || relative.split("/").some(part => part.startsWith("."))) continue;
+  if (relative === "app.mjs") continue;
   const route = "/" + relative.split("/").map(encodeURIComponent).join("/");
-  let data = await readFile(new URL(route.slice(1), base));
-  if (pilot && route === "/index.html") {
-    data = Buffer.from(data.toString("utf8").replace(
-      '<meta name="culture-spot-pilot" content="off">', '<meta name="culture-spot-pilot" content="on">'));
-  }
-  store(route, type, data);
+  store(route, type, await readFile(new URL(route.slice(1), base)));
 }
 files.set("/", files.get("/index.html"));
-if (pilot) {
-  store("/pilot/", mime[".html"], await readFile(new URL("../tools/pilot/record.html", import.meta.url)));
+
+export async function createCultureServer({ access = googleTeacherAccess(), enablePilot = pilot } = {}) {
+  let teacherPage = await readFile(new URL("../dist-private/teacher.html", import.meta.url), "utf8");
+  const record = enablePilot ? await readFile(new URL("../tools/pilot/record.html", import.meta.url)) : null;
+  if (enablePilot) teacherPage = teacherPage.replace(
+    '<meta name="culture-spot-pilot" content="off">', '<meta name="culture-spot-pilot" content="on">');
+  return createServer(async (request, response) => {
+    try {
+      const path = request.url.split("?")[0];
+      if (await access.handle(request, response, path)) return;
+      if (request.method !== "GET" && request.method !== "HEAD") {
+        response.writeHead(405, { Allow: "GET, HEAD" }).end();
+        return;
+      }
+      if (path === "/teacher" || path === "/pilot/" || path === "/pilot") {
+        if (!access.requireTeacher(request, response)) return;
+        const content = path === "/teacher" ? teacherPage : record;
+        if (!content) {
+          response.writeHead(404, { "Cache-Control": "no-store" }).end();
+          return;
+        }
+        response.writeHead(200, {
+          "Content-Type": mime[".html"], "Cache-Control": "no-store", "Referrer-Policy": "same-origin",
+          "Content-Security-Policy": "frame-ancestors 'none'",
+          "X-Content-Type-Options": "nosniff",
+        }).end(request.method === "HEAD" ? undefined : content);
+        return;
+      }
+      sendStatic(request, response, path);
+    } catch {
+      if (!response.headersSent) response.writeHead(500, { "Cache-Control": "no-store" });
+      response.end();
+    }
+  });
 }
 
-const portArg = process.argv.indexOf("--port");
-const port = Number(process.env.PORT ?? (portArg < 0 ? 8080 : process.argv[portArg + 1]));
-const server = createServer((request, response) => {
-  if (request.method !== "GET" && request.method !== "HEAD") {
-    response.writeHead(405, { Allow: "GET, HEAD" }).end();
-    return;
-  }
-  const path = request.url.split("?")[0];
+function sendStatic(request, response, path) {
   const file = files.get(path);
   if (!file) {
     response.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" }).end("Not found");
@@ -85,6 +108,12 @@ const server = createServer((request, response) => {
     "Cache-Control": "no-cache",
     "X-Content-Type-Options": "nosniff",
   }).end(request.method === "HEAD" ? undefined : data);
-});
-const host = pilot ? (process.env.CULTURE_SPOT_PILOT_HOST || "127.0.0.1") : "0.0.0.0";
-server.listen(port, host, () => console.log(`CULTURE SPOT listening on port ${server.address().port}`));
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const portArg = process.argv.indexOf("--port");
+  const port = Number(process.env.PORT ?? (portArg < 0 ? 8080 : process.argv[portArg + 1]));
+  const host = process.env.CULTURE_SPOT_PILOT_HOST || "127.0.0.1";
+  const server = await createCultureServer();
+  server.listen(port, host, () => console.log(`CULTURE SPOT listening on ${host}:${server.address().port}`));
+}

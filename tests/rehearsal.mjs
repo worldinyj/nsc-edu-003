@@ -2,9 +2,11 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { followUpCases, sceneAssessments } from "../public/course.mjs";
+import { teacherTestSite } from "./teacher-context.mjs";
 
 const { chromium, webkit, devices } = createRequire(import.meta.url)("playwright");
-const base = new URL(process.env.CULTURE_SPOT_TEST_URL ?? "http://127.0.0.1:18750/");
+const helper = await teacherTestSite({ enablePilot: true });
+const base = helper.base;
 const safari = process.env.CULTURE_SPOT_ENGINE === "webkit";
 const browser = safari ? await webkit.launch()
   : await chromium.launch({ channel: process.env.CULTURE_SPOT_CHROME_CHANNEL || undefined });
@@ -27,6 +29,7 @@ try {
   const teacher = await browser.newContext({ acceptDownloads: true });
   if (!safari) await teacher.grantPermissions(["clipboard-read", "clipboard-write"]);
   let teacherSoundRequests = 0;
+  await helper.signIn(teacher);
   const host = await teacher.newPage();
   teacher.on("request", request => {
     if (new URL(request.url()).pathname.includes("/assets/sound/")) teacherSoundRequests++;
@@ -216,4 +219,5 @@ try {
   console.log(JSON.stringify({ engine: safari ? "WebKit" : "Chromium", simulated, withSound, teacherSoundRequests, evidence: "3/6", firstWithin30: "3/5", remoteRequests: 0 }));
 } finally {
   await browser.close();
+  await helper.close();
 }

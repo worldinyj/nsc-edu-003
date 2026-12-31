@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { followUpCases, roleRoute } from "../public/course.mjs";
+import { teacherTestSite } from "./teacher-context.mjs";
 
 const { chromium, webkit, devices } = createRequire(import.meta.url)("playwright");
-const base = new URL(process.env.CULTURE_SPOT_TEST_URL ?? "http://127.0.0.1:18746/");
+const helper = await teacherTestSite();
+const base = helper.base;
 const safari = process.env.CULTURE_SPOT_ENGINE === "webkit";
 const browser = safari ? await webkit.launch()
   : await chromium.launch({ channel: process.env.CULTURE_SPOT_CHROME_CHANNEL || undefined });
@@ -21,6 +23,7 @@ async function open(context, fragment) {
 try {
   const teacher = await browser.newContext({ ...device, viewport: { width: 320, height: 760 } });
   if (!safari) await teacher.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await helper.signIn(teacher);
   const page = await open(teacher, "#teach");
   await page.locator("#teacher-scene").selectOption("handover");
   const share = page.getByRole("button", { name: "인계자 링크 복사" });
@@ -92,6 +95,7 @@ try {
   assert.equal(await allCounts.nth(1).inputValue(), "4");
   assert.match(await counts.getByRole("status").textContent(), /기준 2 · 6\/6모둠/);
   const another = await browser.newContext(device);
+  await helper.signIn(another);
   const separate = await open(another, "#teach");
   for (let i = 0; i < 3; i++) await separate.locator("#teacher-next").click();
   assert.equal(await separate.getByLabel("발표를 들은 모둠 수").inputValue(), "0");
@@ -99,4 +103,5 @@ try {
   console.log(`${safari ? "WebKit iPhone 13" : "Chromium Pixel 7"}: 역할별 링크, 초안 복사·전환, 320px 조작, 모둠 수 제한 및 복구 확인`);
 } finally {
   await browser.close();
+  await helper.close();
 }

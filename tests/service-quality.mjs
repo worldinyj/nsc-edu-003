@@ -2,9 +2,11 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { followUpCases } from "../public/course.mjs";
 import { scenes } from "../public/scenes.mjs";
+import { teacherTestSite } from "./teacher-context.mjs";
 
 const { chromium, webkit, devices } = createRequire(import.meta.url)("playwright");
-const base = new URL(process.env.CULTURE_SPOT_TEST_URL ?? "http://127.0.0.1:8742/");
+const helper = await teacherTestSite();
+const base = helper.base;
 const safari = process.env.CULTURE_SPOT_ENGINE === "webkit";
 const browser = safari ? await webkit.launch()
   : await chromium.launch({ channel: process.env.CULTURE_SPOT_CHROME_CHANNEL || undefined });
@@ -53,6 +55,8 @@ try {
 
   await page.getByRole("link", { name: "교실 공유", exact: true }).click();
   await page.getByRole("link", { name: /^이어하기/ }).waitFor();
+  await helper.signIn(context);
+  await page.goto(new URL("/teacher#classroom", base).href);
   await page.locator("#lesson-planner summary").click();
   for (const [duration, count] of [["15", 2], ["30", 4], ["10", 1]]) {
     await page.locator("#lesson-duration").selectOption(duration);
@@ -123,4 +127,5 @@ try {
   console.log(`${safari ? "WebKit iPhone 13" : "Chromium Pixel 7"}: 단서 안내·복습·네트워크/저장 장애·수업 구성·인쇄·장면 QR 검증 완료`);
 } finally {
   await browser.close();
+  await helper.close();
 }

@@ -94,11 +94,9 @@ try {
     }
     await dialog.getByRole("button", { name: "닫기", exact: true }).click();
   }
-  await page.getByRole("link", { name: "교사용 수업 모드" }).click();
-  for (const name of ["개별 탐색 시작", "결과 공개", "토론 시작"]) {
-    await page.getByRole("button", { name, exact: true }).click();
-  }
-  assert.equal(await page.locator("#teacher-stage-title").textContent(), "토론");
+  const teacherLink = page.getByRole("link", { name: "교사용 수업 모드" });
+  assert.ok((await teacherLink.getAttribute("href")).endsWith("/teacher#teach"));
+  assert.equal(await page.locator("#teach, #lesson-planner").count(), 0);
   assert.deepEqual(failures, []);
   const mobile = await browser.newContext({ ...devices["Pixel 7"], serviceWorkers: "block" });
   const phone = await mobile.newPage();
@@ -111,7 +109,7 @@ try {
     await phone.locator("#clues button").first().tap();
     assert.equal(await phone.locator("#scene-count").textContent(), "1 / 4 발견");
   }
-  console.log("PASS game, practice, classroom, teacher, four mobile entries, six decoded QRs and three A4 PDFs");
+  console.log("PASS game, practice, classroom, teacher entry, four mobile entries, six decoded QRs and three A4 PDFs");
 } finally {
   if (browser) await browser.close();
   await rm(temp, { recursive: true, force: true });

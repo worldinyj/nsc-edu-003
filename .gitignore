@@ -3,3 +3,6 @@ node_modules/
 test-results/
 release/
 dist/
+dist-private/
+.env
+.env.*

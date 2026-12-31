@@ -62,7 +62,10 @@
       <div><p class="kicker">NSC ACADEMY <span></span> 원자력안전문화 관찰 게임</p>
       <h1>그림에서 찾는<br>원자력안전문화<span>.</span></h1>
       <p class="intro-copy">그림을 살펴보고 원자력안전문화와 연결되는 행동을 눌러보세요.</p>
-      <a class="quiet route-link student-entry" href="#student">학생용 시작 화면</a></div>
+      <div class="classroom-actions student-entry">
+        <a class="quiet route-link" href="#student">학생용 시작 화면</a>
+        <button class="quiet" type="button" data-open-teacher-guide aria-haspopup="dialog">강사용 수업 안내</button>
+      </div></div>
       <div class="overall" aria-label="전체 탐색 진행">
         <span class="overall-label">전체 탐색 진행</span>
         <strong id="total-count">0 / 16</strong>
@@ -190,12 +193,13 @@
         <button class="primary" id="open-classroom-qr" type="button" aria-haspopup="dialog">QR 코드</button>
         <button class="quiet" id="copy-classroom" type="button">공유 링크 복사</button>
         <a class="primary route-link" id="classroom-start" href="#play-briefing">게임 시작</a>
-        <a class="quiet route-link" href="#teach">교사용 수업 모드</a>
+        <a class="quiet route-link" href="./teacher#teach">교사용 수업 모드</a>
         <a class="quiet route-link" href="#main">게임으로 돌아가기</a>
       </div>
     </header>
     <p id="classroom-copy-status" role="status"></p>
     <input id="classroom-share-address" aria-label="교실 공유 주소" type="text" readonly hidden>
+    <!-- teacher-only:start -->
     <details class="lesson-planner" id="lesson-planner">
       <summary>강사용 수업 구성</summary>
       <label for="lesson-duration">수업 시간</label>
@@ -209,11 +213,13 @@
         <button class="quiet" type="button" id="lesson-print">토론 자료 인쇄</button>
       </div>
     </details>
+    <!-- teacher-only:end -->
     <nav id="classroom-nav" aria-label="교실 공유 장면 이동"></nav>
     <p class="classroom-legend"><strong>가상 히트맵</strong> · 장면별 가상 참가자 40명의 예시입니다. 한 사람이 여러 단서를 선택할 수 있습니다.</p>
     <p class="classroom-scale"><span class="legend" aria-hidden="true"></span>낮음 &lt;40% · 중간 40–74% · 높음 ≥75%</p>
     <div id="classroom-scenes"></div>
   </main>
+  <!-- teacher-only:start -->
   <main id="teach" hidden aria-labelledby="teacher-title" tabindex="-1">
     <header class="classroom-header dori-teacher">
       <div>
@@ -223,8 +229,13 @@
       </div>
       <span class="dori dori-check" aria-hidden="true"></span>
       <div class="classroom-actions">
+        <button class="quiet" type="button" data-open-teacher-guide aria-haspopup="dialog">강사용 수업 안내</button>
         <button id="teacher-project" class="quiet" type="button" aria-pressed="false">큰 글씨</button>
         <a class="quiet route-link" href="#classroom">교실 공유 화면</a>
+        <form id="teacher-logout" method="post" action="./teacher/logout">
+          <button class="quiet" type="submit">로그아웃</button>
+        </form>
+        <p id="teacher-logout-status" role="status" hidden></p>
       </div>
     </header>
     <ol id="teacher-steps" aria-label="수업 단계"></ol>
@@ -258,6 +269,7 @@
       </div>
     </section>
   </main>
+  <!-- teacher-only:end -->
   <dialog id="classroom-qr" aria-labelledby="classroom-qr-title" aria-describedby="classroom-qr-instructions">
     <h2 id="classroom-qr-title">CULTURE SPOT 교실 공유</h2>
     <p id="classroom-qr-instructions">카메라로 QR 코드를 스캔하거나 아래 주소를 직접 여세요.</p>
@@ -285,6 +297,21 @@
       <li>가상 히트맵에서 단서별 예시 선택 비율을 비교하세요.</li>
     </ol>
     <form method="dialog"><button class="primary">확인</button></form>
+  </dialog>
+  <dialog id="teacher-guide-dialog" aria-labelledby="teacher-guide-title">
+    <h2 id="teacher-guide-title">강사용 수업 안내</h2>
+    <p>처음이라면 <strong>교대 인수인계</strong> 장면으로 15분 수업을 진행해 보세요.</p>
+    <ol>
+      <li><strong>준비 · 2분</strong><br>장면과 시간을 고르고 학생용 링크 또는 QR을 공유하세요. 화면을 투사할 때는 ‘큰 글씨’를 켜세요.</li>
+      <li><strong>개별 탐색 · 5분</strong><br>교육생이 그림에서 단서 4개를 찾고 판단 연습 하나를 풀게 하세요. 그림에서 실제로 본 행동을 한 문장으로 말하게 하세요.</li>
+      <li><strong>결과 공개 · 3분</strong><br>가상 히트맵에서 비율이 높은 단서와 낮은 단서를 하나씩 비교하세요. 히트맵은 가상 참가자 40명의 예시입니다.</li>
+      <li><strong>토론 · 5분</strong><br>역할별 링크를 나누고 짝이 역할을 바꿔 발표하게 하세요. 발표 뒤 응답 예시를 열고 모둠별 충족 기준을 기록하세요.</li>
+    </ol>
+    <p><strong>수업 중</strong> · 설명과 발표 때는 학생 기기의 배경음을 끄도록 안내하세요. 그림을 열기 어려우면 ‘단서 보기’ 또는 인쇄 활동지를 사용하세요.</p>
+    <form method="dialog">
+      <button class="quiet" autofocus>닫기</button>
+      <a class="primary route-link" id="teacher-guide-start" href="./teacher#teach">교사용 수업 모드 열기</a>
+    </form>
   </dialog>
   <dialog id="reset-dialog" aria-labelledby="reset-title">
     <h2 id="reset-title">이 장면을 다시 탐색할까요?</h2>

@@ -39,6 +39,21 @@ Pixel 7 Chromium과 iPhone 13 WebKit 프로필에서 수업 진행과 실제 브
 
 iPhone에서 소리 메뉴를 열면 탐색 버튼과 본문이 아래로 밀렸다. 모바일 소리 메뉴를 헤더 아래에 띄우도록 수정하고, 같은 iPhone에서 메뉴를 열고 닫아도 탐색 버튼 위치가 바뀌지 않는 것을 확인했다. 음량과 음원은 이전 측정값을 사용한다.
 
+### 강사용 로그인 검증
+
+Pixel 7 Chromium과 iPhone 13 WebKit 모바일 프로필에서 테스트용 계정 응답으로 확인했다. 학생은 로그인 없이 장면을 열고 단서를 찾았으며 새로고침 후 진행 기록이 복구됐다. 허용 계정은 강사용 안내, 수업 진행·구성, 파일럿 기록지에 접근했다. 다른 계정, 이메일 확인이 완료되지 않은 계정, 인증 요청 검증에 실패한 경우는 차단됐다. 로그아웃하면 보호 화면과 기록지에 다시 로그인해야 한다.
+
+#### 실제 iPhone Safari · 2027-01-01
+
+| 항목 | 임시 HTTPS 테스트 결과 |
+| --- | --- |
+| 지정 강사 계정 | Google 계정 선택과 이메일 인증 후 교사용 수업 모드와 강사용 수업 안내를 열었다. 서버에서 콜백 303과 교사용 화면 200을 확인했다. |
+| 다른 Google 계정 | Google 이메일 인증을 마친 뒤 앱에서 ‘이 Google 계정에는 교사용 권한이 없습니다’를 표시했다. 서버에서 콜백 403을 확인했다. |
+| 학생 비로그인 | 학생용 시작 화면에서 교대 인수인계 장면을 열고 단서를 발견했다. 다른 계정이 교사용 화면에서 거부된 뒤에도 학생용 시작 화면이 열렸다. |
+| 실기기에서 발견한 문제 | 로그인 버튼 글자 대비를 수정하고 같은 iPhone에서 확인했다. Safari에서 로그아웃이 GET으로 들어와 거부된 사례는 앱에서 POST를 명시하도록 수정했다. 수정 후 로그아웃은 Pixel 7 Chromium과 iPhone 13 WebKit 프로필에서 재검증했다. |
+
+[서버 설정과 검증 명령](../README.md#강사용-google-로그인)
+
 ## 실제 수업 전 점검표
 
 - [ ] **열기** · 강사 기기에서 로컬 서버를 실행하고 교사용 화면을 연다. 수업 장면·시간, 학생용 링크와 인쇄물 QR의 목표 주소를 각각 확인한다.
@@ -61,14 +76,14 @@ iPhone에서 소리 메뉴를 열면 탐색 버튼과 본문이 아래로 밀렸
 PORT=18750 npm start -- --pilot
 ```
 
-[로컬 교사용 화면](http://127.0.0.1:18750/#teach)을 열고 장면과 15분을 선택한다. 학생 휴대폰을 같은 내부망에서 쓰는 경우에만 `CULTURE_SPOT_PILOT_HOST`를 강사 기기의 내부망 IP로 지정하고 그 주소에서 링크를 복사한다. 일반 HTTP 내부망에서는 브라우저가 자동 복사를 제한할 수 있으므로 화면에 뜨는 주소나 문장을 직접 복사한다.
+[서버 Google 로그인 설정](../README.md#강사용-google-로그인)을 완료한 후 [로컬 교사용 화면](http://127.0.0.1:18750/teacher#teach)을 열고 장면과 15분을 선택한다. 학생 휴대폰을 같은 내부망에서 쓰는 경우에만 `CULTURE_SPOT_PILOT_HOST`를 강사 기기의 내부망 IP로 지정하고 그 주소에서 링크를 복사한다. 일반 HTTP 내부망에서는 브라우저가 자동 복사를 제한할 수 있으므로 화면에 뜨는 주소나 문장을 직접 복사한다.
 
 ```sh
-CULTURE_SPOT_REHEARSAL_SOUND=yes CULTURE_SPOT_TEST_URL=http://127.0.0.1:18750/ CULTURE_SPOT_CHROME_CHANNEL=chrome node tests/rehearsal.mjs
-CULTURE_SPOT_REHEARSAL_SOUND=yes CULTURE_SPOT_TEST_URL=http://127.0.0.1:18750/ CULTURE_SPOT_ENGINE=webkit node tests/rehearsal.mjs
+CULTURE_SPOT_REHEARSAL_SOUND=yes CULTURE_SPOT_CHROME_CHANNEL=chrome node tests/rehearsal.mjs
+CULTURE_SPOT_REHEARSAL_SOUND=yes CULTURE_SPOT_ENGINE=webkit node tests/rehearsal.mjs
 ```
 
-파일럿 모드의 준비·토론 안내와 기록지는 로컬 실행 옵션에서 열린다. 배포 빌드 자체에는 기록지와 자동 연결이 활성화되지 않는다.
+파일럿 모드의 준비·토론 안내와 기록지는 로컬 파일럿 실행 옵션에서 로그인 후 열린다. 위 자동 검증은 Google 계정 응답을 모의하며 브라우저에서 권한을 확인한다.
 
 ## 📚 주요 용어 정리
 

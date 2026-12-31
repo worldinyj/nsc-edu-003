@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
+import { teacherTestSite } from "./teacher-context.mjs";
 
 const { chromium, webkit, devices } = createRequire(import.meta.url)("playwright");
-const site = new URL(process.env.CULTURE_SPOT_TEST_URL ?? "http://127.0.0.1:8752/");
+const helper = await teacherTestSite();
+const site = helper.base;
 const target = hash => new URL(hash, site).href;
 
 for (const [engine, device] of [[chromium, "Pixel 7"], [webkit, "iPhone 13"]]) {
@@ -59,6 +61,8 @@ for (const [engine, device] of [[chromium, "Pixel 7"], [webkit, "iPhone 13"]]) {
     assert.equal(await practice.locator(".practice-choices button").nth(1).getAttribute("aria-pressed"), "true");
     await page.getByRole("button", { name: "복습 목록에서 빼기" }).waitFor();
 
+    await context.setOffline(false);
+    await helper.signIn(context);
     await page.goto(target("#teach"));
     await page.getByRole("button", { name: "개별 탐색 시작" }).tap();
     await page.getByRole("button", { name: "결과 공개", exact: true }).tap();
@@ -81,3 +85,4 @@ for (const [engine, device] of [[chromium, "Pixel 7"], [webkit, "iPhone 13"]]) {
     await browser.close();
   }
 }
+await helper.close();

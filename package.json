@@ -14,5 +14,8 @@
     "start": "node scripts/serve.mjs",
     "test": "node --test tests/engine.test.mjs",
     "release:check": "node scripts/release-gate.mjs"
+  },
+  "dependencies": {
+    "google-auth-library": "^10.9.1"
   }
 }

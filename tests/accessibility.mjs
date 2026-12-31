@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
+import { teacherTestSite } from "./teacher-context.mjs";
 
 const { chromium, webkit, devices } = createRequire(import.meta.url)("playwright");
-const site = new URL(process.env.CULTURE_SPOT_TEST_URL ?? "http://127.0.0.1:8748/");
+const helper = await teacherTestSite();
+const site = helper.base;
 const target = hash => new URL(hash, site).href;
 
 async function fits(page) {
@@ -73,6 +75,7 @@ for (const [engine, device] of [[webkit, "iPhone 13"], [chromium, "Pixel 7"]]) {
     await fits(page);
 
     await page.goto(target("#classroom"));
+    await helper.signIn(context);
     await page.getByRole("link", { name: "교사용 수업 모드" }).press("Enter");
     await page.getByRole("heading", { name: "교사용 수업 모드" }).waitFor();
     await focusIs(page, "#teach");
@@ -116,3 +119,4 @@ for (const [engine, device] of [[webkit, "iPhone 13"], [chromium, "Pixel 7"]]) {
     await browser.close();
   }
 }
+await helper.close();

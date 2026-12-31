@@ -124,6 +124,7 @@ dialog form { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8p
 .top-actions, .classroom-actions, #classroom-nav { display: flex; flex-wrap: wrap; gap: 8px; }
 .top-actions { justify-content: flex-end; }
 .route-link { display: inline-flex; align-items: center; color: var(--deep); text-decoration: none; }
+.route-link.primary { color: #fff; }
 .classroom-header {
   display: flex; justify-content: space-between; align-items: end; flex-wrap: wrap; gap: 16px;
   margin-block: clamp(25px, 5vw, 53px) 16px;

@@ -7,9 +7,11 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { classroomOrigin, sceneAssessments } from "../public/course.mjs";
 import { scenes } from "../public/scenes.mjs";
+import { teacherTestSite } from "./teacher-context.mjs";
 
 const { chromium, webkit, devices } = createRequire(import.meta.url)("playwright");
-const base = new URL(process.env.CULTURE_SPOT_TEST_URL ?? "http://127.0.0.1:18748/");
+const helper = await teacherTestSite();
+const base = helper.base;
 const safari = process.env.CULTURE_SPOT_ENGINE === "webkit";
 const printDir = !safari && process.env.CULTURE_SPOT_ASSESSMENT_PDF_DIR;
 const browser = safari ? await webkit.launch()
@@ -51,6 +53,7 @@ try {
   const context = await browser.newContext({ ...device, viewport: { width: 320, height: 740 } });
   await context.addInitScript(() => { window.print = () => {}; });
   const student = await context.newPage();
+  await helper.signIn(context);
   const teacher = await context.newPage();
   for (const page of [student, teacher]) page.on("pageerror", error => errors.push(error.message));
   await student.goto(base.href);
@@ -87,4 +90,5 @@ try {
   console.log(`${safari ? "WebKit iPhone 13" : "Chromium Pixel 7"}: 네 장면 마무리 평가, 320px·200%, 학생용·강사용 인쇄 자료 검증${printDir ? ", A4 8쪽 QR 해독" : ""}`);
 } finally {
   await browser.close();
+  await helper.close();
 }

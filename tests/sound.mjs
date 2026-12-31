@@ -85,8 +85,8 @@ try {
   await page.waitForFunction(() => document.querySelector("[data-game-sound=music]").paused);
   await page.locator("#follow-up > summary").click();
   await page.waitForFunction(() => !document.querySelector("[data-game-sound=music]").paused);
-  await page.evaluate(() => { location.hash = "teach"; });
-  await page.getByRole("heading", { name: "교사용 수업 모드" }).waitFor();
+  await page.evaluate(() => { location.hash = "classroom"; });
+  await page.getByRole("heading", { name: "교실 공유", exact: true }).waitFor();
   await page.waitForFunction(() => document.querySelector('[data-game-sound="music"]').paused);
   await page.evaluate(() => { location.hash = "student"; });
   await page.waitForFunction(() => !document.querySelector('[data-game-sound="music"]').paused);
@@ -115,7 +115,7 @@ try {
   assert.match(range.headers()["content-range"], /^bytes 0-1\/\d+$/);
   assert.equal((await range.body()).length, 2);
   assert.equal((await context.request.get(mp3.href, { headers: { Range: "bytes=999999-" } })).status(), 416);
-  console.log(`${safari ? "WebKit" : "Chromium"}: ${duration.toFixed(2)}초 배경음 자연 반복 2회·기본 무음·효과음·역할/평가/교사용/인쇄 일시정지·범위 요청 검증`);
+  console.log(`${safari ? "WebKit" : "Chromium"}: ${duration.toFixed(2)}초 배경음 자연 반복 2회·기본 무음·효과음·역할/평가/교실 공유/인쇄 일시정지·범위 요청 검증`);
 } finally {
   await browser.close();
 }

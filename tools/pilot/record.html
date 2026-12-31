@@ -130,6 +130,9 @@
     </form>
   </main>
 <script>
+  window.addEventListener("pageshow", event => {
+    if (event.persisted) location.reload();
+  });
   const form = document.getElementById("pilot");
   const metrics = document.getElementById("metrics");
   const status = document.getElementById("form-status");

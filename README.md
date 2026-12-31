@@ -9,6 +9,7 @@ NSC-EDU-003 · 그림 속 원자력안전문화 행동 찾기와 가상 히트�
 ## 실행
 
 ```sh
+npm ci
 PORT=8733 npm start
 ```
 
@@ -30,6 +31,14 @@ PORT=8733 npm start
 - [소리 설정 및 제작 기록](docs/SOUND.md)
 - [Google AI Studio Build 배포 절차](docs/GOOGLE_AI_STUDIO.md)
 
+## 강사용 Google 로그인
+
+앱 첫 화면과 교사용 화면에서 **강사용 수업 안내**를 열 수 있습니다. 학생용 시작과 장면 링크는 로그인 없이 사용합니다. 교사용 수업 진행, 수업 구성·채점 자료 및 파일럿 기록지는 Node 서버에서 로그인 세션을 확인한 후 엽니다. 허용할 강사 계정 한 개는 서버 환경 변수 `CULTURE_SPOT_TEACHER_EMAIL`로 지정합니다.
+
+Google Cloud Console에 웹 OAuth 클라이언트를 만들고 승인된 리디렉션 URI에 `http://127.0.0.1:8733/teacher/callback`을 등록합니다. 서버의 환경에 `CULTURE_SPOT_ORIGIN=http://127.0.0.1:8733`, `CULTURE_SPOT_GOOGLE_CLIENT_ID`, `CULTURE_SPOT_GOOGLE_CLIENT_SECRET`, `CULTURE_SPOT_TEACHER_EMAIL`을 설정한 뒤 서버를 시작합니다. 해당 Google 계정의 고유 식별자를 이미 알고 있다면 선택 변수 `CULTURE_SPOT_GOOGLE_TEACHER_SUB`로도 계정을 고정할 수 있습니다. 클라이언트 비밀값은 서버 환경에서만 관리합니다. [Google OpenID Connect 설정](https://developers.google.com/identity/openid-connect/openid-connect)
+
+휴대폰에서 실제 Google 로그인을 시험하려면 HTTPS 테스트 주소와 그 주소의 `/teacher/callback`을 사용합니다. `CULTURE_SPOT_ORIGIN`은 브라우저에서 여는 정확한 주소로 지정합니다. HTTP는 루프백 테스트에만 허용합니다. `npm start -- --pilot`에서 파일럿 기록지가 활성화되며 접근할 때 같은 로그인이 필요합니다. 학생 정적 웹 ZIP에는 보호 대상 교사용 화면이 들어가지 않습니다. 강사용 기능이 필요한 경우 로컬 수업용 소스 ZIP으로 서버를 실행합니다.
+
 ## 검증 및 패키징
 
 ```sh
@@ -47,8 +56,11 @@ CULTURE_SPOT_CHROME_CHANNEL=chrome node tests/browser.mjs
 npx playwright install webkit
 CULTURE_SPOT_ENGINE=webkit node tests/browser.mjs
 CULTURE_SPOT_TEST_URL=http://127.0.0.1:8733/ CULTURE_SPOT_CHROME_CHANNEL=chrome node tests/classroom.mjs
-CULTURE_SPOT_TEST_URL=http://127.0.0.1:8733/ CULTURE_SPOT_CHROME_CHANNEL=chrome node tests/service-quality.mjs
-CULTURE_SPOT_TEST_URL=http://127.0.0.1:8733/ CULTURE_SPOT_ENGINE=webkit node tests/service-quality.mjs
-CULTURE_SPOT_TEST_URL=http://127.0.0.1:8733/ CULTURE_SPOT_CHROME_CHANNEL=chrome node tests/interaction.mjs
+CULTURE_SPOT_CHROME_CHANNEL=chrome node tests/service-quality.mjs
+CULTURE_SPOT_ENGINE=webkit node tests/service-quality.mjs
+CULTURE_SPOT_CHROME_CHANNEL=chrome node tests/interaction.mjs
+CULTURE_SPOT_CHROME_CHANNEL=chrome node tests/teacher-auth.mjs
 node scripts/verify-release.mjs http://127.0.0.1:8733/ dist
 ```
+
+교사용 자동 검증은 로컬 테스트 계정 응답으로 실행합니다. 실제 Google 계정의 승인 화면과 리디렉션은 등록된 OAuth 설정으로 별도 확인합니다.

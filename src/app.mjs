@@ -1,8 +1,8 @@
-import { scenes, sampleSize } from "./scenes.mjs";
-import { hitSpot, loadProgress, loadStudy, percent, saveProgress, saveStudy } from "./engine.mjs";
-import { classroomOrigin, courseContents, followUpCases, lessonFormats, normalizeGroupCounts, readRoleRoute, roleRoute, sceneAssessments } from "./course.mjs";
+import { scenes, sampleSize } from "../public/scenes.mjs";
+import { hitSpot, loadProgress, loadStudy, percent, saveProgress, saveStudy } from "../public/engine.mjs";
+import { classroomOrigin, courseContents, followUpCases, lessonFormats, normalizeGroupCounts, readRoleRoute, roleRoute, sceneAssessments } from "../public/course.mjs";
 
-import { connectGameSound } from "./sound.mjs";
+import { connectGameSound } from "../public/sound.mjs";
 
 const get = id => document.getElementById(id);
 const sound = connectGameSound({
@@ -347,16 +347,20 @@ function assessmentContent(item, mode) {
     const row = make("li");
     row.append(make("strong", "", label), make("p", "", prompt));
     if (mode === "student-print") row.append(make("p", "response-line", "응답"));
+    /* teacher-only:start */
     if (mode === "teacher-print") {
       row.append(make("p", "", `1점 · ${partial}`), make("p", "", `2점 · ${complete}`));
     }
+    /* teacher-only:end */
     list.append(row);
   }
   result.append(list);
+  /* teacher-only:start */
   if (mode === "teacher-print") {
     result.append(make("p", "", "0점은 응답이 없거나 기준에 해당하는 내용이 없는 경우입니다. 세 기준을 각각 채점합니다."),
       make("p", "", `응답 예시 · ${example}`));
   }
+  /* teacher-only:end */
   if (mode === "student") {
     const feedback = make("details", "case-feedback assessment-feedback");
     const checkpoints = make("ul", "assessment-criteria");
@@ -374,7 +378,10 @@ function assessmentContent(item, mode) {
 function printAssessment(item, mode) {
   const heading = make("header", "assessment-print-header");
   const title = make("div");
-  const material = mode === "teacher-print" ? "강사용 채점지" : "학생용 활동지";
+  let material = "학생용 활동지";
+  /* teacher-only:start */
+  if (mode === "teacher-print") material = "강사용 채점지";
+  /* teacher-only:end */
   title.append(make("p", "", "NSC Academy · CULTURE SPOT"),
     make("h1", "", `${item.title} · ${material}`), make("p", "", courseContents[item.id].goal));
   const entry = make("p", "", "공개판의 해당 그림");
@@ -392,6 +399,7 @@ function printAssessment(item, mode) {
   printTextWorksheet(heading, body);
 }
 
+/* teacher-only:start */
 function teacherAssessment(item, showRubric) {
   const panel = make("section", "role-card assessment-kit");
   const buttons = make("div", "classroom-actions");
@@ -407,6 +415,8 @@ function teacherAssessment(item, showRubric) {
   }
   return panel;
 }
+
+/* teacher-only:end */
 
 function render() {
   const focusKey = document.activeElement?.dataset.focus;
@@ -551,6 +561,15 @@ get("clues").addEventListener("keydown", event => {
   buttons[(active + direction + buttons.length) % buttons.length].focus();
 });
 get("help").addEventListener("click", () => get("help-dialog").showModal());
+const teacherGuide = get("teacher-guide-dialog");
+const teacherGuideStart = get("teacher-guide-start");
+for (const trigger of document.querySelectorAll("[data-open-teacher-guide]")) {
+  trigger.addEventListener("click", () => {
+    teacherGuideStart.hidden = get("teach")?.hidden === false;
+    teacherGuide.showModal();
+  });
+}
+teacherGuideStart.addEventListener("click", () => teacherGuide.close());
 get("reset-dialog").addEventListener("close", () => {
   if (get("reset-dialog").returnValue !== "reset") return;
   progress[scene.id] = [];
@@ -601,10 +620,13 @@ function classroomDetails(item, includeDiscussion) {
     if (includeDiscussion) {
       const question = make("p", "classroom-question");
       question.append(make("strong", "", "함께 토론하기"), document.createTextNode(spot.lesson.discussion));
+      entry.append(question);
+      /* teacher-only:start */
       const [response, explanation] = spot.lesson.choices[spot.lesson.preferred];
       const answer = make("p", "classroom-answer", `권장 대응 · ${response} ${explanation}`);
       answer.hidden = true;
-      entry.append(question, answer);
+      entry.append(answer);
+      /* teacher-only:end */
     }
     list.append(entry);
   }
@@ -630,6 +652,7 @@ function classroomScene(item, index) {
   return section;
 }
 
+/* teacher-only:start */
 const agendaLabels = ["도입", "그림 탐색", "판단과 토론", "마무리"];
 let isProjection = false;
 
@@ -687,6 +710,8 @@ function setupTeachingPlan() {
   resetTeachingPlan();
 }
 
+/* teacher-only:end */
+
 function renderStudentStart() {
   const nav = get("student-scenes");
   if (nav.hasChildNodes()) return;
@@ -708,7 +733,12 @@ function renderStudentStart() {
 }
 
 function showRoute(focus = false) {
-  const hash = location.hash;
+  const teacherScreen = get("teach");
+  const hash = location.hash || (teacherScreen ? "#teach" : "");
+  if (hash === "#teach" && !teacherScreen) {
+    location.replace(new URL("./teacher#teach", document.baseURI));
+    return;
+  }
   const classroomSceneId = scenes.find(item => hash === `#classroom-${item.id}`)?.id;
   const directScene = scenes.find(item => hash === `#play-${item.id}`);
   const isClassroom = hash === "#classroom" || Boolean(classroomSceneId);
@@ -721,7 +751,7 @@ function showRoute(focus = false) {
   main.hidden = isClassroom || isStudent || isTeacher || Boolean(role);
   classroom.hidden = !isClassroom;
   get("student").hidden = !isStudent;
-  get("teach").hidden = !isTeacher;
+  if (teacherScreen) teacherScreen.hidden = !isTeacher;
   get("role-practice").hidden = !role;
   sound.syncRoute();
   get("help").hidden = main.hidden;
@@ -732,7 +762,9 @@ function showRoute(focus = false) {
   skip.textContent = role ? "역할 연습으로 건너뛰기" : isClassroom ? "교실 공유 내용으로 건너뛰기"
     : isStudent ? "학생용 시작 화면으로 건너뛰기" : isTeacher ? "수업 진행으로 건너뛰기" : "게임으로 건너뛰기";
   if (isStudent) renderStudentStart();
+  /* teacher-only:start */
   if (isTeacher) renderTeacher();
+  /* teacher-only:end */
   if (role) {
     renderStudentRole(role);
     return;
@@ -747,7 +779,9 @@ function showRoute(focus = false) {
       option.value = `#play-${item.id}`;
       get("classroom-share-target").append(option);
     }
+    /* teacher-only:start */
     setupTeachingPlan();
+    /* teacher-only:end */
   }
   if (isClassroom) {
     const direct = scenes.find(item => hash === `#classroom-${item.id}`);
@@ -755,11 +789,13 @@ function showRoute(focus = false) {
     const start = get("classroom-start");
     start.href = `#play-${entry.id}`;
     start.textContent = !direct && study.lastScene ? `이어하기 · ${entry.title}` : "게임 시작";
+    /* teacher-only:start */
     if (direct && get(hash.slice(1)).hidden) {
       isProjection = false;
       get("lesson-projection").setAttribute("aria-pressed", "false");
       renderTeachingPlan();
     }
+    /* teacher-only:end */
   }
   if (directScene) {
     selectScene(directScene, true);
@@ -797,7 +833,7 @@ async function copyForUser(text, status, fallback, message, manualMessage) {
 }
 
 function copyShareLink(hash, status, address, message) {
-  const url = new URL(location.pathname, location.origin);
+  const url = new URL(get("teach") ? "./" : location.pathname, location.href);
   url.hash = hash;
   return copyForUser(url.href, status, address, message, "주소를 길게 누르거나 선택해 복사하세요.");
 }
@@ -851,6 +887,7 @@ function copyClassroom(sceneId) {
 }
 
 get("copy-classroom").addEventListener("click", () => copyClassroom());
+/* teacher-only:start */
 get("lesson-duration").addEventListener("change", resetTeachingPlan);
 get("lesson-projection").addEventListener("click", () => {
   isProjection = !isProjection;
@@ -867,6 +904,7 @@ get("lesson-print").addEventListener("click", () => {
   window.print();
 });
 window.addEventListener("afterprint", () => document.body.classList.remove("worksheet-print"));
+/* teacher-only:end */
 
 const qrDialog = get("classroom-qr");
 const qrImage = get("classroom-qr-image");
@@ -910,6 +948,7 @@ get("qr-address").addEventListener("click", event => {
 });
 printQr.addEventListener("click", () => window.print());
 
+/* teacher-only:start */
 const teacherSteps = [
   { label: "준비", next: "개별 탐색 시작" },
   { label: "개별 탐색", next: "결과 공개" },
@@ -1180,11 +1219,34 @@ get("teacher-qr").addEventListener("click", () => {
   openShareQr(`#play-${teacher.scene}`, teacherScene().title);
 });
 
+get("teacher-logout").addEventListener("submit", async event => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const button = event.submitter ?? form.querySelector("button");
+  const status = get("teacher-logout-status");
+  button.disabled = true;
+  status.hidden = true;
+  try {
+    const response = await fetch(form.action, { method: "POST", headers: { Accept: "application/json" } });
+    if (response.status !== 204) throw new Error("Sign-out was not accepted.");
+    location.replace(new URL("./", location.href));
+  } catch {
+    status.textContent = "로그아웃하지 못했습니다. 다시 시도해 주세요.";
+    status.hidden = false;
+    button.disabled = false;
+  }
+});
+
+window.addEventListener("pageshow", event => {
+  if (event.persisted) location.reload();
+});
+/* teacher-only:end */
+
 window.addEventListener("hashchange", () => showRoute(true));
-showRoute();
+showRoute(Boolean(get("teach")));
 showNetworkStatus();
 
-if ("serviceWorker" in navigator) {
+if (!get("teach") && "serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     navigator.serviceWorker.register("./recovery-sw.js").catch(() => {
       // The already loaded activity still works when the browser blocks offline storage.
