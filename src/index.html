@@ -69,7 +69,8 @@
         <p class="intro-copy">원자력안전문화 네 장면의 핵심 단서와 토론 질문을 함께 살펴보세요.</p>
       </div>
       <div class="classroom-actions">
-        <button class="primary" id="copy-classroom" type="button">공유 링크 복사</button>
+        <button class="primary" id="open-classroom-qr" type="button" aria-haspopup="dialog">QR 코드</button>
+        <button class="quiet" id="copy-classroom" type="button">공유 링크 복사</button>
         <a class="quiet route-link" href="#main">게임으로 돌아가기</a>
       </div>
     </header>
@@ -80,6 +81,17 @@
     <p class="classroom-scale"><span class="legend" aria-hidden="true"></span>낮음 &lt;40% · 중간 40–74% · 높음 ≥75%</p>
     <div id="classroom-scenes"></div>
   </main>
+  <dialog id="classroom-qr" aria-labelledby="classroom-qr-title" aria-describedby="classroom-qr-instructions">
+    <h2 id="classroom-qr-title">CULTURE SPOT 교실 공유</h2>
+    <p id="classroom-qr-instructions">휴대전화 카메라로 QR 코드를 스캔하세요.</p>
+    <img id="classroom-qr-image" src="./assets/classroom-qr.png" width="688" height="688" loading="lazy"
+      alt="CULTURE SPOT 교실 공유 화면으로 연결되는 QR 코드">
+    <p><a class="qr-address" href="https://culture-spot.ai.studio/#classroom">https://culture-spot.ai.studio/#classroom</a></p>
+    <form method="dialog" class="qr-actions">
+      <button class="quiet" autofocus>닫기</button>
+      <button class="primary" id="print-classroom-qr" type="button" disabled>QR 인쇄</button>
+    </form>
+  </dialog>
   <dialog id="help-dialog" aria-labelledby="help-title">
     <h2 id="help-title">플레이 방법</h2>
     <ol>

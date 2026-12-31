@@ -41,6 +41,19 @@ async function verifyShare(page) {
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 }
 
+const qrDestination = "https://culture-spot.ai.studio/#classroom";
+
+async function verifyQr(page) {
+  const open = page.getByRole("button", { name: "QR 코드", exact: true });
+  await open.click();
+  const dialog = page.getByRole("dialog", { name: "CULTURE SPOT 교실 공유" });
+  await dialog.getByRole("img").evaluate(img => img.decode());
+  assert.equal(await dialog.getByRole("link", { name: qrDestination, exact: true }).getAttribute("href"), qrDestination);
+  const print = dialog.getByRole("button", { name: "QR 인쇄" });
+  assert.ok(await print.isEnabled());
+  return dialog;
+}
+
 try {
   const desktop = await chrome.newContext();
   await desktop.grantPermissions(["clipboard-read", "clipboard-write"]);
@@ -52,6 +65,20 @@ try {
   assert.equal(await game.locator("#total-count").textContent(), "1 / 16");
   await game.getByRole("link", { name: "교실 공유", exact: true }).click();
   await verifyShare(game);
+  const qr = await verifyQr(game);
+  await game.evaluate(() => {
+    window.print = () => { document.body.dataset.testPrinted = "true"; };
+  });
+  await qr.getByRole("button", { name: "QR 인쇄" }).click();
+  assert.equal(await game.locator("body").getAttribute("data-test-printed"), "true");
+  if (process.env.CULTURE_SPOT_QR_PRINT) {
+    await game.pdf({ path: process.env.CULTURE_SPOT_QR_PRINT, format: "A4" });
+  }
+  await game.keyboard.press("Escape");
+  assert.ok(!(await qr.isVisible()));
+  assert.ok(await game.getByRole("button", { name: "QR 코드", exact: true })
+    .evaluate(button => button === document.activeElement));
+
   await game.getByRole("button", { name: "공유 링크 복사" }).click();
   await game.getByText("교실 공유 링크를 복사했습니다.", { exact: true }).waitFor();
   const copied = await game.evaluate(() => navigator.clipboard.readText());
@@ -73,6 +100,12 @@ try {
   assert.equal(await phone.evaluate(key => localStorage.getItem(key), storageKey), null);
   if (screenshots) await phone.screenshot({ path: screenshots, fullPage: false });
   await verifyShare(phone);
+  const phoneQr = await verifyQr(phone);
+  if (process.env.CULTURE_SPOT_QR_SCREENSHOT) {
+    await phoneQr.screenshot({ path: process.env.CULTURE_SPOT_QR_SCREENSHOT });
+  }
+  await phoneQr.getByRole("button", { name: "닫기", exact: true }).tap();
+
   await phone.getByRole("navigation", { name: "교실 공유 장면 이동" })
     .getByRole("link", { name: "운전경험 학습 회의" }).tap();
   assert.equal(new URL(phone.url()).hash, "#classroom-operating-experience");
@@ -83,7 +116,7 @@ try {
   await phone.getByRole("link", { name: "게임으로 돌아가기" }).tap();
   assert.equal(await phone.locator("#total-count").textContent(), "0 / 16");
   assert.deepEqual(errors, []);
-  console.log("PASS classroom: four maps, all 16 clues/questions/rates, clipboard, Pixel 7 and iPhone 13 fresh direct links, section reload, copy fallback and progress");
+  console.log("PASS classroom: four maps, all 16 clues/questions/rates, clipboard, Pixel 7 and iPhone 13 fresh direct links, section reload, copy fallback, QR projection/print and progress");
 } finally {
   await Promise.all([chrome.close(), safari.close()]);
 }

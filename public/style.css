@@ -155,3 +155,41 @@ dialog form { display: flex; justify-content: flex-end; gap: 8px; margin-top: 17
   #classroom-nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #classroom-nav a { justify-content: center; text-align: center; }
 }
+
+#classroom-qr {
+  width: min(650px, calc(100% - 28px));
+  max-height: calc(100dvh - 28px);
+  padding: clamp(14px, 3vw, 28px);
+  text-align: center;
+  background: #fff;
+}
+#classroom-qr h2 { font-size: clamp(1.2rem, 3vw, 1.65rem); }
+#classroom-qr img {
+  display: block;
+  width: min(100%, 540px, 59dvh);
+  height: auto;
+  margin: 0 auto 6px;
+}
+.qr-address { color: var(--deep); font-size: .92rem; overflow-wrap: anywhere; }
+.qr-actions { flex-wrap: wrap; }
+.qr-actions button:disabled { opacity: .5; cursor: default; }
+
+@media print {
+  body:has(#classroom-qr[open]) > :not(#classroom-qr),
+  #classroom-qr[open] .qr-actions,
+  #classroom-qr::backdrop { display: none !important; }
+  #classroom-qr[open] {
+    position: static;
+    width: 100%;
+    max-width: none;
+    max-height: none;
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    margin: 0;
+    padding: 14mm 0;
+    color: #000;
+  }
+  #classroom-qr[open] img { width: min(100%, 90mm); }
+  #classroom-qr[open] .qr-address { color: #000; }
+}

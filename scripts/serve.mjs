@@ -12,6 +12,7 @@ const mime = {
   ".css": "text/css; charset=utf-8",
   ".mjs": "text/javascript; charset=utf-8",
   ".webp": "image/webp",
+  ".png": "image/png",
 };
 const files = new Map();
 for (const relative of await readdir(base, { recursive: true })) {

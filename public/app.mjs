@@ -383,6 +383,16 @@ get("copy-classroom").addEventListener("click", async () => {
   }
 });
 
+const qrDialog = get("classroom-qr");
+const qrImage = get("classroom-qr-image");
+const printQr = get("print-classroom-qr");
+qrImage.addEventListener("load", () => { printQr.disabled = false; });
+get("open-classroom-qr").addEventListener("click", () => {
+  printQr.disabled = !qrImage.naturalWidth;
+  qrDialog.showModal();
+});
+printQr.addEventListener("click", () => window.print());
+
 window.addEventListener("hashchange", () => showRoute(true));
 render();
 showRoute();
