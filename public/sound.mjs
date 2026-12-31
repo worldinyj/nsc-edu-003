@@ -5,7 +5,7 @@ const soundPaths = {
   review: "./assets/sound/example-reveal.mp3",
 };
 
-export function connectGameSound({ musicButton, effectsButton, status, isStudentScreen }) {
+export function connectGameSound({ musicButton, effectsButton, status, isStudentScreen, isMusicScreen, quietActivities }) {
   const players = new Map();
   let musicEnabled = false;
   let effectsEnabled = false;
@@ -16,6 +16,10 @@ export function connectGameSound({ musicButton, effectsButton, status, isStudent
 
   function canPlay() {
     return isStudentScreen() && !document.hidden && !leaving && !printing && !document.querySelector("dialog[open]");
+  }
+
+  function canPlayMusic() {
+    return canPlay() && isMusicScreen() && !quietActivities.some(activity => activity.open);
   }
 
   function playerFor(name) {
@@ -46,7 +50,7 @@ export function connectGameSound({ musicButton, effectsButton, status, isStudent
   function sync() {
     const allowed = canPlay();
     if (!effectsEnabled || !allowed) stopEffect();
-    if (!musicEnabled || !allowed) {
+    if (!musicEnabled || !canPlayMusic()) {
       pendingMusic = undefined;
       players.get("music")?.pause();
       return;
@@ -56,7 +60,7 @@ export function connectGameSound({ musicButton, effectsButton, status, isStudent
     const attempt = player.play();
     pendingMusic = attempt;
     attempt.catch(error => {
-      if (pendingMusic !== attempt || error.name === "AbortError" || !musicEnabled || !canPlay()) return;
+      if (pendingMusic !== attempt || error.name === "AbortError" || !musicEnabled || !canPlayMusic()) return;
       musicEnabled = false;
       musicButton.setAttribute("aria-pressed", "false");
       status.textContent = "배경음을 재생할 수 없습니다. 연결 상태를 확인해 주세요.";
@@ -95,9 +99,9 @@ export function connectGameSound({ musicButton, effectsButton, status, isStudent
   window.addEventListener("pageshow", () => { leaving = false; sync(); });
   window.addEventListener("beforeprint", () => { printing = true; sync(); });
   window.addEventListener("afterprint", () => { printing = false; sync(); });
-  const dialogChange = new MutationObserver(sync);
-  for (const dialog of document.querySelectorAll("dialog")) {
-    dialogChange.observe(dialog, { attributeFilter: ["open"] });
+  const openChange = new MutationObserver(sync);
+  for (const element of [...document.querySelectorAll("dialog"), ...quietActivities]) {
+    openChange.observe(element, { attributeFilter: ["open"] });
   }
 
   return { playEffect, syncRoute: () => { notice(); sync(); } };

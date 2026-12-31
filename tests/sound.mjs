@@ -52,11 +52,34 @@ try {
 
   await page.locator(".sound-settings > summary").click();
   await musicButton.click();
+  assert.equal(await page.locator("[data-game-sound=music]").count(), 0);
+  await page.locator("#scene-assessment > summary").click();
   await page.waitForFunction(() => {
     const player = document.querySelector('[data-game-sound="music"]');
     return player && !player.paused && player.currentTime > 0;
   });
   assert.equal(await page.locator("[data-game-sound=music]").getAttribute("loop"), "");
+  const music = page.locator("[data-game-sound=music]");
+  const duration = await music.evaluate(player => player.duration);
+  assert.ok(duration >= 23.5 && duration <= 23.8, `Unexpected loop duration: ${duration}`);
+  await page.waitForFunction(() => {
+    const player = document.querySelector("[data-game-sound=music]");
+    return player.currentTime > player.duration - 0.8;
+  }, null, { timeout: 35_000 });
+  async function verifyWrap() {
+    await page.waitForFunction(() => {
+      const player = document.querySelector("[data-game-sound=music]");
+      return !player.paused && player.currentTime > 0.08 && player.currentTime < 1.5;
+    }, null, { timeout: 4_000 });
+  }
+  await verifyWrap();
+  await music.evaluate(player => { player.currentTime = player.duration - 0.6; });
+  await verifyWrap();
+
+  await page.locator("#follow-up > summary").click();
+  await page.waitForFunction(() => document.querySelector("[data-game-sound=music]").paused);
+  await page.locator("#follow-up > summary").click();
+  await page.waitForFunction(() => !document.querySelector("[data-game-sound=music]").paused);
   await page.evaluate(() => { location.hash = "teach"; });
   await page.getByRole("heading", { name: "교사용 수업 모드" }).waitFor();
   await page.waitForFunction(() => document.querySelector('[data-game-sound="music"]').paused);
@@ -87,7 +110,7 @@ try {
   assert.match(range.headers()["content-range"], /^bytes 0-1\/\d+$/);
   assert.equal((await range.body()).length, 2);
   assert.equal((await context.request.get(mp3.href, { headers: { Range: "bytes=999999-" } })).status(), 416);
-  console.log(`${safari ? "WebKit" : "Chromium"}: 기본 무음·독립 토글·단서/완료/평가 효과음·교사용/인쇄 일시정지·MP3 범위 요청 검증`);
+  console.log(`${safari ? "WebKit" : "Chromium"}: ${duration.toFixed(2)}초 배경음 자연 반복 2회·기본 무음·효과음·역할/평가/교사용/인쇄 일시정지·범위 요청 검증`);
 } finally {
   await browser.close();
 }

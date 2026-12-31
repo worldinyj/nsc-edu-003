@@ -39,7 +39,7 @@ npm run build
 python3 scripts/package.py
 ```
 
-위 명령은 `release/`에 정적 웹 ZIP, AI Studio 소스 ZIP과 체크섬을 생성합니다. Playwright는 브라우저 검증에만 사용합니다. 로컬 서버가 실행되면 Chrome과 WebKit에서 같은 흐름을 검증할 수 있습니다.
+위 명령은 `release/`에 정적 웹 ZIP, AI Studio 소스 ZIP과 체크섬을 생성합니다. 로컬 수업용으로 묶을 때는 `python3 scripts/package.py --local`을 실행합니다. 로컬 수업용 ZIP에는 게임, 캐릭터, 음원, 서버, 파일럿 기록지와 수업 전 점검표가 들어 있습니다. Playwright는 브라우저 검증에만 사용합니다. 로컬 서버가 실행되면 Chrome과 WebKit에서 같은 흐름을 검증할 수 있습니다.
 
 ```sh
 npm install --no-save --no-package-lock playwright

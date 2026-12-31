@@ -10,6 +10,8 @@ const sound = connectGameSound({
   effectsButton: get("sound-effects"),
   status: get("sound-status"),
   isStudentScreen: () => ["main", "student", "role-practice"].some(id => !get(id).hidden),
+  isMusicScreen: () => !get("main").hidden || !get("student").hidden,
+  quietActivities: [get("follow-up"), get("scene-assessment")],
 });
 const storage = {
   getItem: key => window.localStorage.getItem(key),

@@ -8,6 +8,7 @@ const base = new URL(process.env.CULTURE_SPOT_TEST_URL ?? "http://127.0.0.1:1875
 const safari = process.env.CULTURE_SPOT_ENGINE === "webkit";
 const browser = safari ? await webkit.launch()
   : await chromium.launch({ channel: process.env.CULTURE_SPOT_CHROME_CHANNEL || undefined });
+const withSound = process.env.CULTURE_SPOT_REHEARSAL_SOUND === "yes";
 const errors = [];
 const remote = [];
 const item = "handover";
@@ -25,7 +26,11 @@ const start = new Date("2027-01-01T09:00:00+09:00");
 try {
   const teacher = await browser.newContext({ acceptDownloads: true });
   if (!safari) await teacher.grantPermissions(["clipboard-read", "clipboard-write"]);
+  let teacherSoundRequests = 0;
   const host = await teacher.newPage();
+  teacher.on("request", request => {
+    if (new URL(request.url()).pathname.includes("/assets/sound/")) teacherSoundRequests++;
+  });
   const learner = await browser.newContext(devices[safari ? "iPhone 13" : "Pixel 7"]);
   const phone = await learner.newPage();
   track(host);
@@ -62,7 +67,24 @@ try {
     else assert.match(await note.first().textContent(), /복사했습니다/);
   }
 
+  async function enableSound(page) {
+    await page.locator(".sound-settings > summary").click();
+    await page.getByRole("button", { name: "배경음", exact: true }).click();
+    await page.getByRole("button", { name: "효과음", exact: true }).click();
+    await page.locator(".sound-settings > summary").click();
+  }
+  async function verifyPhoneMusic(playing) {
+    await phone.waitForFunction(expectPlayback => {
+      const music = document.querySelector("[data-game-sound=music]");
+      return music && (expectPlayback ? !music.paused && music.currentTime > 0 : music.paused);
+    }, playing);
+  }
+  async function verifyCue(name) {
+    await phone.waitForFunction(cue => document.querySelector(`[data-game-sound="${cue}"]`)?.currentTime > 0, name);
+  }
+
   await stage("준비", 0, 2);
+  if (withSound) await enableSound(host);
   assert.ok(await host.getByText(/기존 QR은 공개판 그림을 엽니다/).isVisible());
   const localGame = sceneUrl("#play-handover");
   await copiedLink(host.getByRole("button", { name: "학생용 링크 복사", exact: true }), localGame);
@@ -80,9 +102,16 @@ try {
 
   await stage("개별 탐색", 2, 5);
   await phone.goto(localGame.href);
+  if (withSound) {
+    await enableSound(phone);
+    await verifyPhoneMusic(true);
+  }
   const clues = phone.locator("#clues button");
   await clues.first().waitFor();
-  for (let i = 0; i < 4; i++) await clues.nth(i).tap();
+  await clues.first().tap();
+  if (withSound) await verifyCue("clue");
+  for (let i = 1; i < 4; i++) await clues.nth(i).tap();
+  if (withSound) await verifyCue("complete");
   assert.equal(await phone.locator("#total-count").textContent(), "4 / 16");
   await phone.locator(".practice summary").click();
   await phone.locator(".practice-choices button").first().click();
@@ -102,22 +131,31 @@ try {
   await copiedLink(host.getByRole("button", { name: role1 + " 링크 복사" }), localRole, host.locator(".teacher-roles"));
   await phone.goto(localRole.href);
   await phone.getByRole("heading", { name: role1, exact: true }).waitFor();
+  if (withSound) await verifyPhoneMusic(false);
   await phone.getByLabel("발표할 문장", { exact: true }).fill("미확인 항목 · 인수 담당자가 다음 브리핑 전까지 확인");
   await phone.getByRole("link", { name: role2, exact: true }).click();
   await phone.getByRole("heading", { name: role2, exact: true }).waitFor();
+  if (withSound) await verifyPhoneMusic(false);
   assert.equal(await phone.getByLabel("발표할 문장", { exact: true }).inputValue(), "");
   await phone.getByRole("link", { name: role1, exact: true }).click();
   await phone.getByRole("button", { name: "발표 문장 복사" }).click();
   await phone.locator("#role-copy-status").filter({ hasText: /복사/ }).waitFor();
   await phone.getByRole("link", { name: "그림과 단서 보기" }).click();
+  if (withSound) await verifyPhoneMusic(true);
   await phone.locator("#scene-assessment > summary").click();
+  if (withSound) await verifyPhoneMusic(false);
   const assessment = phone.locator("#scene-assessment");
   assert.ok(await assessment.locator(".dori-look").isVisible());
   assert.equal(await assessment.locator(".assessment-feedback").getAttribute("open"), null);
   assert.equal(await assessment.locator("ol li p").nth(1).textContent(), sceneAssessments[item].criteria[1].prompt);
   await assessment.locator(".assessment-feedback summary").click();
   assert.equal(await assessment.locator(".assessment-feedback p").textContent(), sceneAssessments[item].example);
+  if (withSound) {
+    await verifyCue("review");
+    await verifyPhoneMusic(false);
+  }
   await phone.reload();
+  assert.equal(await phone.locator("audio").count(), 0);
   assert.equal(await phone.locator("#total-count").textContent(), "4 / 16");
   await phone.locator("#review-box > summary").click();
   assert.ok(await phone.locator("#review-list button").filter({ hasText: "교대 인수인계" }).isVisible());
@@ -172,7 +210,10 @@ try {
   assert.equal(await host.locator("#teacher-status").textContent(), "수업을 마쳤습니다.");
   assert.deepEqual(errors, []);
   assert.deepEqual(remote, []);
-  console.log(JSON.stringify({ engine: safari ? "WebKit" : "Chromium", simulated, evidence: "3/6", firstWithin30: "3/5", remoteRequests: 0 }));
+  assert.equal(teacherSoundRequests, 0);
+  assert.equal(await host.locator("audio").count(), 0);
+  assert.equal(await record.locator("audio").count(), 0);
+  console.log(JSON.stringify({ engine: safari ? "WebKit" : "Chromium", simulated, withSound, teacherSoundRequests, evidence: "3/6", firstWithin30: "3/5", remoteRequests: 0 }));
 } finally {
   await browser.close();
 }

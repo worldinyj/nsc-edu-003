@@ -1063,7 +1063,7 @@ const soundPaths = {
   review: "./assets/sound/example-reveal.mp3",
 };
 
-function connectGameSound({ musicButton, effectsButton, status, isStudentScreen }) {
+function connectGameSound({ musicButton, effectsButton, status, isStudentScreen, isMusicScreen, quietActivities }) {
   const players = new Map();
   let musicEnabled = false;
   let effectsEnabled = false;
@@ -1074,6 +1074,10 @@ function connectGameSound({ musicButton, effectsButton, status, isStudentScreen 
 
   function canPlay() {
     return isStudentScreen() && !document.hidden && !leaving && !printing && !document.querySelector("dialog[open]");
+  }
+
+  function canPlayMusic() {
+    return canPlay() && isMusicScreen() && !quietActivities.some(activity => activity.open);
   }
 
   function playerFor(name) {
@@ -1104,7 +1108,7 @@ function connectGameSound({ musicButton, effectsButton, status, isStudentScreen 
   function sync() {
     const allowed = canPlay();
     if (!effectsEnabled || !allowed) stopEffect();
-    if (!musicEnabled || !allowed) {
+    if (!musicEnabled || !canPlayMusic()) {
       pendingMusic = undefined;
       players.get("music")?.pause();
       return;
@@ -1114,7 +1118,7 @@ function connectGameSound({ musicButton, effectsButton, status, isStudentScreen 
     const attempt = player.play();
     pendingMusic = attempt;
     attempt.catch(error => {
-      if (pendingMusic !== attempt || error.name === "AbortError" || !musicEnabled || !canPlay()) return;
+      if (pendingMusic !== attempt || error.name === "AbortError" || !musicEnabled || !canPlayMusic()) return;
       musicEnabled = false;
       musicButton.setAttribute("aria-pressed", "false");
       status.textContent = "배경음을 재생할 수 없습니다. 연결 상태를 확인해 주세요.";
@@ -1153,9 +1157,9 @@ function connectGameSound({ musicButton, effectsButton, status, isStudentScreen 
   window.addEventListener("pageshow", () => { leaving = false; sync(); });
   window.addEventListener("beforeprint", () => { printing = true; sync(); });
   window.addEventListener("afterprint", () => { printing = false; sync(); });
-  const dialogChange = new MutationObserver(sync);
-  for (const dialog of document.querySelectorAll("dialog")) {
-    dialogChange.observe(dialog, { attributeFilter: ["open"] });
+  const openChange = new MutationObserver(sync);
+  for (const element of [...document.querySelectorAll("dialog"), ...quietActivities]) {
+    openChange.observe(element, { attributeFilter: ["open"] });
   }
 
   return { playEffect, syncRoute: () => { notice(); sync(); } };
@@ -1169,6 +1173,8 @@ const sound = connectGameSound({
   effectsButton: get("sound-effects"),
   status: get("sound-status"),
   isStudentScreen: () => ["main", "student", "role-practice"].some(id => !get(id).hidden),
+  isMusicScreen: () => !get("main").hidden || !get("student").hidden,
+  quietActivities: [get("follow-up"), get("scene-assessment")],
 });
 const storage = {
   getItem: key => window.localStorage.getItem(key),
@@ -2364,7 +2370,7 @@ if ("serviceWorker" in navigator) {
           <div class="sound-panel">
             <button class="quiet" id="sound-music" type="button" aria-pressed="false">배경음</button>
             <button class="quiet" id="sound-effects" type="button" aria-pressed="false">효과음</button>
-            <p class="sound-help">학생 화면에서만 재생됩니다.</p>
+            <p class="sound-help">배경음은 역할 연습과 마무리 평가를 할 때 멈춥니다.</p>
             <p id="sound-status" role="status"></p>
           </div>
         </details>

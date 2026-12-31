@@ -1,8 +1,13 @@
-"""Create and verify the hosting artifact from the public tree."""
+"""Create and verify static and source archives."""
+from argparse import ArgumentParser
 from hashlib import sha256
 from json import loads
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
+
+parser = ArgumentParser(description=__doc__)
+parser.add_argument("--local", action="store_true", help="Name the source archive as a local classroom kit")
+args = parser.parse_args()
 
 project = Path(__file__).resolve().parents[1]
 public = project / "public"
@@ -22,7 +27,8 @@ digest = sha256(package.read_bytes()).hexdigest()
 (release / "SHA256SUMS.txt").write_text(f"{digest}  {package.name}\n", encoding="utf-8")
 print(f"{package.name} · {len(files)} files · {package.stat().st_size:,} B · SHA-256 {digest}")
 
-builder = release / f"culture-spot-v{version}-ai-studio-source.zip"
+source_label = "local-kit" if args.local else "ai-studio-source"
+builder = release / f"culture-spot-v{version}-{source_label}.zip"
 builder_files = [
     *files,
     *(project / name for name in (
@@ -42,7 +48,10 @@ with ZipFile(builder, "w") as archive:
         archive.writestr(ZipInfo(name, (2026, 12, 31, 0, 0, 0)), path.read_bytes(), compress_type=ZIP_DEFLATED)
 with ZipFile(builder) as archive:
     assert archive.testzip() is None
-    assert {"package.json", "public/index.html", "scripts/serve.mjs", "src/index.html"} <= set(archive.namelist())
+    assert {
+        "package.json", "public/index.html", "scripts/serve.mjs", "src/index.html",
+        "tools/pilot/record.html", "docs/REHEARSAL_CHECKLIST.md",
+    } <= set(archive.namelist())
 builder_digest = sha256(builder.read_bytes()).hexdigest()
 with (release / "SHA256SUMS.txt").open("a", encoding="utf-8") as manifest:
     manifest.write(f"{builder_digest}  {builder.name}\n")
