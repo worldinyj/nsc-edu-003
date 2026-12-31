@@ -78,6 +78,16 @@
         <h2 id="direct-scene-title"></h2>
         <p>그림에서 안전문화 행동이 보이는 곳을 누르세요. 목록으로 탐색하려면 <strong>단서 보기</strong>를 누르세요.</p>
       </header>
+      <section class="session-card" id="session-student" aria-labelledby="session-student-title" hidden>
+        <h2 id="session-student-title">익명 수업</h2>
+        <p id="session-student-details"></p>
+        <div class="session-actions">
+          <button class="primary" type="button" id="session-submit">현재 응답 제출</button>
+          <a class="quiet route-link" id="session-resume" hidden>수업 장면으로 돌아가기</a>
+          <button class="quiet" type="button" id="session-leave">개별 탐색으로 돌아가기</button>
+        </div>
+        <p id="session-submit-status" role="status"></p>
+      </section>
       <div class="viewer">
         <div class="viewer-head">
           <div class="switch" role="group" aria-label="보기 방식">
@@ -139,7 +149,21 @@
       <img class="guide-welcome" src="./assets/guide/welcome.webp" width="256" height="256" alt="" loading="lazy" decoding="async">
     </header>
     <p class="student-instructions">강사가 안내한 장면을 선택하세요. 그림을 누르거나 <strong>단서 보기</strong>에서 단서를 고를 수 있습니다.</p>
+    <p><a class="primary route-link" href="#join">수업 코드로 익명 참여</a></p>
     <nav id="student-scenes" aria-label="학생용 장면 선택"></nav>
+  </main>
+  <main id="join" hidden aria-labelledby="session-join-title" tabindex="-1">
+    <section class="session-card">
+      <h1 id="session-join-title">수업 코드로 익명 참여</h1>
+      <p>이름이나 계정 없이 참여합니다. 제출하면 이 수업에서 찾은 단서와 판단 선택이 반별 집계에 반영됩니다.</p>
+      <form id="session-join-form">
+        <label for="session-code">수업 코드 8자리</label>
+        <input id="session-code" type="text" maxlength="8" pattern="[2-9A-HJ-NP-Za-hj-np-z]{8}" autocomplete="off" autocapitalize="characters" spellcheck="false" required>
+        <button class="primary" type="submit">수업 참여</button>
+      </form>
+      <p id="session-join-status" role="status"></p>
+      <a class="quiet route-link" href="#student">학생용 시작 화면</a>
+    </section>
   </main>
   <main id="role-practice" class="role-screen" hidden aria-labelledby="role-title" tabindex="-1">
     <header class="classroom-header">
@@ -223,6 +247,28 @@
       </div>
     </header>
     <p data-edition-slot></p>
+    <details class="session-card" id="session-teacher">
+      <summary>익명 수업 개설과 반별 집계</summary>
+      <p>반마다 코드를 발급하고 학생에게 참여 링크를 공유하세요. 발급한 브라우저에서 집계를 확인하고 삭제할 수 있습니다.</p>
+      <form id="session-host-form">
+        <label for="session-host-key">강사 발급 키</label>
+        <input id="session-host-key" type="password" autocomplete="off" required>
+        <label for="session-host-scene">수업 장면</label>
+        <select id="session-host-scene"></select>
+        <label for="session-host-duration">코드 만료 시간</label>
+        <select id="session-host-duration">
+          <option value="15">15분</option>
+          <option value="30" selected>30분</option>
+          <option value="60">60분</option>
+          <option value="120">120분</option>
+        </select>
+        <button class="primary" type="submit">수업 코드 발급</button>
+      </form>
+      <p id="session-teacher-status" role="status"></p>
+      <label for="session-room-list">관리할 수업 코드</label>
+      <select id="session-room-list"></select>
+      <section id="session-room" hidden aria-label="선택한 수업 집계"></section>
+    </details>
     <ol id="teacher-steps" aria-label="수업 단계"></ol>
     <p id="teacher-status" role="status"></p>
     <fieldset id="teacher-settings">

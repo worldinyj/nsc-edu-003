@@ -418,3 +418,34 @@ footer .content-edition { margin: 0; }
 .guide-heading img { flex: 0 0 clamp(54px, 14vw, 96px); width: clamp(54px, 14vw, 96px); height: auto; }
 @media print { .guide-heading img { display: none !important; } }
 .primary.route-link { color: #fff; }
+
+.session-card {
+  margin-block: 1rem;
+  padding: clamp(1rem, 3vw, 1.5rem);
+  border: 1px solid #a6c9bd;
+  border-radius: 1rem;
+  background: #f3faf6;
+  color: #142d2a;
+}
+.session-card h2, .session-card h3 { margin-block: 0 .65rem; }
+.session-card summary { cursor: pointer; padding-block: .55rem; font-weight: 700; }
+.session-card form { display: grid; gap: .55rem; max-width: 30rem; }
+.session-card label { display: block; font-weight: 700; }
+.session-card input, .session-card select {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: .45rem .65rem;
+  border: 1px solid #567369;
+  border-radius: .45rem;
+  background: white;
+  color: #142d2a;
+  font: inherit;
+}
+.session-card :is(button, a) { min-height: 44px; }
+.session-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.session-actions input { flex: 1 1 18rem; }
+.session-counts { font-weight: 700; }
+.session-results { margin-block-start: 1rem; }
+.session-results details { border-block-start: 1px solid #a6c9bd; }
+@media print { .session-card { display: none !important; } }

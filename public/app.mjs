@@ -2,13 +2,17 @@ import { scenes, sampleSize } from "./scenes.mjs";
 import { hitSpot, loadProgress, loadStudy, percent, saveProgress, saveStudy } from "./engine.mjs";
 import { classroomOrigin, courseContents, followUpCases, lessonFormats, contentEdition, referenceSources, normalizeGroupCounts, readRoleRoute, roleRoute, sceneAssessments } from "./course.mjs";
 
+import { mountSessions, isSessionJoinRoute } from "./sessions.mjs";
+
 const get = id => document.getElementById(id);
+let sessionScope = "";
+const scopedKey = key => sessionScope ? `${key}.class.${sessionScope}` : key;
 const storage = {
-  getItem: key => window.localStorage.getItem(key),
-  setItem: (key, value) => window.localStorage.setItem(key, value),
+  getItem: key => window.localStorage.getItem(scopedKey(key)),
+  setItem: (key, value) => window.localStorage.setItem(scopedKey(key), value),
 };
-const progress = loadProgress(storage, scenes);
-const study = loadStudy(storage, scenes);
+let progress = loadProgress(storage, scenes);
+let study = loadStudy(storage, scenes);
 study.lastScene ??= scenes.findLast(item => progress[item.id].length)?.id ?? null;
 const mobileImage = matchMedia("(max-width: 760px)");
 let imageTimer;
@@ -92,6 +96,7 @@ function selectScene(item, guide = false) {
   }
   selected = null;
   render();
+  onlineClassroom.renderStudent(item.id);
   announce(`${item.title} 장면을 열었습니다.`);
 }
 
@@ -866,21 +871,24 @@ function showRoute(focus = false) {
   const isClassroom = hash === "#classroom" || Boolean(classroomSceneId);
   const isStudent = hash === "#student";
   const isTeacher = hash === "#teach";
+  const isJoin = isSessionJoinRoute(hash);
   const role = readRoleRoute(hash);
   const classroom = get("classroom");
   const main = get("main");
   const workspace = get("scene-workspace");
-  main.hidden = isClassroom || isStudent || isTeacher || Boolean(role);
+  main.hidden = isClassroom || isStudent || isTeacher || isJoin || Boolean(role);
   classroom.hidden = !isClassroom;
   get("student").hidden = !isStudent;
   get("teach").hidden = !isTeacher;
+  get("join").hidden = !isJoin;
+  onlineClassroom.route(hash);
   get("role-practice").hidden = !role;
   get("help").hidden = main.hidden;
-  get("open-classroom").hidden = isClassroom || isTeacher || isStudent || Boolean(directScene || role);
+  get("open-classroom").hidden = isClassroom || isTeacher || isStudent || isJoin || Boolean(directScene || role);
   get("direct-scene").hidden = !directScene;
   const skip = get("skip-link");
-  skip.href = role ? "#role-practice" : isClassroom ? "#classroom" : isStudent ? "#student" : isTeacher ? "#teach" : directScene ? hash : "#main";
-  skip.textContent = role ? "역할 연습으로 건너뛰기" : isClassroom ? "교실 공유 내용으로 건너뛰기"
+  skip.href = isJoin ? "#join" : role ? "#role-practice" : isClassroom ? "#classroom" : isStudent ? "#student" : isTeacher ? "#teach" : directScene ? hash : "#main";
+  skip.textContent = isJoin ? "수업 참여로 건너뛰기" : role ? "역할 연습으로 건너뛰기" : isClassroom ? "교실 공유 내용으로 건너뛰기"
     : isStudent ? "학생용 시작 화면으로 건너뛰기" : isTeacher ? "수업 진행으로 건너뛰기" : "게임으로 건너뛰기";
   if (isStudent) renderStudentStart();
   if (isTeacher) renderTeacher();
@@ -920,7 +928,7 @@ function showRoute(focus = false) {
   }
   if (!main.hidden && !get("scene-image").hasAttribute("src")) render();
   const target = classroomSceneId ? get(`classroom-${classroomSceneId}`)
-    : isClassroom ? classroom : isStudent ? get("student") : isTeacher ? get("teach") : main;
+    : isJoin ? get("join") : isClassroom ? classroom : isStudent ? get("student") : isTeacher ? get("teach") : main;
   if (classroomSceneId) target.scrollIntoView();
   if (focus) target.focus({ preventScroll: Boolean(classroomSceneId) });
 }
@@ -1263,6 +1271,24 @@ get("teacher-qr").addEventListener("click", () => {
   openShareQr(`#play-${teacher.scene}`, teacherScene().title);
 });
 
+const onlineClassroom = mountSessions({
+  scenes,
+  getScene: () => scene.id,
+  getSubmission: id => ({
+    clues: progress[id],
+    answers: Object.fromEntries(scenes.find(item => item.id === id).spots
+      .filter(spot => Object.hasOwn(study.answers, spot.id))
+      .map(spot => [spot.id, study.answers[spot.id]])),
+  }),
+  setScope(code) {
+    if (sessionScope === code) return;
+    sessionScope = code;
+    progress = loadProgress(storage, scenes);
+    study = loadStudy(storage, scenes);
+    selected = null;
+    render();
+  },
+});
 window.addEventListener("hashchange", () => showRoute(true));
 showRoute();
 showNetworkStatus();

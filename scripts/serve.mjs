@@ -3,6 +3,7 @@ import { readdir, readFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { extname } from "node:path";
 import { gzipSync } from "node:zlib";
+import { createSessionApi } from "./sessions/api.mjs";
 
 const build = new URL("../dist/index.html", import.meta.url);
 const base = !process.argv.includes("--source") && existsSync(build)
@@ -28,12 +29,14 @@ files.set("/", files.get("/index.html"));
 
 const portArg = process.argv.indexOf("--port");
 const port = Number(process.env.PORT ?? (portArg < 0 ? 8080 : process.argv[portArg + 1]));
+const sessionApi = createSessionApi();
 const server = createServer((request, response) => {
+  const path = request.url.split("?")[0];
+  if (path === "/api/sessions" || path.startsWith("/api/sessions/")) return void sessionApi(request, response, path);
   if (request.method !== "GET" && request.method !== "HEAD") {
     response.writeHead(405, { Allow: "GET, HEAD" }).end();
     return;
   }
-  const path = request.url.split("?")[0];
   const file = files.get(path);
   if (!file) {
     response.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" }).end("Not found");
