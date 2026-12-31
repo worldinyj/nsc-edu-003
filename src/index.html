@@ -258,10 +258,14 @@
     </nav>
     <details class="session-card" id="session-teacher">
       <summary>익명 수업 개설과 반별 집계</summary>
-      <p>반마다 코드를 발급하고 학생에게 참여 링크를 공유하세요. 발급한 브라우저에서 집계를 확인하고 삭제할 수 있습니다.</p>
+      <p id="session-teacher-status" role="status"></p>
+      <a id="session-google-login" class="primary" href="/teacher/login" hidden>Google로 강사 로그인</a>
+      <div id="session-teacher-controls" hidden>
+      <p>반마다 코드를 발급하고 학생에게 참여 링크를 공유하세요.</p>
+      <form action="/teacher/logout" method="post">
+        <button class="quiet" type="submit">강사 로그아웃</button>
+      </form>
       <form id="session-host-form">
-        <label for="session-host-key">강사 발급 키</label>
-        <input id="session-host-key" type="password" autocomplete="off" required>
         <label for="session-host-scene">수업 장면</label>
         <select id="session-host-scene"></select>
         <label for="session-host-duration">코드 만료 시간</label>
@@ -273,10 +277,10 @@
         </select>
         <button class="primary" type="submit">수업 코드 발급</button>
       </form>
-      <p id="session-teacher-status" role="status"></p>
       <label for="session-room-list">관리할 수업 코드</label>
       <select id="session-room-list"></select>
       <section id="session-room" hidden aria-label="선택한 수업 집계"></section>
+      </div>
     </details>
     <ol id="teacher-steps" aria-label="수업 단계"></ol>
     <p id="teacher-status" role="status"></p>

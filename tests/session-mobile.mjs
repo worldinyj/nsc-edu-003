@@ -1,12 +1,26 @@
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
+import { createTeacherAccess } from "../scripts/teacher-access.mjs";
+import { createCultureServer } from "../scripts/serve.mjs";
+import { createTeacherStore } from "../scripts/sessions/store.mjs";
 import { scenes } from "../public/scenes.mjs";
 
 const { chromium, webkit, devices } = createRequire(import.meta.url)("playwright");
-const base = process.env.CULTURE_SPOT_TEST_URL ?? "http://127.0.0.1:8759/";
-const hostKey = process.env.CULTURE_SESSION_HOST_KEY;
-assert.ok(hostKey);
-const chrome = await chromium.launch({ channel: "chrome" });
+const base = "http://127.0.0.1:8759/";
+const origin = new URL(base);
+const env = { CULTURE_SESSION_MODE: "memory" };
+const teacherAccess = createTeacherAccess({
+  env, origin, store: createTeacherStore(env),
+  async authorize({ state, nonce }) {
+    return { target: new URL(`/teacher/callback?state=${state}&code=${nonce}`, base).href, verifier: "mock-verifier" };
+  },
+  async verify({ code }) {
+    return { sub: "test-google-sub", nonce: code, email_verified: true, email: "pasionyj@gmail.com" };
+  },
+});
+const server = createCultureServer({ env, teacher: teacherAccess });
+await new Promise(resolve => server.listen(Number(origin.port), origin.hostname, resolve));
+const chrome = await chromium.launch({ channel: process.env.CULTURE_SPOT_CHROME_CHANNEL || "chrome" });
 const safari = await webkit.launch();
 const a = await safari.newContext(devices["iPhone 13"]);
 const b = await chrome.newContext(devices["Pixel 7"]);
@@ -20,9 +34,12 @@ try {
   watch(teacher);
   await teacher.goto(new URL("#teach", base).href);
   await teacher.getByText("익명 수업 개설과 반별 집계", { exact: true }).tap();
+  assert.equal(await teacher.getByRole("button", { name: "수업 코드 발급" }).count(), 0);
+  await teacher.getByRole("link", { name: "Google로 강사 로그인" }).tap();
+  await teacher.getByText("익명 수업 개설과 반별 집계", { exact: true }).tap();
+  await teacher.getByText("강사로 로그인했습니다.").waitFor();
 
   async function createRoom() {
-    await teacher.locator("#session-host-key").fill(hostKey);
     await teacher.getByRole("button", { name: "수업 코드 발급" }).tap();
     await teacher.getByText("집계를 갱신했습니다.", { exact: true }).waitFor();
     return [await teacher.locator("#session-room-list").inputValue(), await teacher.getByLabel("학생 참여 링크").inputValue()];
@@ -82,8 +99,12 @@ try {
   await secondRoom.goto(bLink);
   await secondRoom.getByRole("button", { name: "수업 참여", exact: true }).tap();
   await secondRoom.getByText("수업을 찾을 수 없거나 삭제됐습니다.", { exact: true }).waitFor();
+  await teacher.getByRole("button", { name: "강사 로그아웃" }).tap();
+  await teacher.getByText("익명 수업 개설과 반별 집계", { exact: true }).tap();
+  await teacher.getByRole("link", { name: "Google로 강사 로그인" }).waitFor();
   assert.deepEqual(issues, []);
   console.log("PASS iPhone 13 WebKit and Pixel 7 Chrome: join, clue, submit, reload, switch room, aggregate, close and delete.");
 } finally {
   await Promise.all([chrome.close(), safari.close()]);
+  await new Promise(resolve => server.close(resolve));
 }

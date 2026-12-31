@@ -27,11 +27,11 @@ export function mountSessions({ scenes, getScene, getSubmission, setScope }) {
   const list = get("session-room-list");
   const roomPanel = get("session-room");
   const joinForm = get("session-join-form");
-  const registry = read("localStorage", "host", {});
-  for (const [code, room] of Object.entries(registry)) {
-    if (room.purgeAt <= Date.now()) delete registry[code];
-  }
-  save("localStorage", "host", registry);
+  const teacherControls = get("session-teacher-controls");
+  const login = get("session-google-login");
+  let registry = new Map();
+  let signedIn = false;
+  save("localStorage", "host", null);
   let student = read("sessionStorage", "active", null);
   let shownCode = "";
   let studentMessage = "";
@@ -149,9 +149,9 @@ export function mountSessions({ scenes, getScene, getSubmission, setScope }) {
   };
 
   function showList(selected = list.value) {
-    const codes = Object.keys(registry).reverse();
+    const codes = [...registry.keys()];
     list.replaceChildren(new Option("수업 선택", ""), ...codes.map(code =>
-      new Option(`${code} · ${sceneFor(registry[code].scene)?.title ?? ""}`, code)));
+      new Option(`${code} · ${sceneFor(registry.get(code).scene)?.title ?? ""}`, code)));
     list.value = codes.includes(selected) ? selected : "";
     list.disabled = codes.length === 0;
   }
@@ -206,7 +206,7 @@ export function mountSessions({ scenes, getScene, getSubmission, setScope }) {
   async function manageRoom(code, action) {
     if (pendingChanges.has(code)) return;
     const call = ++roomRequest;
-    if (!code || !registry[code]) {
+    if (!code || !registry.has(code)) {
       roomPanel.hidden = true;
       return;
     }
@@ -214,10 +214,9 @@ export function mountSessions({ scenes, getScene, getSubmission, setScope }) {
     teacherStatus.textContent = "수업 정보를 불러오고 있습니다.";
     try {
       const method = action === "delete" ? "DELETE" : action === "close" ? "POST" : "GET";
-      const data = await request(`/${code}${action === "close" ? "/close" : ""}`, method, registry[code].owner);
+      const data = await request(`/${code}${action === "close" ? "/close" : ""}`, method);
       if (action === "delete") {
-        delete registry[code];
-        save("localStorage", "host", registry);
+        registry.delete(code);
         showList();
       }
       if (call !== roomRequest) return;
@@ -226,16 +225,15 @@ export function mountSessions({ scenes, getScene, getSubmission, setScope }) {
         teacherStatus.textContent = "수업 기록을 삭제했습니다.";
         return;
       }
-      registry[code].purgeAt = data.purgeAt;
-      save("localStorage", "host", registry);
       displayRoom(code, data);
       teacherStatus.textContent = action === "close" ? "수업 참여를 종료했습니다." : "집계를 갱신했습니다.";
     } catch (error) {
       if (call !== roomRequest) return;
       roomPanel.hidden = true;
-      if ([403, 404, 410].includes(error.status)) {
-        delete registry[code];
-        save("localStorage", "host", registry);
+      if (error.status === 401) {
+        setTeacher(false);
+      } else if ([404, 410].includes(error.status)) {
+        registry.delete(code);
         showList();
       }
       teacherStatus.textContent = error.message;
@@ -246,25 +244,59 @@ export function mountSessions({ scenes, getScene, getSubmission, setScope }) {
     roomPanel.hidden = true;
     void manageRoom(list.value);
   });
+  function setTeacher(allowed, configured = true) {
+    signedIn = allowed;
+    teacherControls.hidden = !allowed;
+    login.hidden = allowed || !configured;
+    if (!allowed) {
+      registry.clear();
+      roomPanel.hidden = true;
+      showList();
+    }
+  }
+
+  async function loadTeacher() {
+    try {
+      const response = await fetch("./teacher/status", { cache: "no-store", signal: AbortSignal.timeout(10000) });
+      if (!response.ok) throw new Error("강사 로그인 상태를 확인할 수 없습니다.");
+      const { configured, signedIn: allowed } = await response.json();
+      setTeacher(allowed, configured);
+      if (!allowed) {
+        teacherStatus.textContent = configured ? "허용된 Google 계정으로 로그인하세요." : "강사 로그인을 사용할 수 없습니다.";
+        return;
+      }
+      const { rooms } = await request("");
+      registry = new Map(rooms.map(room => [room.code, room]));
+      showList();
+      teacherStatus.textContent = "강사로 로그인했습니다.";
+    } catch (error) {
+      setTeacher(false, error.status === 401);
+      teacherStatus.textContent = error.message;
+    }
+  }
+
   hostForm.addEventListener("submit", async event => {
     event.preventDefault();
+    if (!signedIn) return;
     const button = hostForm.querySelector("button");
-    const keyInput = get("session-host-key");
     button.disabled = true;
     teacherStatus.textContent = "수업 코드를 발급하고 있습니다.";
     try {
-      const room = await request("", "POST", keyInput.value.trim(), {
+      const room = await request("", "POST", undefined, {
         scene: get("session-host-scene").value,
         minutes: Number(get("session-host-duration").value),
       });
-      keyInput.value = "";
-      registry[room.code] = { owner: room.owner, scene: room.scene, purgeAt: room.expiresAt + 86400000 };
-      const persisted = save("localStorage", "host", registry);
+      registry = new Map([[room.code, room], ...registry]);
       showList(room.code);
       await manageRoom(room.code);
-      if (!persisted) teacherStatus.textContent = "이 브라우저의 저장 기능이 차단되어 현재 탭에서 수업을 관리할 수 있습니다.";
-    } catch (error) { teacherStatus.textContent = error.message; }
-    finally { button.disabled = false; }
+    } catch (error) {
+      if (error.status === 401) setTeacher(false);
+      teacherStatus.textContent = error.message;
+    } finally { button.disabled = false; }
+  });
+
+  window.addEventListener("pageshow", event => {
+    if (event.persisted && location.hash === "#teach") void loadTeacher();
   });
 
   return {
@@ -278,10 +310,7 @@ export function mountSessions({ scenes, getScene, getSubmission, setScope }) {
         codeInput.value = hash === "#join" ? "" : hash.slice(6);
         joinStatus.textContent = "";
       } else if (!isSessionJoinRoute(hash)) shownCode = "";
-      if (hash === "#teach") {
-        showList();
-        if (!list.value) roomPanel.hidden = true;
-      }
+      if (hash === "#teach") void loadTeacher();
     },
   };
 }

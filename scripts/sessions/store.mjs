@@ -1,5 +1,9 @@
 import { Firestore, Timestamp } from "@google-cloud/firestore";
 
+function database(env) {
+  return new Firestore({ projectId: env.CULTURE_SESSION_PROJECT, databaseId: env.CULTURE_SESSION_DATABASE });
+}
+
 export function createSessionStore(env) {
   if (env.CULTURE_SESSION_MODE === "memory") {
     if (env.K_SERVICE) throw new Error("Cloud Run sessions require durable storage.");
@@ -9,6 +13,10 @@ export function createSessionStore(env) {
         if (rooms.has(code)) return false;
         rooms.set(code, room);
         return true;
+      },
+      async list(now) {
+        return [...rooms].filter(([, room]) => room.purgeAt > now)
+          .sort(([, a], [, b]) => b.purgeAt - a.purgeAt);
       },
       async update(code, operation) {
         const next = operation(rooms.has(code) ? structuredClone(rooms.get(code)) : null);
@@ -20,10 +28,7 @@ export function createSessionStore(env) {
   }
 
   if (!env.CULTURE_SESSION_DATABASE) return null;
-  const db = new Firestore({
-    projectId: env.CULTURE_SESSION_PROJECT,
-    databaseId: env.CULTURE_SESSION_DATABASE,
-  });
+  const db = database(env);
   const rooms = db.collection("cultureSpotSessions");
   const encode = room => ({ payload: JSON.stringify(room), purgeAt: Timestamp.fromMillis(room.purgeAt) });
   return {
@@ -36,6 +41,10 @@ export function createSessionStore(env) {
         throw error;
       }
     },
+    async list(now) {
+      const result = await rooms.where("purgeAt", ">", Timestamp.fromMillis(now)).orderBy("purgeAt", "desc").get();
+      return result.docs.map(doc => [doc.id, JSON.parse(doc.get("payload"))]);
+    },
     async update(code, operation) {
       const ref = rooms.doc(code);
       return db.runTransaction(async transaction => {
@@ -46,5 +55,42 @@ export function createSessionStore(env) {
         return next.value;
       }, { maxAttempts: 10 });
     },
+  };
+}
+
+export function createTeacherStore(env = process.env) {
+  if (env.CULTURE_SESSION_MODE === "memory" && !env.K_SERVICE) {
+    const entries = new Map();
+    return {
+      async put(id, value) {
+        for (const [key, record] of entries) if (record.expires <= Date.now()) entries.delete(key);
+        entries.set(id, value);
+      },
+      async get(id) { return entries.get(id); },
+      async consume(id) {
+        const value = entries.get(id);
+        entries.delete(id);
+        return value;
+      },
+      async remove(id) { entries.delete(id); },
+    };
+  }
+  if (!env.CULTURE_SESSION_DATABASE) return null;
+  const db = database(env);
+  const records = db.collection("cultureSpotTeacherAuth");
+  return {
+    async put(id, value) {
+      await records.doc(id).create({ value, purgeAt: Timestamp.fromMillis(value.expires) });
+    },
+    async get(id) { return (await records.doc(id).get()).get("value"); },
+    async consume(id) {
+      const ref = records.doc(id);
+      return db.runTransaction(async transaction => {
+        const snapshot = await transaction.get(ref);
+        if (snapshot.exists) transaction.delete(ref);
+        return snapshot.get("value");
+      });
+    },
+    async remove(id) { await records.doc(id).delete(); },
   };
 }

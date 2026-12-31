@@ -1,4 +1,4 @@
-import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
+import { createHash, randomInt } from "node:crypto";
 import { scenes } from "../../public/scenes.mjs";
 import { createSessionStore } from "./store.mjs";
 
@@ -9,7 +9,6 @@ const durations = new Set([15, 30, 60, 120]);
 const capacity = 60;
 const oneDay = 86400000;
 const digest = value => createHash("sha256").update(value).digest("hex");
-const same = (left, right) => timingSafeEqual(Buffer.from(left), Buffer.from(right));
 const sceneFor = id => scenes.find(scene => scene.id === id);
 
 class SessionError extends Error {
@@ -80,9 +79,12 @@ function aggregate(room, now) {
   };
 }
 
-export function createSessionApi({ env = process.env, now = Date.now, store = createSessionStore(env) } = {}) {
-  const secret = env.CULTURE_SESSION_HOST_KEY;
-  const enabled = Boolean(store && secret?.length >= 32);
+export function createSessionApi({ env = process.env, now = Date.now, store = createSessionStore(env), teacher } = {}) {
+  const enabled = Boolean(store);
+  async function checkTeacher(request) {
+    if (!await teacher?.isTeacher(request)) fail(401, "강사용 Google 로그인이 필요합니다.");
+    if (request.method !== "GET" && !teacher.sameOrigin(request)) fail(403, "같은 사이트에서 요청하세요.");
+  }
   return async (request, response, path) => {
     const method = request.method;
     if (path === "/api/sessions/status" && method === "GET") return send(response, 200, { enabled });
@@ -90,17 +92,21 @@ export function createSessionApi({ env = process.env, now = Date.now, store = cr
       if (!enabled) fail(503, "온라인 수업 기능을 사용할 수 없습니다. 개별 탐색은 계속할 수 있습니다.");
       if (request.headers["sec-fetch-site"] === "cross-site") fail(403, "같은 사이트에서 요청하세요.");
       const token = request.headers.authorization?.match(/^Bearer ([!-~]{1,256})$/)?.[1] ?? "";
+      if (path === "/api/sessions" && method === "GET") {
+        await checkTeacher(request);
+        const entries = await store.list(now());
+        return send(response, 200, { rooms: entries.map(([code, room]) => ({ code, ...publicRoom(room) })) });
+      }
       if (path === "/api/sessions" && method === "POST") {
-        if (!same(digest(token), digest(secret))) fail(403, "강사 발급 키를 확인하세요.");
+        await checkTeacher(request);
         const body = await readBody(request);
         exactly(body, ["scene", "minutes"]);
         if (!sceneFor(body.scene) || !durations.has(body.minutes)) fail(400, "장면과 수업 시간을 확인하세요.");
-        const owner = randomBytes(32).toString("hex");
         const expiresAt = now() + 60000 * body.minutes;
-        const room = { scene: body.scene, expiresAt, purgeAt: expiresAt + oneDay, owner: digest(owner), students: {} };
+        const room = { scene: body.scene, expiresAt, purgeAt: expiresAt + oneDay, students: {} };
         for (let attempt = 0; attempt < 5; attempt++) {
           const code = Array.from({ length: 8 }, () => alphabet[randomInt(alphabet.length)]).join("");
-          if (await store.create(code, room)) return send(response, 201, { code, owner, ...publicRoom(room) });
+          if (await store.create(code, room)) return send(response, 201, { code, ...publicRoom(room) });
         }
         fail(503, "수업 코드를 다시 발급해 주세요.");
       }
@@ -111,15 +117,15 @@ export function createSessionApi({ env = process.env, now = Date.now, store = cr
       const manages = !action && ["GET", "DELETE"].includes(method) || action === "close" && method === "POST";
       const participates = ["join", "submit"].includes(action) && method === "POST";
       if (!manages && !participates) fail(405, "지원하지 않는 수업 요청입니다.");
-      if (!tokenPattern.test(token)) fail(403, "이 수업의 접근 권한이 없습니다.");
-      const key = digest(token);
+      if (manages) await checkTeacher(request);
+      if (participates && !tokenPattern.test(token)) fail(403, "이 수업의 접근 권한이 없습니다.");
+      const key = participates ? digest(token) : undefined;
       const body = action === "submit" ? await readBody(request) : undefined;
       const value = await store.update(code, room => {
         const time = now();
         if (!room) fail(404, "수업을 찾을 수 없거나 삭제됐습니다.");
         if (time >= room.purgeAt) fail(410, "수업 기록의 보관 기간이 끝났습니다.");
         if (manages) {
-          if (!same(room.owner, key)) fail(403, "이 수업을 발급한 강사만 관리할 수 있습니다.");
           if (method === "DELETE") return { remove: true, value: { deleted: true } };
           if (action === "close") {
             room.expiresAt = Math.min(time, room.expiresAt);
@@ -144,7 +150,7 @@ export function createSessionApi({ env = process.env, now = Date.now, store = cr
       return send(response, 200, value);
     } catch (error) {
       if (!(error instanceof SessionError)) console.error("Session storage request failed", error.code ?? error.name);
-      return send(response, error.status ?? 503, { error: error.status ? error.message : "온라인 수업 요청을 처리할 수 없습니다." });
+      return send(response, error instanceof SessionError ? error.status : 503, { error: error instanceof SessionError ? error.message : "온라인 수업 요청을 처리할 수 없습니다." });
     }
   };
 }

@@ -27,9 +27,9 @@ builder_files = [
     *files,
     *(project / name for name in (
         "package.json", "package-lock.json", "metadata.json", ".gitignore", "README.md",
-        "scripts/sessions/api.mjs", "scripts/sessions/store.mjs", "scripts/build.mjs", "scripts/serve.mjs", "scripts/package.py", "src/index.html",
+        "scripts/teacher-access.mjs", "scripts/sessions/api.mjs", "scripts/sessions/store.mjs", "scripts/build.mjs", "scripts/serve.mjs", "scripts/package.py", "src/index.html",
         "scripts/verify-release.mjs", "scripts/release-gate.mjs", "scripts/review-content.mjs", "scripts/generate-scene-qr.swift",
-        "tests/sessions.test.mjs", "tests/session-mobile.mjs", "tests/engine.test.mjs", "tests/browser.mjs", "tests/classroom.mjs", "tests/student.mjs", "tests/teacher.mjs",
+        "tests/teacher-signin.test.mjs", "tests/sessions.test.mjs", "tests/session-mobile.mjs", "tests/engine.test.mjs", "tests/browser.mjs", "tests/classroom.mjs", "tests/student.mjs", "tests/teacher.mjs",
         "tests/accessibility.mjs", "tests/service-quality.mjs", "tests/decode-qr.swift", "tests/interaction.mjs",
         "tests/network-speed.mjs", "tests/network-recovery.mjs", "tests/release-smoke.mjs", "tests/assessment.mjs",
         "tests/content-version.mjs", "tests/pilot.mjs", "tools/pilot/record.html",

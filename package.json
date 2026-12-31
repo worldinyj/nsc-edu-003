@@ -1,6 +1,6 @@
 {
   "name": "culture-spot",
-  "version": "0.14.1",
+  "version": "0.15.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -17,6 +17,7 @@
     "release:check": "node scripts/release-gate.mjs"
   },
   "dependencies": {
-    "@google-cloud/firestore": "^9.4.1"
+    "@google-cloud/firestore": "^9.4.1",
+    "google-auth-library": "^11.4.1"
   }
 }

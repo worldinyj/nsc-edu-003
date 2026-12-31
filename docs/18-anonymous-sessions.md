@@ -25,3 +25,9 @@
 ## 📚 주요 용어 정리
 
 - **TTL**은 정해진 시각 이후 데이터가 자동 삭제되도록 지정하는 보관 정책입니다.
+
+## Google 강사 로그인 (v0.15.0)
+
+교사용 수업 모드의 **익명 수업 개설과 반별 집계**에서 Google로 로그인합니다. 수업의 개설, 목록, 집계 조회, 종료, 삭제는 지정된 강사 계정으로만 승인합니다. 이전에 만들어 둔 수업도 보관 기간 내에 다른 브라우저에서 같은 계정으로 관리할 수 있습니다. 학생 참여 링크와 익명 응답 기록은 기존 코드와 호환됩니다.
+
+Cloud Run의 `CULTURE_SPOT_GOOGLE_CLIENT_ID`와 `CULTURE_SPOT_ORIGIN`을 설정하고 `CULTURE_SPOT_GOOGLE_CLIENT_SECRET`은 Secret Manager에서 주입합니다. Google 웹 클라이언트의 콜백은 공개 origin의 `/teacher/callback`입니다. 기존 발급 키 서비스 변수는 배포에서 제거합니다. `cultureSpotTeacherAuth` 컬렉션의 `purgeAt` TTL을 활성화합니다. 로그인은 최대 4시간 유지되며 로그아웃하면 서버 세션을 삭제합니다. [Google 서버 측 ID 토큰 검증](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token)
