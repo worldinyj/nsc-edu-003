@@ -56,6 +56,7 @@ try {
   await page.getByRole("button", { name: "마무리 평가로 이동" }).tap();
   const feedback = page.locator(".assessment-feedback");
   await feedback.waitFor();
+  await feedback.locator("img").scrollIntoViewIfNeeded();
   await feedback.locator("img").evaluate(img => img.decode());
   assert.equal(await page.locator("#assessment-answer-3").inputValue(), previousDraft.answers[2]);
   await page.getByRole("button", { name: "학생용 활동지 인쇄" }).tap();
