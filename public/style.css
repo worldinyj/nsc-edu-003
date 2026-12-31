@@ -38,7 +38,7 @@ progress::-webkit-progress-bar { background: #d3ded2; border-radius: 8px; }
 progress::-webkit-progress-value { background: #277a5d; border-radius: 8px; }
 progress::-moz-progress-bar { background: #277a5d; border-radius: 8px; }
 .scenes h2 { font-size: .83rem; margin-bottom: 9px; }
-.scene-list { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; margin-bottom: 18px; }
+.scene-list { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; margin-bottom: 18px; }
 .scene { text-align: left; display: flex; align-items: center; gap: 12px; min-width: 0; border: 1px solid var(--line); border-radius: 12px; background: #fbfcf8; padding: 7px; min-height: 61px; }
 .scene[aria-pressed=true] { border-color: #348266; background: #e9f1e9; box-shadow: inset 0 0 0 1px #348266; }
 .scene img { width: 68px; height: 47px; object-fit: cover; border-radius: 6px; background: #ccdad1; }
@@ -101,7 +101,10 @@ dialog::backdrop { background: #102b24a5; }
 dialog h2 { font-size: 1.24rem; margin-bottom: 12px; }
 dialog li, dialog p { margin-bottom: 9px; line-height: 1.5; }
 dialog form { display: flex; justify-content: flex-end; gap: 8px; margin-top: 17px; }
-@media (max-width: 760px) { .workspace { grid-template-columns: 1fr; } }
+@media (max-width: 760px) {
+  .workspace { grid-template-columns: 1fr; }
+  .scene-list { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
 @media (max-width: 480px) {
   .intro { flex-direction: column; align-items: stretch; gap: 13px; margin-bottom: 20px; }
   .overall { grid-template-columns: 1fr auto; align-items: center; padding: 8px 12px; }

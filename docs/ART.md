@@ -1,6 +1,6 @@
 # 장면 이미지 제작 기록
 
-내장 ImageGen으로 두 장면을 생성했다. 해설에 등장하는 몸짓과 사물을 직접 검토한 뒤, 장면별 단서 좌표를 지정했다. 서비스용 WebP 자산은 `public/assets/`에 있다.
+내장 ImageGen으로 세 장면을 생성했다. 해설에 등장하는 몸짓과 사물을 직접 검토한 뒤, 장면별 단서 좌표를 지정했다. 서비스용 WebP 자산은 `public/assets/`에 있다.
 
 ## 작업 전 브리핑
 
@@ -13,3 +13,10 @@
 자산 `public/assets/handover.webp`
 
 > Create a 3:2 wide polished editorial digital painting for a Korean safety culture observation game, scene 2 fictional shift handover in clean contemporary Korean industrial staff meeting room. Painterly realism, muted teal and slate-blue, warm natural light, same feeling as a training handbook editorial. Single wide eye-level shot with four visually separate human activities from LEFT to RIGHT: far left older Korean man in blue workwear listens attentively to a younger colleague pointing at a paper log on their shared table; center-left a Korean woman in dark blue workwear writes a note in a clearly visible open notebook; center-right a Korean woman in a pale safety vest shows a yellow sticky note mounted among other blank notes on a planning board and a colleague follows her gesture; far right a man with orange vest stands by closed door with arms crossed turning his gaze away from the discussion, with unobstructed silhouette. Paper blank or abstract fine marks only, no legible lettering, no image interface overlays, no logos and no watermark. Emphasize gestures, distinct figures and visible hands. Fictional educational setting, no identifiable actual site. Fill wide framed view with purposeful scene details.
+
+
+## 우려 제기와 답변
+
+자산 `public/assets/raising-concerns.webp`
+
+> Create one fresh landscape 3:2 environment illustration for CULTURE SPOT, a Korean nuclear safety culture training game. Polished semi-realistic editorial digital painting close to photographic realism, clean details, understated cool teal gray office, warm wooden countertop, natural daylight, East Asian Korean adults in navy industrial work jackets with pale reflective strips, fictional administrative training room. Design a single coherent image with FOUR physically separated, unmistakable clue clusters, optimized for a 390px mobile screen, use prominent gestures and props. (1) Far left/top at around x 20%, y 32%, a standing Korean woman with orange safety vest raises an open palm while speaking, with a seated teammate turned towards her; their arrangement reads as someone given a chance to voice concern. (2) Center-left near x 43%, y 69%, two participants sit at a table, one visibly points to a pair of different printed sheets on the table while the other follows the pointing finger; make this tabletop cluster large and distinct. (3) Center-right near x 69%, y 30%, a standing team lead is visibly clipping a green blank note onto a wall follow-up board with a simple graphic calendar grid and a nearby colleague looking at it; no readable writing. (4) Far right/bottom near x 87%, y 72%, a large teal wall- or sideboard-mounted confidential submissions box with a clear horizontal mail slot, next to a standing person visibly holding a plain sealed envelope close to the slot. Place those objects against a separate right side section of the room. Make all clusters visible and leave comfortable margins around image edge for hotspot targeting. No headings, text, signage glyphs, numbers, logos, watermarks, borders, UI, arrows, callouts, speech balloons, nuclear facility equipment, or sensitive details. Do not create panels or split screen. Wide eye-level composition of one administrative workplace scene.

@@ -56,7 +56,7 @@ try {
     await page.screenshot({ path: process.env.CULTURE_SPOT_SCREENSHOTS + "/heatmap.png", fullPage: true });
   }
   await page.reload();
-  assert.equal(await page.locator("#total-count").textContent(), "4 / 8");
+  assert.equal(await page.locator("#total-count").textContent(), "4 / 12");
   await page.getByRole("button", { name: /교대 인수인계/ }).click();
   assert.match(await page.locator("#scene-image").getAttribute("src"), /handover/);
   await page.getByRole("button", { name: "단서 보기" }).focus();
@@ -69,10 +69,10 @@ try {
   assert.equal(await page.locator("#clues button:focus").count(), 1);
   await page.getByRole("button", { name: "이 장면 다시 탐색" }).click();
   await page.getByRole("button", { name: "취소", exact: true }).click();
-  assert.equal(await page.locator("#total-count").textContent(), "5 / 8");
+  assert.equal(await page.locator("#total-count").textContent(), "5 / 12");
   await page.getByRole("button", { name: "이 장면 다시 탐색" }).click();
   await page.getByRole("button", { name: "다시 탐색", exact: true }).click();
-  await page.getByText("4 / 8", { exact: true }).waitFor();
+  await page.getByText("4 / 12", { exact: true }).waitFor();
 
   const mobile = await browser.newContext({
     viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2,
@@ -101,14 +101,23 @@ try {
       }
     }
   }
-  assert.equal(await phone.locator("#total-count").textContent(), "8 / 8");
+  assert.equal(await phone.locator("#total-count").textContent(), "12 / 12");
+  await phone.getByRole("button", { name: "가상 히트맵 보기" }).tap();
+  assert.equal(await phone.locator(".blob").count(), 4);
+  await phone.getByRole("button", { name: "우려를 먼저 듣고 되짚기 88퍼센트" }).tap();
+  assert.match(await phone.locator(".topic").textContent(), /40명 중 35명/);
+  await phone.reload();
+  assert.equal(await phone.locator("#total-count").textContent(), "12 / 12");
+  await phone.getByRole("button", { name: /우려 제기와 답변.*4개 중 4개 발견/ }).tap();
+  await phone.locator("#scene-image").evaluate(img => img.decode());
+  assert.match(await phone.locator("#scene-image").getAttribute("src"), /raising-concerns/);
   assert.ok(await phone.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
   if (process.env.CULTURE_SPOT_SCREENSHOTS) {
     await phone.evaluate(() => scrollTo(0, 0));
     await phone.screenshot({ path: process.env.CULTURE_SPOT_SCREENSHOTS + "/mobile.png", fullPage: true });
   }
   assert.deepEqual(issues, []);
-  console.log("PASS 데스크톱 탐색과 가상 히트맵, 키보드, 재접속, 초기화, 모바일 단서 8개와 연습 8개, 브라우저 오류 0");
+  console.log("PASS 데스크톱 탐색과 가상 히트맵, 키보드, 재접속, 초기화, 모바일 단서 12개와 연습 12개 및 새 장면 히트맵, 브라우저 오류 0");
 } finally {
   await browser.close();
 }

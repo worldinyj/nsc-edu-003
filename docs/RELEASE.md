@@ -1,26 +1,26 @@
-# CULTURE SPOT v0.2.0 배포와 검증
+# CULTURE SPOT v0.3.0 배포와 검증
 
-공개 운영 주소는 [CULTURE SPOT](https://culture-spot.ai.studio/)이다. 기존 Google AI Studio Build 앱을 사용해 같은 주소에서 v0.2.0을 게시했다.
+공개 운영 주소는 [CULTURE SPOT](https://culture-spot.ai.studio/)이다. 기존 Google AI Studio Build 앱을 사용해 같은 주소에서 v0.3.0을 게시했다.
 
 ## 콘텐츠
 
 - 첫 화면에 ‘그림에서 찾는 원자력안전문화’를 표시한다.
-- 작업 전 브리핑과 교대 인수인계 그림의 단서 8개에 추가 확인 포인트, 공통언어 연결, 판단 연습과 토론을 제공한다.
-- 판단 연습의 선택지 24개에 선택별 피드백을 제공한다. 가상 히트맵의 분모는 장면별 40명이다.
+- 작업 전 브리핑, 교대 인수인계와 우려 제기와 답변 그림의 단서 12개에 추가 확인 포인트, 공통언어 연결, 판단 연습과 토론을 제공한다.
+- 판단 연습의 선택지 36개에 선택별 피드백을 제공한다. 가상 히트맵의 분모는 장면별 40명이다.
 - 수업에 사용할 15분 진행안과 다음 단계는 [콘텐츠 강화 문서](CONTENT_EXPANSION.md)에 있다.
 
 ## 검증
 
-- 단위 테스트 5개 통과. 단서의 좌표, 히트맵 비율, 진행 복구, 8개 연습 데이터의 구성을 점검했다.
+- 단위 테스트 6개 통과. 단서의 좌표, 히트맵 비율, 진행 복구, 12개 연습 데이터의 구성을 점검했다.
 - 공개 주소에 인증 정보 없이 접속해 HTTP 200 응답과 배포 HTML의 빌드본 일치를 확인했다.
-- 공개 사이트의 Chrome 데스크톱·모바일에서 그림의 단서 8개, 키보드, 히트맵, 진행 복구와 초기화를 확인했다. 모바일 터치로 8개 판단 연습의 24개 피드백, 토론 문구와 화면 읽기 안내의 줄 구분을 점검했다.
+- 공개 사이트의 Chrome 데스크톱·모바일에서 그림의 단서 12개, 키보드, 히트맵, 진행 복구와 초기화를 확인했다. 모바일 터치로 12개 판단 연습의 36개 피드백, 토론 문구와 화면 읽기 안내의 줄 구분을 점검했다.
 
 ## 재현과 배포
 
 - [Google AI Studio 배포 절차](GOOGLE_AI_STUDIO.md)
-- [정적 배포 ZIP](../release/culture-spot-v0.2.0.zip) · [AI Studio 소스 ZIP](../release/culture-spot-v0.2.0-ai-studio-source.zip) · [SHA-256](../release/SHA256SUMS.txt)
+- [정적 배포 ZIP](../release/culture-spot-v0.3.0.zip) · [AI Studio 소스 ZIP](../release/culture-spot-v0.3.0-ai-studio-source.zip) · [SHA-256](../release/SHA256SUMS.txt)
 
-배포 HTML에 CSS와 JavaScript를 내장했다. WebP 두 장은 기존 상대 경로로 제공하며 별도 API 키나 런타임 의존성은 없다. `npm run build`는 편집용 소스에서 `public/index.html`과 `dist/`를 생성한다.
+배포 HTML에 CSS와 JavaScript를 내장했다. WebP 세 장은 기존 상대 경로로 제공하며 별도 API 키나 런타임 의존성은 없다. `npm run build`는 편집용 소스에서 `public/index.html`과 `dist/`를 생성한다.
 
 ## 📚 주요 용어 정리
 
