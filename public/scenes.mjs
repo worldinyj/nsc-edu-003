@@ -4,7 +4,7 @@ export const scenes = [
   {
     id: "briefing",
     title: "작업 전 브리핑",
-    brief: "행동의 단서를 관찰하세요",
+    brief: "원자력 시설의 가상 작업 전 브리핑",
     image: "./assets/briefing.webp",
     alt: "가상의 교육 작업장에서 브리핑 중인 작업자들. 왼쪽부터 이야기하는 두 사람, 서류를 살피는 두 사람, 손을 든 사람, 휴대전화를 보는 사람이 있다.",
     spots: [
@@ -45,7 +45,7 @@ export const scenes = [
   {
     id: "handover",
     title: "교대 인수인계",
-    brief: "정보가 어떻게 이어지는지 관찰하세요",
+    brief: "원자력 시설의 가상 교대 인수인계",
     image: "./assets/handover.webp",
     alt: "가상의 교대 인수인계 회의실에서 동료들이 탁자 위 기록, 노트와 게시판을 활용해 대화하고 있다.",
     spots: [
