@@ -1,6 +1,6 @@
 import { scenes, sampleSize } from "./scenes.mjs";
 import { hitSpot, loadProgress, loadStudy, percent, saveProgress, saveStudy } from "./engine.mjs";
-import { classroomLink, classroomOrigin, courseContents, lessonFormats } from "./course.mjs";
+import { classroomOrigin, courseContents, lessonFormats } from "./course.mjs";
 
 const get = id => document.getElementById(id);
 const storage = {
@@ -403,6 +403,29 @@ function classroomMap(item) {
   return map;
 }
 
+function classroomDetails(item, includeDiscussion) {
+  const list = make("ol", "classroom-clues");
+  for (const [position, spot] of item.spots.entries()) {
+    const entry = make("li", "classroom-clue");
+    const label = make("div", "classroom-clue-label");
+    label.append(make("span", "classroom-number", String(position + 1)), make("h3", "", spot.title),
+      make("span", "classroom-rate", `가상 ${spot.count}/${sampleSize}명 · ${percent(spot.count, sampleSize)}%`));
+    entry.append(label, make("p", "", spot.observation));
+    if (includeDiscussion) {
+      const question = make("p", "classroom-question");
+      question.append(make("strong", "", "함께 토론하기"), document.createTextNode(spot.lesson.discussion));
+      const [response, explanation] = spot.lesson.choices[spot.lesson.preferred];
+      const answer = make("p", "classroom-answer", `권장 대응 · ${response} ${explanation}`);
+      answer.hidden = true;
+      entry.append(question, answer);
+    }
+    list.append(entry);
+  }
+  const content = make("div", "classroom-content");
+  content.append(classroomMap(item), list);
+  return content;
+}
+
 function classroomScene(item, index) {
   const section = make("section", "classroom-scene");
   section.id = `classroom-${item.id}`;
@@ -413,26 +436,10 @@ function classroomScene(item, index) {
   const head = make("header", "classroom-scene-head");
   head.append(make("span", "tag", `장면 ${String(index + 1).padStart(2, "0")}`), title, make("p", "", item.brief));
   const links = make("div", "classroom-actions scene-share-actions");
-  links.append(action("장면 QR", "quiet", () => openQr(item)),
+  links.append(action("장면 QR", "quiet", () => openShareQr(`#classroom-${item.id}`, `${item.title} · 교실 공유`, item.id)),
     action("장면 링크 복사", "quiet", () => copyClassroom(item.id)));
   head.append(links);
-  const list = make("ol", "classroom-clues");
-  for (const [position, spot] of item.spots.entries()) {
-    const entry = make("li", "classroom-clue");
-    const label = make("div", "classroom-clue-label");
-    label.append(make("span", "classroom-number", String(position + 1)), make("h3", "", spot.title),
-      make("span", "classroom-rate", `가상 ${spot.count}/${sampleSize}명 · ${percent(spot.count, sampleSize)}%`));
-    const question = make("p", "classroom-question");
-    question.append(make("strong", "", "함께 토론하기"), document.createTextNode(spot.lesson.discussion));
-    const [response, explanation] = spot.lesson.choices[spot.lesson.preferred];
-    const answer = make("p", "classroom-answer", `권장 대응 · ${response} ${explanation}`);
-    answer.hidden = true;
-    entry.append(label, make("p", "", spot.observation), question, answer);
-    list.append(entry);
-  }
-  const content = make("div", "classroom-content");
-  content.append(classroomMap(item), list);
-  section.append(head, content);
+  section.append(head, classroomDetails(item, true));
   return section;
 }
 
@@ -517,20 +524,23 @@ function showRoute(focus = false) {
   const directScene = scenes.find(item => hash === `#play-${item.id}`);
   const isClassroom = hash === "#classroom" || Boolean(classroomSceneId);
   const isStudent = hash === "#student";
+  const isTeacher = hash === "#teach";
   const classroom = get("classroom");
   const main = get("main");
   const workspace = get("scene-workspace");
-  main.hidden = isClassroom || isStudent;
+  main.hidden = isClassroom || isStudent || isTeacher;
   classroom.hidden = !isClassroom;
   get("student").hidden = !isStudent;
+  get("teach").hidden = !isTeacher;
   get("help").hidden = main.hidden;
-  get("open-classroom").hidden = isClassroom;
+  get("open-classroom").hidden = isClassroom || isTeacher || isStudent || Boolean(directScene);
   get("direct-scene").hidden = !directScene;
   const skip = get("skip-link");
-  skip.href = isClassroom ? "#classroom" : isStudent ? "#student" : directScene ? hash : "#main";
+  skip.href = isClassroom ? "#classroom" : isStudent ? "#student" : isTeacher ? "#teach" : directScene ? hash : "#main";
   skip.textContent = isClassroom ? "교실 공유 내용으로 건너뛰기"
-    : isStudent ? "학생용 시작 화면으로 건너뛰기" : "게임으로 건너뛰기";
+    : isStudent ? "학생용 시작 화면으로 건너뛰기" : isTeacher ? "수업 진행으로 건너뛰기" : "게임으로 건너뛰기";
   if (isStudent) renderStudentStart();
+  if (isTeacher) renderTeacher();
   if (isClassroom && !get("classroom-scenes").hasChildNodes()) {
     get("classroom-scenes").append(...scenes.map(classroomScene));
     for (const item of scenes) {
@@ -563,7 +573,7 @@ function showRoute(focus = false) {
   }
   if (!main.hidden && !get("scene-image").hasAttribute("src")) render();
   const target = classroomSceneId ? get(`classroom-${classroomSceneId}`)
-    : isClassroom ? classroom : isStudent ? get("student") : main;
+    : isClassroom ? classroom : isStudent ? get("student") : isTeacher ? get("teach") : main;
   if (classroomSceneId) target.scrollIntoView();
   if (focus) target.focus({ preventScroll: Boolean(classroomSceneId) });
 }
@@ -576,15 +586,13 @@ get("skip-link").addEventListener("click", event => {
   target.scrollIntoView();
 });
 
-async function copyClassroom(sceneId = "") {
-  const url = new URL(classroomLink(location.href, sceneId));
-  if (!sceneId) url.hash = get("classroom-share-target").value;
-  const status = get("classroom-copy-status");
-  const address = get("classroom-share-address");
+async function copyShareLink(hash, status, address, message) {
+  const url = new URL(location.pathname, location.origin);
+  url.hash = hash;
   try {
     await navigator.clipboard.writeText(url.href);
     address.hidden = true;
-    status.textContent = "교실 공유 링크를 복사했습니다.";
+    status.textContent = message;
   } catch {
     address.value = url.href;
     address.hidden = false;
@@ -593,8 +601,14 @@ async function copyClassroom(sceneId = "") {
     address.select();
   }
 }
-get("copy-classroom").addEventListener("click", () => copyClassroom());
 
+function copyClassroom(sceneId) {
+  const hash = sceneId ? `#classroom-${sceneId}` : get("classroom-share-target").value;
+  return copyShareLink(hash, get("classroom-copy-status"), get("classroom-share-address"),
+    "교실 공유 링크를 복사했습니다.");
+}
+
+get("copy-classroom").addEventListener("click", () => copyClassroom());
 get("lesson-duration").addEventListener("change", resetTeachingPlan);
 get("lesson-projection").addEventListener("click", () => {
   isProjection = !isProjection;
@@ -626,12 +640,8 @@ get("classroom-share-target").addEventListener("change", () => {
 });
 
 qrImage.addEventListener("load", () => { printQr.disabled = false; });
-function openQr(item) {
-  const picker = get("classroom-share-target");
-  const hash = item ? `#classroom-${item.id}` : picker.value;
-  const label = item ? `${item.title} · 교실 공유`
-    : hash === "#classroom" ? "CULTURE SPOT 교실 공유" : picker.selectedOptions[0].textContent;
-  const picture = item ? `./assets/classroom-qr-${item.id}.png` : qrAssets.get(hash) ?? defaultQr;
+function openShareQr(hash, label, sceneId) {
+  const picture = sceneId ? `./assets/classroom-qr-${sceneId}.png` : qrAssets.get(hash) ?? defaultQr;
   const address = get("qr-address");
   const url = new URL(hash, classroomOrigin);
   get("classroom-qr-title").textContent = label;
@@ -642,8 +652,146 @@ function openQr(item) {
   printQr.disabled = !qrImage.complete || !qrImage.naturalWidth;
   qrDialog.showModal();
 }
-get("open-classroom-qr").addEventListener("click", () => openQr());
+
+get("open-classroom-qr").addEventListener("click", () => {
+  const picker = get("classroom-share-target");
+  openShareQr(picker.value, picker.value === "#classroom" ? "CULTURE SPOT 교실 공유" : picker.selectedOptions[0].textContent);
+});
 printQr.addEventListener("click", () => window.print());
+
+const teacherSteps = [
+  { label: "준비", next: "개별 탐색 시작" },
+  { label: "개별 탐색", next: "결과 공개" },
+  { label: "결과 공개", next: "토론 시작" },
+  { label: "토론", next: "수업 마치기" },
+];
+
+const lessonTimes = {
+  10: [2, 3, 2, 3],
+  15: [2, 5, 3, 5],
+  30: [4, 9, 6, 11],
+};
+
+const lessonGoals = {
+  briefing: "작업 전 설명에서 확인한 사실을 말하고, 서로 같은 내용을 이해했는지 확인할 질문을 만든다.",
+  handover: "인수인계에서 완료된 일과 남은 일을 구분하고, 남은 확인의 담당과 시점을 전달한다.",
+  "raising-concerns": "동료의 우려를 되짚고, 확인할 근거와 다음 회신 시점을 정한다.",
+  "operating-experience": "확인된 사실과 원인 가설을 구분하고, 재발방지 조치의 완료와 효과를 각각 설명한다.",
+};
+
+const teacherKey = "nsc-edu-003.teacher.v1";
+const teacher = { scene: scenes[0].id, duration: 15, step: 0, large: false };
+try {
+  const saved = JSON.parse(sessionStorage.getItem(teacherKey));
+  if (scenes.some(item => item.id === saved?.scene)) teacher.scene = saved.scene;
+  if (Object.hasOwn(lessonTimes, saved?.duration)) teacher.duration = Number(saved.duration);
+  if (Number.isInteger(saved?.step) && teacherSteps[saved.step]) teacher.step = saved.step;
+  teacher.large = saved?.large === true;
+} catch {
+  // The teacher can continue in this tab when storage is unavailable.
+}
+
+function rememberTeacher() {
+  try {
+    sessionStorage.setItem(teacherKey, JSON.stringify(teacher));
+  } catch {
+    // The current selection stays available in memory.
+  }
+}
+
+function teacherScene() {
+  return scenes.find(item => item.id === teacher.scene);
+}
+
+function renderTeacher(focusStage = false) {
+  const item = teacherScene();
+  const step = teacher.step;
+  const setScene = get("teacher-scene");
+  if (!setScene.options.length) {
+    for (const candidate of scenes) {
+      const option = make("option", "", candidate.title);
+      option.value = candidate.id;
+      setScene.append(option);
+    }
+  }
+  setScene.value = item.id;
+  get("teacher-duration").value = String(teacher.duration);
+  get("teacher-settings").hidden = step !== 0;
+  get("teach").classList.toggle("teacher-large", teacher.large);
+  get("teacher-project").setAttribute("aria-pressed", String(teacher.large));
+  get("teacher-steps").replaceChildren(...teacherSteps.map(({ label }, index) => {
+    const part = make("li", "", label);
+    if (index === step) part.setAttribute("aria-current", "step");
+    return part;
+  }));
+  const times = lessonTimes[teacher.duration];
+  get("teacher-time").textContent = `${item.title} · 이 단계 ${times[step]}분 / 전체 ${teacher.duration}분`;
+  const title = get("teacher-stage-title");
+  title.textContent = teacherSteps[step].label;
+  const body = get("teacher-stage-body");
+  body.replaceChildren();
+  if (step === 0) {
+    body.append(make("h3", "", "학습 목표"), make("p", "", lessonGoals[item.id]),
+      make("p", "", "학생들이 선택한 장면을 열 수 있도록 링크 또는 QR을 공유하세요."));
+  } else if (step === 1) {
+    body.append(make("p", "", "그림을 살펴보고 인물이나 사물을 눌러 단서를 찾아보세요."),
+      make("p", "", "무엇을 직접 확인했는지 한 문장으로 적고, 추가로 확인할 점을 하나 고르세요."));
+  } else if (step === 2) {
+    body.append(make("p", "classroom-legend",
+      `가상 참가자 ${sampleSize}명의 예시 선택 비율입니다. 숫자가 낮은 단서를 함께 찾아보세요.`),
+    classroomDetails(item, false));
+  } else {
+    const questions = make("ol", "teacher-questions");
+    for (const spot of item.spots) {
+      const question = make("li", "classroom-clue");
+      question.append(make("h3", "", spot.title), make("p", "", spot.lesson.discussion));
+      questions.append(question);
+    }
+    body.append(questions, make("p", "teacher-takeaway", "마무리 질문 · 다음 브리핑이나 교대에서 적용할 행동을 한 문장으로 말해 보세요."));
+  }
+  get("teacher-sharing").hidden = step > 1;
+  get("teacher-share-address").hidden = true;
+  get("teacher-previous").disabled = step === 0;
+  get("teacher-next").textContent = teacherSteps[step].next;
+  if (focusStage) title.focus();
+}
+
+get("teacher-scene").addEventListener("change", event => {
+  teacher.scene = event.target.value;
+  get("teacher-status").textContent = "";
+  rememberTeacher();
+  renderTeacher();
+});
+get("teacher-duration").addEventListener("change", event => {
+  teacher.duration = Number(event.target.value);
+  rememberTeacher();
+  renderTeacher();
+});
+get("teacher-project").addEventListener("click", () => {
+  teacher.large = !teacher.large;
+  rememberTeacher();
+  get("teach").classList.toggle("teacher-large", teacher.large);
+  get("teacher-project").setAttribute("aria-pressed", String(teacher.large));
+});
+get("teacher-previous").addEventListener("click", () => {
+  teacher.step -= 1;
+  get("teacher-status").textContent = "";
+  rememberTeacher();
+  renderTeacher(true);
+});
+get("teacher-next").addEventListener("click", () => {
+  teacher.step = (teacher.step + 1) % teacherSteps.length;
+  get("teacher-status").textContent = teacher.step === 0 ? "수업을 마쳤습니다." : "";
+  rememberTeacher();
+  renderTeacher(true);
+});
+get("teacher-copy").addEventListener("click", () => {
+  void copyShareLink(`#play-${teacher.scene}`, get("teacher-status"), get("teacher-share-address"),
+    "학생용 장면 링크를 복사했습니다.");
+});
+get("teacher-qr").addEventListener("click", () => {
+  openShareQr(`#play-${teacher.scene}`, teacherScene().title);
+});
 
 window.addEventListener("hashchange", () => showRoute(true));
 showRoute();

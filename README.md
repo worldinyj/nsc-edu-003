@@ -2,9 +2,11 @@
 
 NSC-EDU-003 · 그림 속 원자력안전문화 행동 찾기와 가상 히트맵을 결합한 NSC Academy 웹게임입니다. 작업 전 브리핑, 교대 인수인계, 우려 제기와 답변, 운전경험 학습 회의의 네 장면에서 각각 네 가지 관찰 단서를 찾습니다.
 
-[공개 게임 열기](https://culture-spot.ai.studio/) · [학생용 시작 화면](https://culture-spot.ai.studio/#student) · [교실 공유](https://culture-spot.ai.studio/#classroom) · [배포 기준과 검증 기록](docs/RELEASE.md)
+[공개 게임 열기](https://culture-spot.ai.studio/) · [학생용 시작 화면](https://culture-spot.ai.studio/#student) · [교실 공유](https://culture-spot.ai.studio/#classroom) · [교사용 수업 모드](https://culture-spot.ai.studio/#teach) · [배포 기준과 검증 기록](docs/RELEASE.md)
 
 v0.6.0에는 학생용 시작 화면과 장면별 링크·QR이 있습니다. 교실 공유에서 **공유할 화면**을 고르고 **공유 링크 복사** 또는 **QR 코드**를 누릅니다. 장면 링크는 해당 그림을 바로 엽니다.
+
+v0.7.0의 교사용 수업 모드는 네 장면 중 하나와 10·15·30분 수업을 선택하고 준비, 개별 탐색, 결과 공개, 토론을 순서대로 진행합니다. 학생용 QR은 선택한 장면을 엽니다.
 
 ## 실행
 
