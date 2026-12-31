@@ -20,7 +20,7 @@ const script = [
 
 const bundled = html
   .replace('<link rel="stylesheet" href="./style.css">', () => `<style>\n${css}\n</style>`)
-  .replace('<script type="module" src="./app.mjs"></script>', () => `<script>\n${script}\n</script>`);
+  .replace('<script type="module" src="./app.mjs"></script>', () => `<script type="module">\n${script}\n</script>`);
 if (bundled === html || bundled.includes('src="./app.mjs"')) {
   throw new Error("CULTURE SPOT page is missing its bundle markers.");
 }
