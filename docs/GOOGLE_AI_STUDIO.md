@@ -32,4 +32,4 @@ PORT=8080 npm start
 
 Build용 소스 ZIP을 별도 폴더에 풀어 의존성 설치, 단위 테스트, 프로덕션 빌드 및 서버의 Chrome 플레이를 확인했다.
 
-AI Studio 편집기에서 그림 탐색 화면이 렌더링되는 것을 확인했다. 편집기 프레임에는 Launch 오버레이가 남아 있어 실제 조작 검증은 같은 AI Studio 개발 미리보기를 별도 Chrome 탭에서 열어 진행했다. 두 장면 이미지, 단서 8개, 가상 응답 36/40명(90%)과 34/40명(85%), 새로고침 후 8/8 복구와 초기화 모두 통과했다. 공개 게시를 실행하지 않았다.
+공개 주소는 [CULTURE SPOT](https://culture-spot.ai.studio/)이며 기존 AI Studio 앱의 Publish에서 같은 주소를 갱신한다. 공개 검증 기록은 [배포 안내](RELEASE.md)를 참조한다.
