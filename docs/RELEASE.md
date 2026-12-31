@@ -9,6 +9,13 @@
 | 우려 제기와 답변 | [열기](https://culture-spot.ai.studio/#play-raising-concerns) |
 | 운전경험 학습 회의 | [열기](https://culture-spot.ai.studio/#play-operating-experience) |
 
+## v0.6.0 공개 확인
+
+- 기존 Google AI Studio 주소에 게시했다. 공개 응답은 HTTP 200이고 HTML은 배포 커밋 `1ef3fd9` 빌드와 바이트 단위로 일치한다.
+- 렌더링된 QR 여섯 개와 복사한 주소가 각각 올바른 화면을 가리키는지 확인했다. iPhone 13 Safari(WebKit)와 Pixel 7 Chrome 에뮬레이션의 새 세션에서 학생 시작 화면과 네 장면 직행 QR을 실제 공개 주소로 열어 첫 단서 터치와 새로고침 후 기록을 확인했다.
+- 운전경험 학습 회의 QR을 A4 한 페이지로 렌더링하고 인쇄 미리보기의 코드를 판독했다. 기존 교실 공유, 게임 단서 16개, 판단 연습과 선택지별 피드백 48개도 검증했다.
+- 실기기 카메라 스캔과 학생 대상 30초 목표 측정은 수업 파일럿 항목이다.
+
 ## v0.6.0 검증 재현
 
 `npm run build`로 QR 여섯 개를 HTML에 내장한다. `CULTURE_SPOT_TEST_URL`을 테스트할 게임 주소로 지정하고 `node tests/student.mjs`를 실행한다. macOS Vision이 렌더링된 QR을 판독하며, Playwright의 iPhone 13 Safari 및 Pixel 7 Chrome 에뮬레이션에서 처음 접속해 첫 단서를 터치하고 새로고침 후 기록을 확인한다.
