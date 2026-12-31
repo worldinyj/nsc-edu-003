@@ -30,7 +30,7 @@ if (verified.status !== 0) {
 const inventory = JSON.parse(verified.stdout);
 console.log(`PASS ${inventory.length} runtime files, HTML SHA-256 ${inventory.find(item => item.path === "index.html").sha256}`);
 
-const smokeBudget = waitSeconds ? Math.max(1, Math.min(150000, remaining())) : 150000;
+const smokeBudget = waitSeconds ? Math.max(1, Math.floor(Math.min(150000, remaining()))) : 150000;
 const smoke = run("../tests/release-smoke.mjs", [], {
   env: { ...process.env, CULTURE_SPOT_TEST_URL: site.href },
   stdio: "inherit",
