@@ -11,7 +11,7 @@ NSC-EDU-003 CULTURE SPOT은 Google AI Studio의 **Build 모드 웹앱**으로 �
 1. 업데이트한 소스에서 `npm test`, `npm run build`, `python3 scripts/package.py`를 실행한다.
 2. 기존 편집기의 **Code → Add items to file explorer → Upload Zip file**에서 검토한 파일 묶음을 적용한다. `src/index.html`과 `public/`의 게임 코드·자산, `scripts/build.mjs`를 함께 대조한다. 동시 변경 충돌이 나타나면 대상 버전과 파일 차이를 확인하고 적용을 결정한다.
 3. **Preview → Mobile**에서 네 장면, 단서와 판단 연습 각 16개, 가상 히트맵과 기존 기록·새로고침 복구를 확인한다. 교실 공유 주소를 복사해 새 모바일 세션에서 열고, 장면 바로가기와 수동 복사 안내를 확인한다. 투사용 QR과 인쇄본을 각각 해독해 `https://culture-spot.ai.studio/#classroom`이 열리는지 점검한다.
-4. 공개 갱신이 필요한 릴리스에서 기존 앱의 **Publish → Republish**를 사용한다. 같은 주소가 새 릴리스 HTML과 이미지 네 장을 제공하는지 확인한다.
+4. 공개 갱신이 필요한 릴리스에서 기존 앱의 **Publish → Republish**를 사용한다. 같은 주소에서 `node scripts/verify-release.mjs https://culture-spot.ai.studio/`로 v0.6.0 후보 HTML과 장면 원본·썸네일·QR 응답을 대조한다. 장면 QR은 미리보기에서도 공개 주소를 열므로 후보 화면은 미리보기의 장면별 링크로 검증한다.
 
 ## 처음 가져오는 경우
 
