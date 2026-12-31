@@ -2,13 +2,15 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { mkdir } from "node:fs/promises";
 const require = createRequire(import.meta.url);
-const { chromium } = require("playwright");
-import { scenes } from "../public/scenes.mjs";
+const { chromium, webkit, devices } = require("playwright");
+import { percent, storageKey } from "../public/engine.mjs";
+import { sampleSize, scenes } from "../public/scenes.mjs";
 
 const base = process.env.CULTURE_SPOT_TEST_URL ?? "http://127.0.0.1:8733/";
-const browser = await chromium.launch({
-  channel: process.env.CULTURE_SPOT_CHROME_CHANNEL || undefined,
-});
+const useWebKit = process.env.CULTURE_SPOT_ENGINE === "webkit";
+const browser = useWebKit ? await webkit.launch()
+  : await chromium.launch({ channel: process.env.CULTURE_SPOT_CHROME_CHANNEL || undefined });
+const mobileDevice = useWebKit ? "iPhone 13" : "Pixel 7";
 const issues = [];
 async function openPage(context) {
   const tab = await context.newPage();
@@ -74,9 +76,21 @@ try {
   await page.getByRole("button", { name: "다시 탐색", exact: true }).click();
   await page.getByText("4 / 16", { exact: true }).waitFor();
 
-  const mobile = await browser.newContext({
-    viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2,
-  });
+  for (const previousSceneCount of [2, 3]) {
+    const legacy = await browser.newContext(devices[mobileDevice]);
+    const savedScenes = scenes.slice(0, previousSceneCount);
+    const saved = Object.fromEntries(savedScenes.map(({ id, spots }) => [id, spots.map(spot => spot.id)]));
+    await legacy.addInitScript(({ key, saved }) => localStorage.setItem(key, JSON.stringify(saved)), { key: storageKey, saved });
+    const legacyPage = await openPage(legacy);
+    assert.equal(await legacyPage.locator("#total-count").textContent(), `${previousSceneCount * 4} / 16`);
+    for (const scene of scenes.slice(previousSceneCount)) {
+      await legacyPage.getByRole("button", { name: new RegExp(scene.title) }).tap();
+      assert.equal(await legacyPage.locator("#scene-count").textContent(), "0 / 4 발견");
+    }
+    await legacy.close();
+  }
+
+  const mobile = await browser.newContext(devices[mobileDevice]);
   const phone = await openPage(mobile);
   for (const scene of scenes) {
     await phone.getByRole("button", { name: new RegExp(scene.title) }).tap();
@@ -100,24 +114,30 @@ try {
         assert.ok((await phone.locator("#announce").textContent()).includes("함께 토론하기\n"));
       }
     }
+    await phone.getByRole("button", { name: "가상 히트맵 보기" }).tap();
+    assert.equal(await phone.locator(".blob").count(), scene.spots.length);
+    for (const spot of scene.spots) {
+      const rate = percent(spot.count, sampleSize);
+      await phone.getByRole("button", { name: `${spot.title} ${rate}퍼센트`, exact: true }).tap();
+      assert.equal(await phone.locator(".topic strong").textContent(),
+        `가상 ${sampleSize}명 중 ${spot.count}명 선택 · ${rate}%`);
+    }
+    await phone.getByRole("button", { name: "그림 탐색", exact: true }).tap();
   }
   assert.equal(await phone.locator("#total-count").textContent(), "16 / 16");
-  await phone.getByRole("button", { name: "가상 히트맵 보기" }).tap();
-  assert.equal(await phone.locator(".blob").count(), 4);
-  await phone.getByRole("button", { name: "완료와 재발방지 효과를 구분하기 35퍼센트" }).tap();
-  assert.match(await phone.locator(".topic").textContent(), /40명 중 14명/);
   await phone.reload();
   assert.equal(await phone.locator("#total-count").textContent(), "16 / 16");
-  await phone.getByRole("button", { name: /운전경험 학습 회의.*4개 중 4개 발견/ }).tap();
-  await phone.locator("#scene-image").evaluate(img => img.decode());
-  assert.match(await phone.locator("#scene-image").getAttribute("src"), /operating-experience/);
+  for (const scene of scenes) {
+    await phone.getByRole("button", { name: new RegExp(`${scene.title}.*4개 중 4개 발견`) }).tap();
+    assert.equal(await phone.locator("#scene-count").textContent(), "4 / 4 발견");
+  }
   assert.ok(await phone.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
   if (process.env.CULTURE_SPOT_SCREENSHOTS) {
     await phone.evaluate(() => scrollTo(0, 0));
     await phone.screenshot({ path: process.env.CULTURE_SPOT_SCREENSHOTS + "/mobile.png", fullPage: true });
   }
   assert.deepEqual(issues, []);
-  console.log("PASS 데스크톱 탐색과 가상 히트맵, 키보드, 재접속, 초기화, 모바일 단서 16개와 연습 16개 및 새 장면 히트맵, 브라우저 오류 0");
+  console.log(`PASS ${mobileDevice}: 네 장면, 단서·연습 각각 16개, 피드백 48개, 히트맵 16개, 기존 8/12개와 새로고침 후 16개 기록 복구, 브라우저 오류 0`);
 } finally {
   await browser.close();
 }
