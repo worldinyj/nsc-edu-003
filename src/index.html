@@ -94,6 +94,7 @@
         </div>
         <button class="primary" id="open-classroom-qr" type="button" aria-haspopup="dialog">QR 코드</button>
         <button class="quiet" id="copy-classroom" type="button">공유 링크 복사</button>
+        <a class="quiet route-link" href="#teach">교사용 수업 모드</a>
         <a class="quiet route-link" href="#main">게임으로 돌아가기</a>
       </div>
     </header>
@@ -103,6 +104,48 @@
     <p class="classroom-legend"><strong>가상 히트맵</strong> · 장면별 가상 참가자 40명의 예시입니다. 한 사람이 여러 단서를 선택할 수 있습니다.</p>
     <p class="classroom-scale"><span class="legend" aria-hidden="true"></span>낮음 &lt;40% · 중간 40–74% · 높음 ≥75%</p>
     <div id="classroom-scenes"></div>
+  </main>
+  <main id="teach" hidden aria-labelledby="teacher-title" tabindex="-1">
+    <header class="classroom-header">
+      <div>
+        <p class="kicker">NSC ACADEMY <span></span> CULTURE SPOT</p>
+        <h1 id="teacher-title">교사용 수업 모드</h1>
+        <p class="intro-copy">한 장면을 선택하고 준비부터 토론까지 순서대로 진행하세요.</p>
+      </div>
+      <div class="classroom-actions">
+        <button id="teacher-project" class="quiet" type="button" aria-pressed="false">큰 글씨</button>
+        <a class="quiet route-link" href="#classroom">교실 공유 화면</a>
+      </div>
+    </header>
+    <ol id="teacher-steps" aria-label="수업 단계"></ol>
+    <p id="teacher-status" role="status"></p>
+    <fieldset id="teacher-settings">
+      <legend>수업 설정</legend>
+      <label for="teacher-scene">수업 장면</label>
+      <select id="teacher-scene"></select>
+      <label for="teacher-duration">수업 시간</label>
+      <select id="teacher-duration">
+        <option value="10">10분</option>
+        <option value="15" selected>15분</option>
+        <option value="30">30분</option>
+      </select>
+    </fieldset>
+    <section id="teacher-stage" aria-labelledby="teacher-stage-title">
+      <header>
+        <p id="teacher-time"></p>
+        <h2 id="teacher-stage-title" tabindex="-1"></h2>
+      </header>
+      <div id="teacher-stage-body"></div>
+      <div id="teacher-sharing" class="classroom-actions">
+        <button class="quiet" type="button" id="teacher-copy">학생용 링크 복사</button>
+        <button class="quiet" type="button" id="teacher-qr" aria-haspopup="dialog">학생용 QR 코드</button>
+      </div>
+      <input id="teacher-share-address" aria-label="학생용 공유 주소" type="text" readonly hidden>
+      <div class="teacher-controls">
+        <button class="quiet" id="teacher-previous" type="button">이전 단계</button>
+        <button class="primary" id="teacher-next" type="button"></button>
+      </div>
+    </section>
   </main>
   <dialog id="classroom-qr" aria-labelledby="classroom-qr-title" aria-describedby="classroom-qr-instructions">
     <h2 id="classroom-qr-title">CULTURE SPOT 교실 공유</h2>

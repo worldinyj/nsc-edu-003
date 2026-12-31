@@ -212,3 +212,30 @@ dialog form { display: flex; justify-content: flex-end; gap: 8px; margin-top: 17
 .share-target label { font-size: .8rem; font-weight: 750; }
 .share-target select { width: min(100%, 390px); min-height: 44px; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; background: #fff; color: var(--deep); font: inherit; }
 .share-target select:focus-visible { outline: 3px solid #167e61; outline-offset: 3px; }
+
+#teacher-steps { list-style: none; margin: 0 0 15px; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+#teacher-steps li { background: #e8eee5; border: 1px solid var(--line); border-radius: 7px; padding: 9px 4px; text-align: center; font-size: .86rem; }
+#teacher-steps [aria-current=step] { background: var(--deep); color: #fff; font-weight: 800; }
+#teacher-status:not(:empty) { margin: 8px 0; color: var(--accent); }
+#teacher-settings { border: 1px solid var(--line); border-radius: 9px; padding: 9px 12px; margin: 0 0 12px; background: #fff; min-width: 0; }
+#teacher-settings legend { font-size: .88rem; font-weight: 800; }
+#teacher-settings label { font-size: .85rem; font-weight: 700; margin-right: 4px; }
+#teacher-settings select, #teacher-share-address { border: 1px solid var(--line); border-radius: 7px; padding: 7px; margin: 4px 10px 4px 0; font: inherit; min-height: 44px; max-width: 100%; color: var(--deep); background: #fff; }
+#teacher-stage { border: 1px solid var(--line); border-radius: 13px; padding: clamp(14px, 3vw, 26px); margin-bottom: 24px; background: #fff; }
+#teacher-stage h2 { font-size: 1.6rem; margin: 4px 0 9px; }
+#teacher-stage h3 { font-size: 1rem; }
+#teacher-time { color: var(--accent); font-size: .87rem; font-weight: 750; }
+#teacher-stage-body > p { line-height: 1.55; margin: 5px 0 12px; }
+#teacher-stage-body .classroom-content, #teacher-sharing, .teacher-controls { margin-top: 13px; }
+.teacher-controls { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
+.teacher-controls button:disabled { opacity: .55; cursor: default; }
+.teacher-questions { list-style: none; padding: 0; display: grid; gap: 8px; }
+.teacher-questions h3 { margin-bottom: 4px; }
+.teacher-takeaway { background: #eef4ec; border-radius: 8px; padding: 10px; }
+#teacher-project[aria-pressed=true] { border-color: var(--deep); background: #e8eee5; }
+.teacher-large #teacher-stage h2 { font-size: clamp(1.75rem, 4vw, 2.7rem); }
+.teacher-large #teacher-stage h3, .teacher-large #teacher-stage p { font-size: clamp(1.08rem, 2.2vw, 1.5rem); }
+@media (max-width: 480px) {
+  #teacher-settings label { display: block; }
+  #teacher-settings select { margin-bottom: 8px; }
+}

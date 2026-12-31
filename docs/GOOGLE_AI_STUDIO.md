@@ -4,7 +4,7 @@ NSC-EDU-003 CULTURE SPOT은 Google AI Studio의 **Build 모드 웹앱**으로 �
 
 ## 현재 운영 기준
 
-[공개 운영 주소](https://culture-spot.ai.studio/)와 [기존 CULTURE SPOT 편집기](https://aistudio.google.com/apps/49176fef-c9c6-4700-866e-d646fa0907a7?showAssistant=true&showPreview=true)를 사용한다. v0.6.0은 기존 교실 공유 QR과 인쇄를 유지하며 학생 시작 화면과 네 장면 바로가기 QR을 추가한다. [배포 안내](RELEASE.md)에 공개 응답과 검증 기록이 있다.
+[공개 운영 주소](https://culture-spot.ai.studio/)와 [기존 CULTURE SPOT 편집기](https://aistudio.google.com/apps/49176fef-c9c6-4700-866e-d646fa0907a7?showAssistant=true&showPreview=true)를 사용한다. v0.7.0은 기존 학생·교실 공유를 유지하며 네 단계 교사용 수업 모드를 제공한다. [배포 안내](RELEASE.md)에 공개 응답과 검증 기록이 있다.
 
 ## 기존 앱에 다음 버전 적용
 

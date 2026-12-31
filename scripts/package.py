@@ -28,7 +28,7 @@ builder_files = [
     *(project / name for name in (
         "package.json", "package-lock.json", "metadata.json", ".gitignore", "README.md",
         "scripts/build.mjs", "scripts/serve.mjs", "scripts/package.py", "src/index.html",
-        "tests/engine.test.mjs", "tests/browser.mjs", "tests/classroom.mjs", "tests/student.mjs", "tests/decode-qr.swift",
+        "tests/engine.test.mjs", "tests/browser.mjs", "tests/classroom.mjs", "tests/student.mjs", "tests/teacher.mjs", "tests/decode-qr.swift",
     )),
     *sorted((project / "docs").glob("*.md")),
 ]
