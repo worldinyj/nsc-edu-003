@@ -203,6 +203,25 @@ dialog form { display: flex; justify-content: flex-end; gap: 8px; margin-top: 17
   #classroom-qr[open] .qr-address { color: #000; }
 }
 
+.student-entry { margin-top: 12px; }
+#student, #scene-workspace { scroll-margin-top: 12px; }
+.student-instructions { color: var(--muted); line-height: 1.55; margin-bottom: 15px; }
+#student-scenes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding-bottom: 28px; }
+.student-scene { flex-direction: column; align-items: stretch; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #fff; }
+.student-scene:hover { border-color: var(--accent); }
+.student-scene img { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
+.student-scene > span { padding: 9px 11px; }
+.student-scene strong, .student-scene small { display: block; }
+.student-scene strong { font-size: clamp(.86rem, 2.6vw, 1.12rem); }
+.student-scene small { color: var(--muted); margin-top: 3px; }
+.direct-scene { grid-column: 1 / -1; }
+.direct-scene h2 { font-size: clamp(1.2rem, 4vw, 1.8rem); }
+.direct-scene p { color: var(--muted); line-height: 1.5; font-size: .86rem; margin-top: 6px; }
+.share-target { flex-basis: 100%; display: grid; gap: 5px; }
+.share-target label { font-size: .8rem; font-weight: 750; }
+.share-target select { width: min(100%, 390px); min-height: 44px; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; background: #fff; color: var(--deep); font: inherit; }
+.share-target select:focus-visible { outline: 3px solid #167e61; outline-offset: 3px; }
+
 </style>
   <script type="module">
 (() => { "use strict";
@@ -665,6 +684,10 @@ function renderSceneButtons() {
   get("scene-list").replaceChildren(...scenes.map((item, index) => {
     const button = action("", "scene", () => {
       scene = item;
+      if (location.hash.startsWith("#play-")) {
+        history.replaceState(null, "", `#play-${scene.id}`);
+        get("direct-scene-title").textContent = scene.title;
+      }
       selected = null;
       render();
       announce(`${item.title} 장면을 열었습니다.`);
@@ -944,35 +967,79 @@ function classroomScene(item, index) {
   return section;
 }
 
+function renderStudentStart() {
+  const nav = get("student-scenes");
+  if (nav.hasChildNodes()) return;
+  for (const item of scenes) {
+    const link = make("a", "student-scene route-link");
+    link.href = `#play-${item.id}`;
+    const photo = make("img");
+    photo.src = item.image;
+    photo.alt = "";
+    photo.width = 1536;
+    photo.height = 1024;
+    const label = make("span");
+    label.append(make("strong", "", item.title), make("small", "", `단서 ${item.spots.length}개`));
+    link.append(photo, label);
+    nav.append(link);
+  }
+}
+
 function showRoute(focus = false) {
   const hash = location.hash;
-  const isClassroom = hash === "#classroom" || scenes.some(item => hash === `#classroom-${item.id}`);
+  const classroomSceneId = scenes.find(item => hash === `#classroom-${item.id}`)?.id;
+  const directScene = scenes.find(item => hash === `#play-${item.id}`);
+  const isClassroom = hash === "#classroom" || Boolean(classroomSceneId);
+  const isStudent = hash === "#student";
   const classroom = get("classroom");
-  get("main").hidden = isClassroom;
+  const main = get("main");
+  const workspace = get("scene-workspace");
+  main.hidden = isClassroom || isStudent;
   classroom.hidden = !isClassroom;
-  get("help").hidden = isClassroom;
+  get("student").hidden = !isStudent;
+  get("help").hidden = main.hidden;
   get("open-classroom").hidden = isClassroom;
+  get("direct-scene").hidden = !directScene;
   const skip = get("skip-link");
-  skip.href = isClassroom ? "#classroom" : "#main";
-  skip.textContent = isClassroom ? "교실 공유 내용으로 건너뛰기" : "게임으로 건너뛰기";
+  skip.href = isClassroom ? "#classroom" : isStudent ? "#student" : directScene ? hash : "#main";
+  skip.textContent = isClassroom ? "교실 공유 내용으로 건너뛰기"
+    : isStudent ? "학생용 시작 화면으로 건너뛰기" : "게임으로 건너뛰기";
+  if (isStudent) renderStudentStart();
   if (isClassroom && !get("classroom-scenes").hasChildNodes()) {
     get("classroom-scenes").append(...scenes.map(classroomScene));
     for (const item of scenes) {
       const link = make("a", "quiet route-link", item.title);
       link.href = `#classroom-${item.id}`;
       get("classroom-nav").append(link);
+      const option = make("option", "", item.title);
+      option.value = `#play-${item.id}`;
+      get("classroom-share-target").append(option);
     }
   }
-  if (isClassroom && hash !== "#classroom") get(hash.slice(1)).scrollIntoView();
-  if (focus) {
-    const target = isClassroom ? get(hash.slice(1)) : get("main");
-    target.focus();
+  if (directScene) {
+    scene = directScene;
+    mode = "explore";
+    selected = null;
+    get("direct-scene-title").textContent = scene.title;
   }
+  if (!main.hidden && (directScene || !get("scene-image").hasAttribute("src"))) render();
+  const target = classroomSceneId ? get(`classroom-${classroomSceneId}`)
+    : isClassroom ? classroom : isStudent ? get("student") : directScene ? workspace : main;
+  if (classroomSceneId || directScene) target.scrollIntoView();
+  if (focus) target.focus({ preventScroll: Boolean(classroomSceneId || directScene) });
 }
+
+get("skip-link").addEventListener("click", event => {
+  event.preventDefault();
+  const hash = location.hash;
+  const target = hash.startsWith("#play-") ? get("scene-workspace") : get(event.currentTarget.hash.slice(1));
+  target.focus();
+  target.scrollIntoView();
+});
 
 get("copy-classroom").addEventListener("click", async () => {
   const url = new URL(location.pathname, location.origin);
-  url.hash = "classroom";
+  url.hash = get("classroom-share-target").value;
   const status = get("classroom-copy-status");
   const address = get("classroom-share-address");
   try {
@@ -990,16 +1057,36 @@ get("copy-classroom").addEventListener("click", async () => {
 
 const qrDialog = get("classroom-qr");
 const qrImage = get("classroom-qr-image");
+const defaultQr = qrImage.getAttribute("src");
+const qrAssets = new Map(Array.from(get("share-qr-assets").content.querySelectorAll("img"), image =>
+  [image.dataset.target, image.getAttribute("src")]
+));
 const printQr = get("print-classroom-qr");
+
+get("classroom-share-target").addEventListener("change", () => {
+  get("classroom-copy-status").textContent = "";
+  get("classroom-share-address").hidden = true;
+});
+
 qrImage.addEventListener("load", () => { printQr.disabled = false; });
 get("open-classroom-qr").addEventListener("click", () => {
-  printQr.disabled = !qrImage.naturalWidth;
+  const picker = get("classroom-share-target");
+  const hash = picker.value;
+  const label = picker.selectedOptions[0].textContent;
+  const picture = qrAssets.get(hash) ?? defaultQr;
+  const address = get("qr-address");
+  const url = new URL(hash, "https://culture-spot.ai.studio/");
+  get("classroom-qr-title").textContent = hash === "#classroom" ? "CULTURE SPOT 교실 공유" : label;
+  qrImage.alt = `${label}(으)로 연결되는 QR 코드`;
+  address.href = url.href;
+  address.textContent = url.href;
+  if (qrImage.getAttribute("src") !== picture) qrImage.src = picture;
+  printQr.disabled = !(qrImage.complete && qrImage.naturalWidth);
   qrDialog.showModal();
 });
 printQr.addEventListener("click", () => window.print());
 
 window.addEventListener("hashchange", () => showRoute(true));
-render();
 showRoute();
 
 })();
@@ -1020,7 +1107,8 @@ showRoute();
     <header class="intro">
       <div><p class="kicker">NSC ACADEMY <span></span> 원자력안전문화 관찰 게임</p>
       <h1>그림에서 찾는<br>원자력안전문화<span>.</span></h1>
-      <p class="intro-copy">그림을 살펴보고 원자력안전문화와 연결되는 행동을 눌러보세요.</p></div>
+      <p class="intro-copy">그림을 살펴보고 원자력안전문화와 연결되는 행동을 눌러보세요.</p>
+      <a class="quiet route-link student-entry" href="#student">학생용 시작 화면</a></div>
       <div class="overall" aria-label="전체 탐색 진행">
         <span class="overall-label">전체 탐색 진행</span>
         <strong id="total-count">0 / 16</strong>
@@ -1033,7 +1121,11 @@ showRoute();
       <div class="scene-list" id="scene-list"></div>
     </section>
 
-    <section class="workspace" aria-label="장면 관찰">
+    <section id="scene-workspace" class="workspace" aria-label="장면 관찰" tabindex="-1">
+      <header class="direct-scene" id="direct-scene" hidden>
+        <h2 id="direct-scene-title"></h2>
+        <p>그림에서 안전문화 행동이 보이는 곳을 누르세요. 목록으로 탐색하려면 <strong>단서 보기</strong>를 누르세요.</p>
+      </header>
       <div class="viewer">
         <div class="viewer-head">
           <div class="switch" role="group" aria-label="보기 방식">
@@ -1058,6 +1150,17 @@ showRoute();
     <div id="announce" class="sr-only" role="status" aria-live="polite"></div>
     <footer><span>NSC Academy · CULTURE SPOT</span><span>가상의 교육용 장면</span></footer>
   </main>
+  <main id="student" hidden aria-labelledby="student-title" tabindex="-1">
+    <header class="classroom-header">
+      <div>
+        <p class="kicker">NSC ACADEMY <span></span> 원자력안전문화</p>
+        <h1 id="student-title">학생용 시작 화면</h1>
+        <p class="intro-copy">그림 속 행동을 찾고, 무엇을 더 확인해야 하는지 생각해 보세요. 한 장면에 약 3–5분이 걸립니다.</p>
+      </div>
+    </header>
+    <p class="student-instructions">강사가 안내한 장면을 선택하세요. 그림을 누르거나 <strong>단서 보기</strong>에서 단서를 고를 수 있습니다.</p>
+    <nav id="student-scenes" aria-label="학생용 장면 선택"></nav>
+  </main>
   <main id="classroom" hidden aria-labelledby="classroom-title" tabindex="-1">
     <header class="classroom-header">
       <div>
@@ -1065,6 +1168,13 @@ showRoute();
         <p class="intro-copy">원자력안전문화 네 장면의 핵심 단서와 토론 질문을 함께 살펴보세요.</p>
       </div>
       <div class="classroom-actions">
+        <div class="share-target">
+          <label for="classroom-share-target">공유할 화면</label>
+          <select id="classroom-share-target">
+            <option value="#classroom">교실 공유 화면</option>
+            <option value="#student">학생용 시작 화면</option>
+          </select>
+        </div>
         <button class="primary" id="open-classroom-qr" type="button" aria-haspopup="dialog">QR 코드</button>
         <button class="quiet" id="copy-classroom" type="button">공유 링크 복사</button>
         <a class="quiet route-link" href="#main">게임으로 돌아가기</a>
@@ -1082,12 +1192,19 @@ showRoute();
     <p id="classroom-qr-instructions">휴대전화 카메라로 QR 코드를 스캔하세요.</p>
     <img id="classroom-qr-image" src="data:image/png;base64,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" width="688" height="688" loading="lazy"
       alt="CULTURE SPOT 교실 공유 화면으로 연결되는 QR 코드">
-    <p><a class="qr-address" href="https://culture-spot.ai.studio/#classroom">https://culture-spot.ai.studio/#classroom</a></p>
+    <p><a id="qr-address" class="qr-address" href="https://culture-spot.ai.studio/#classroom">https://culture-spot.ai.studio/#classroom</a></p>
     <form method="dialog" class="qr-actions">
       <button class="quiet" autofocus>닫기</button>
       <button class="primary" id="print-classroom-qr" type="button" disabled>QR 인쇄</button>
     </form>
   </dialog>
+  <template id="share-qr-assets">
+    <img data-target="#student" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAArAAAAKwAQMAAABait71AAAABlBMVEUAAAD///+l2Z/dAAAACXBIWXMAAAsSAAALEgHS3X78AAACZUlEQVR42u3dyW7DIBAAUP7/p131ENmzGHCXQ5QXqW3kmsdthIZhGMe/fAYWi8VisVgsFovFYrFYLBaLxWKxWCwW+2bsCJ/Xk9fv77/xnX4MFovFYtds/H6SJxj5OgaLxWKxe+z19RzEz+d16jIFFovFYrfZfug1lGOxWCz2b9iYkDjRX4ZxLBaLxabvZ+jO4DXMP8x+YLFYLDZtqe39PN7dw2Kx2I9nm2KxkJyIgyPzqHoNi8ViP57Nyd+6MD5TFv1/sFgsFrtmczFZLXuIYXyayMBisVjs5nmHuGCuU98VRGCxWCx2xcZQ3SUk8sGKOC0Wi8Vi99grmCe4BvN4nCIvmLFYLBa7YnPq9xrG+3LeOA6LxWKxe2wO4nl7rS6n74sfsFgsFrte33ZFuzkhUTfhsFgsFrvL5oCdn8w347BYLBb7jM3L4gzcBfjF6WMsFovFHrPGNnWpfDStcpanM7BYLBbbpIXr4G5DbowufGOxWCx2h+2XznfHgusGHRaLxWJ32RiyazlEfC9vx2GxWCx2h61Jh47pLu85jukxYSwWi8U2aeH7Q8M5LTHGZFmNxWKx2GWaohY5xGm60ofpsTUsFovFTtuYdwvo3YbmWCwWi121walD+kMTuShiWmaGxWKx2Mk1lLVst78oojYxx2KxWOzYvE+nXutbC8vGyAfasFgsFvsTtgvjXblD14AMi8VisU/Z46jNxnJRxA/COBaLxX44W7fgcjK4awTZjMdisVjs4v6y3MS8a4czUguyRRjHYrFY7LTM7DcfLBaLxWKxWCwWi8VisVgsFovFYrFYLPYt2C/wPefho7hzJQAAAABJRU5ErkJggg==" alt="">
+    <img data-target="#play-briefing" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAArAAAAKwAQMAAABait71AAAABlBMVEUAAAD///+l2Z/dAAAACXBIWXMAAAsSAAALEgHS3X78AAACcUlEQVR42u3d22rDMAwAUP//T2eMMhpdHDvr9lB6CmFbl5y8GSFL8jj+5TOwWCwWi8VisVgsFovFYrFYLBaLxWKx2DdjR/h8//349nn93PP42T2DxWKx2B129vsTeX6zeAaLxWKxl2xcws9LeV7s589gsVgs9i77DJBruHy+sFgsFvsKe0brIn6+D4vFYrF32e4VEUvbbfezH1gsFotttuHW169297BYLPaj2aZYrAme66bc7eo1LBaL/Xi2Lsq5pOyMX5ZAYLFYLHaZFo4FDzGQjgF13KTDYrFY7D4bb4kBcnwwvyT9D4vFYrFTtn+8C5xjyLxMC2OxWCy2pIVreUO3SNfCs0W2GYvFYrGj33zrUhI1bbGVpsBisVjsNE0RE7+Ry+W+N7IfWCwWiw1hcw6aa2lZbR0uYTUWi8ViL+ffxpa1blDDmciLOhaLxWL32K5Mt6K1vHc7TYHFYrHYMganH3bTjYDcyH5gsVgsdsxKHmrjWh3AMJpjJrBYLBY7tuYx1ua1MWmp6AfuYrFYLHbN9i3AXdnvfGADFovFYtdsfkFcoOcvrIUPWCwWi12z3aN1jO5xcegvFovFYsdGG8XRHD/Zj8AZzcgcLBaLxa7Y4+hbKvKCnpuHazMxFovFYo9l2UPeYJtvzuUjey7LzLBYLBZ7cQxlXq7HqKN3uyYKLBaLxY7tNoqcCo6bbV2Z763T27FYLBY7aVTLoXRe1LFYLBb7CpuTw0c7+HGZpsBisVjsIk3RlaCVkTerMY9YLBaLvdyGO5rjJHLqIhcDY7FYLHbN/uUHi8VisVgsFovFYrFYLBaLxWKxWCwWi30L9gu3SSmS1pZ7RgAAAABJRU5ErkJggg==" alt="">
+    <img data-target="#play-handover" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAArAAAAKwAQMAAABait71AAAABlBMVEUAAAD///+l2Z/dAAAACXBIWXMAAAsSAAALEgHS3X78AAACX0lEQVR42u3d22rDMBAFQP3/T7uUUuK9yJJN+hA6gQa3sSZ9OojVSh7Hn7wGFovFYrFYLBaLxWKxWCwWi8VisVgsFvth7Aiv799//vZ6j1fdGCwWi8XusPE6Y/GT16fteCwWi8VesjnCf8M6Bvp8DBaLxWKfszG4Y7BjsVgs9p1sLEu8yhNYLBaLfcrG69ckuQvwh9UPLBaLxbbLcKufh6t7WCwW+4/Z0io2WXyrAX6rew2LxWKxk3ayTMXreAcWi8Vid9kY0bEIXGM+Rz0Wi8Vid9i6/JYnzuerHO1YLBaL3WczUYfUZoi4VIfFYrHYFdvf3k2l67Qai8VisXfY2rgbG836O7a617BYLBZ7zCM5sn3ReFmmwGKxWGzb1tsXLPIGirhNOIc4FovFYtdsvKnbVpG3rnUtvlgsFou93u9QQ7ubUt8qU2CxWCx2cizDObj7Nt/4D2xVP7BYLBY73URxHjKfSucpNBaLxWLXbI7ndsD0oN1p9QOLxWKxTZmiK1eM9tE882ZfLBaLxa7mt7XcG9t7R3vs+dZjKLFYLBbbHKx7XDx0si9TLI55xGKxWOy06SE3P4yRj2WYBTwWi8Vij8v6bd1CUUvB8WvzcQ5YLBaLXbOjPKanPrCnvteWMywWi8Wu2FmEx7jOG4M3yhRYLBaLHbMjzHObb23g7RfgsFgsFnuXrRPnrs33OLa2UWCxWCz2IsYr0cX3RpkCi8VisRdliq6prGvk3eimwGKxWOzFMlxfmjgHfnf0IxaLxWJX7DtfWCwWi8VisVgsFovFYrFYLBaLxWKxWOxHsF90KYhBfXo/bwAAAABJRU5ErkJggg==" alt="">
+    <img data-target="#play-raising-concerns" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAvAAAALwAQMAAADLaNM5AAAABlBMVEUAAAD///+l2Z/dAAAACXBIWXMAAAsSAAALEgHS3X78AAAC5ElEQVR42u3d2YrjMBAFUP3/T2cYhsZS1bWTDDSW4Ri6cRYf5U1ItWi8fvUaeDwej8fj8Xg8Ho/H4/F4PB6Px+PxeDwej3/Lj+X6+3r95Hjn59W/1z/387N4PB6P35nv9zN7oAfRf0q5x+PxePyW/Pr1OmnU4dKUgsfj8fgn8vPksS4g1okFj8fj8c/l57954+j4VhoOj8fj8U/g+1DHIPX/+v7Xu1F4PB6Pv43v4eDP//4r2ozH4/H4G/iQrNm2gtYf0pcXX2WT4vF4PP4m/irhc15WpOXCnBKEx+Px+J35eSMoJ/r0raI66VyWc+HxeDx+E76HeWsSf039PN7Jywk8Ho/H78h3tj9aJ536XBHweDwevx1fJ5B+94rFXbmwF4/H4/F78327qG4CnRV3zT8Fj8fj8fvyvWw3P7oOO0YNBL/dLsLj8Xj8rXz9+CoFqJbzpoUHHo/H4/fka3g3J/akwq01fIDH4/H4J/A5Yb8uJXooIaUN4fF4PH5HvjZf6A301+TOkwTP69UJHo/H42/ne2PNntyZ0nz68gKPx+PxO/OvmNDfwwWpDedc8IXH4/H4Z/A1FJAHHydNei6zSfF4PB6/AT9GCvqmNNDRmjTUzSU8Ho/H78uftdPMS4uE9pIuPB6Px+/HrxtBPdkzN2r4uF0DHo/H47fh89RSH64bQx9nk+LxeDx+G74flXi2cdSnmrflXHg8Ho/fiO+t1kY8/LwX+KZtJjwej8fvyddA8LicbtL1ZnWCx+Px+Nv51GK/pvv0ZjzzxPPVaet4PB6Pv4kf8TD0XuDVy3lzsS8ej8fjd+XPW+2no1au2jDj8Xg8fm++h4PT8bdr6GBcNWfD4/F4/GP4dJBi/Ty3cMDj8Xj8U/hcppuml544hMfj8fh9+T5UTeypS4X0DTwej8fvzY/Qbi03aEiHpn/Q7Q2Px+PxG/C/ceHxeDwej8fj8Xg8Ho/H4/F4PB6Px+PxeDz+5PoDkGbrgwM+5M8AAAAASUVORK5CYII=" alt="">
+    <img data-target="#play-operating-experience" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAvAAAALwAQMAAADLaNM5AAAABlBMVEUAAAD///+l2Z/dAAAACXBIWXMAAAsSAAALEgHS3X78AAAC0UlEQVR42u3dwW6DMAwA0Pz/T7NDNZXYDtBNFUZ6SJu6QV+4RXYcZ2xfvQYej8fj8Xg8Ho/H4/F4PB6Px+PxeDwej8fjT/kxXb9/v+7sf7/uvZ+vvovH4/H4zvz8ec/tP4105e/i8Xg8vje/f/xsOomvUg6Fx+Px+Efw7+kjpIHGPNng8Xg8/ul8SgAl8F/TCR6Px+Nv4efPc/p/JuNLfJyNwuPxePxtfE75X//5w2ozHo/H42/hU6lmmCiqsqA4lXxQTYrH4/H42/hqaSCGEfsAYQ4fTqcTPB6Px7fg94WdcziRy3zyIFnB4/F4fFf+6CvzlBKHqYbF4/F4fF++DhHy/6oB8Xg8Hv8UPgcBc/pnvwBcJZMijsfj8fiefCzfn1vwrAY5ehqPx+Pxvfk6ERRbsOXgYpxt58Lj8Xh8C74KBGJYUS0W54YOeDwej+/LV5t2cyOeugln9YJ4PB6P78nnYGHVRH9V7nmSLsLj8Xh8Az63To7LArG8ZzXB4PF4PL43H7dvxQWAOqQ4atqAx+Px+J58FTKcBQ71IVp4PB6P78rnaaSeTnLj/VgehMfj8fjO/DYdj1IHEVWZz7ysgMfj8fj+fDwQ6+jeUTiBx+Px+M78SKWf1WG5uTxonmbGOEkX4fF4PP5mvlrezUvCY9SF/hfTRXg8Ho+/nV81WptTSFXTtu3aaYx4PB6Pb8FvRXvN4wL/o+QSHo/H47vyc4IoLwPn5gxjuY0Lj8fj8X357fA49CpxtAo58Hg8Ht+ZjxNGbs+QWzPnzQB4PB6P78/Xx6OsNnJVxZ6Xyz3xeDwefytfFXjm4s54vx4Oj8fj8c/g4wDV8LEQFI/H4/HP4+O2rVjwn9s04PF4PP4pfE4NRXAuEYovcXl3MB6Px+Nv5POWrJEb7oxq+rjQjg2Px+PxTfhvXHg8Ho/H4/F4PB6Px+PxeDwej8fj8Xg8Ho9fXD9zX62lfvsYxQAAAABJRU5ErkJggg==" alt="">
+  </template>
   <dialog id="help-dialog" aria-labelledby="help-title">
     <h2 id="help-title">플레이 방법</h2>
     <ol>

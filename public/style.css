@@ -193,3 +193,22 @@ dialog form { display: flex; justify-content: flex-end; gap: 8px; margin-top: 17
   #classroom-qr[open] img { width: min(100%, 90mm); }
   #classroom-qr[open] .qr-address { color: #000; }
 }
+
+.student-entry { margin-top: 12px; }
+#student, #scene-workspace { scroll-margin-top: 12px; }
+.student-instructions { color: var(--muted); line-height: 1.55; margin-bottom: 15px; }
+#student-scenes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding-bottom: 28px; }
+.student-scene { flex-direction: column; align-items: stretch; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #fff; }
+.student-scene:hover { border-color: var(--accent); }
+.student-scene img { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
+.student-scene > span { padding: 9px 11px; }
+.student-scene strong, .student-scene small { display: block; }
+.student-scene strong { font-size: clamp(.86rem, 2.6vw, 1.12rem); }
+.student-scene small { color: var(--muted); margin-top: 3px; }
+.direct-scene { grid-column: 1 / -1; }
+.direct-scene h2 { font-size: clamp(1.2rem, 4vw, 1.8rem); }
+.direct-scene p { color: var(--muted); line-height: 1.5; font-size: .86rem; margin-top: 6px; }
+.share-target { flex-basis: 100%; display: grid; gap: 5px; }
+.share-target label { font-size: .8rem; font-weight: 750; }
+.share-target select { width: min(100%, 390px); min-height: 44px; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; background: #fff; color: var(--deep); font: inherit; }
+.share-target select:focus-visible { outline: 3px solid #167e61; outline-offset: 3px; }

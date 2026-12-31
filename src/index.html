@@ -24,7 +24,8 @@
     <header class="intro">
       <div><p class="kicker">NSC ACADEMY <span></span> 원자력안전문화 관찰 게임</p>
       <h1>그림에서 찾는<br>원자력안전문화<span>.</span></h1>
-      <p class="intro-copy">그림을 살펴보고 원자력안전문화와 연결되는 행동을 눌러보세요.</p></div>
+      <p class="intro-copy">그림을 살펴보고 원자력안전문화와 연결되는 행동을 눌러보세요.</p>
+      <a class="quiet route-link student-entry" href="#student">학생용 시작 화면</a></div>
       <div class="overall" aria-label="전체 탐색 진행">
         <span class="overall-label">전체 탐색 진행</span>
         <strong id="total-count">0 / 16</strong>
@@ -37,7 +38,11 @@
       <div class="scene-list" id="scene-list"></div>
     </section>
 
-    <section class="workspace" aria-label="장면 관찰">
+    <section id="scene-workspace" class="workspace" aria-label="장면 관찰" tabindex="-1">
+      <header class="direct-scene" id="direct-scene" hidden>
+        <h2 id="direct-scene-title"></h2>
+        <p>그림에서 안전문화 행동이 보이는 곳을 누르세요. 목록으로 탐색하려면 <strong>단서 보기</strong>를 누르세요.</p>
+      </header>
       <div class="viewer">
         <div class="viewer-head">
           <div class="switch" role="group" aria-label="보기 방식">
@@ -62,6 +67,17 @@
     <div id="announce" class="sr-only" role="status" aria-live="polite"></div>
     <footer><span>NSC Academy · CULTURE SPOT</span><span>가상의 교육용 장면</span></footer>
   </main>
+  <main id="student" hidden aria-labelledby="student-title" tabindex="-1">
+    <header class="classroom-header">
+      <div>
+        <p class="kicker">NSC ACADEMY <span></span> 원자력안전문화</p>
+        <h1 id="student-title">학생용 시작 화면</h1>
+        <p class="intro-copy">그림 속 행동을 찾고, 무엇을 더 확인해야 하는지 생각해 보세요. 한 장면에 약 3–5분이 걸립니다.</p>
+      </div>
+    </header>
+    <p class="student-instructions">강사가 안내한 장면을 선택하세요. 그림을 누르거나 <strong>단서 보기</strong>에서 단서를 고를 수 있습니다.</p>
+    <nav id="student-scenes" aria-label="학생용 장면 선택"></nav>
+  </main>
   <main id="classroom" hidden aria-labelledby="classroom-title" tabindex="-1">
     <header class="classroom-header">
       <div>
@@ -69,6 +85,13 @@
         <p class="intro-copy">원자력안전문화 네 장면의 핵심 단서와 토론 질문을 함께 살펴보세요.</p>
       </div>
       <div class="classroom-actions">
+        <div class="share-target">
+          <label for="classroom-share-target">공유할 화면</label>
+          <select id="classroom-share-target">
+            <option value="#classroom">교실 공유 화면</option>
+            <option value="#student">학생용 시작 화면</option>
+          </select>
+        </div>
         <button class="primary" id="open-classroom-qr" type="button" aria-haspopup="dialog">QR 코드</button>
         <button class="quiet" id="copy-classroom" type="button">공유 링크 복사</button>
         <a class="quiet route-link" href="#main">게임으로 돌아가기</a>
@@ -86,12 +109,19 @@
     <p id="classroom-qr-instructions">휴대전화 카메라로 QR 코드를 스캔하세요.</p>
     <img id="classroom-qr-image" src="./assets/classroom-qr.png" width="688" height="688" loading="lazy"
       alt="CULTURE SPOT 교실 공유 화면으로 연결되는 QR 코드">
-    <p><a class="qr-address" href="https://culture-spot.ai.studio/#classroom">https://culture-spot.ai.studio/#classroom</a></p>
+    <p><a id="qr-address" class="qr-address" href="https://culture-spot.ai.studio/#classroom">https://culture-spot.ai.studio/#classroom</a></p>
     <form method="dialog" class="qr-actions">
       <button class="quiet" autofocus>닫기</button>
       <button class="primary" id="print-classroom-qr" type="button" disabled>QR 인쇄</button>
     </form>
   </dialog>
+  <template id="share-qr-assets">
+    <img data-target="#student" src="./assets/student-start-qr.png" alt="">
+    <img data-target="#play-briefing" src="./assets/student-briefing-qr.png" alt="">
+    <img data-target="#play-handover" src="./assets/student-handover-qr.png" alt="">
+    <img data-target="#play-raising-concerns" src="./assets/student-raising-concerns-qr.png" alt="">
+    <img data-target="#play-operating-experience" src="./assets/student-operating-experience-qr.png" alt="">
+  </template>
   <dialog id="help-dialog" aria-labelledby="help-title">
     <h2 id="help-title">플레이 방법</h2>
     <ol>

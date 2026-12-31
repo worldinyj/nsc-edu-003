@@ -4,13 +4,13 @@ NSC-EDU-003 CULTURE SPOT은 Google AI Studio의 **Build 모드 웹앱**으로 �
 
 ## 현재 운영 기준
 
-[공개 운영 주소](https://culture-spot.ai.studio/)와 [기존 CULTURE SPOT 편집기](https://aistudio.google.com/apps/49176fef-c9c6-4700-866e-d646fa0907a7?showAssistant=true&showPreview=true)를 사용한다. v0.5.1 교실 공유 QR과 인쇄 기능을 기존 주소에 공개했다. [배포 안내](RELEASE.md)에 공개 응답과 검증 기록이 있다.
+[공개 운영 주소](https://culture-spot.ai.studio/)와 [기존 CULTURE SPOT 편집기](https://aistudio.google.com/apps/49176fef-c9c6-4700-866e-d646fa0907a7?showAssistant=true&showPreview=true)를 사용한다. v0.6.0은 기존 교실 공유 QR과 인쇄를 유지하며 학생 시작 화면과 네 장면 바로가기 QR을 추가한다. [배포 안내](RELEASE.md)에 공개 응답과 검증 기록이 있다.
 
 ## 기존 앱에 다음 버전 적용
 
 1. 업데이트한 소스에서 `npm test`, `npm run build`, `python3 scripts/package.py`를 실행한다.
 2. 기존 편집기의 **Code → Add items to file explorer → Upload Zip file**에서 검토한 파일 묶음을 적용한다. `src/index.html`과 `public/`의 게임 코드·자산, `scripts/build.mjs`를 함께 대조한다. 동시 변경 충돌이 나타나면 대상 버전과 파일 차이를 확인하고 적용을 결정한다.
-3. **Preview → Mobile**에서 네 장면, 단서와 판단 연습 각 16개, 가상 히트맵과 기존 기록·새로고침 복구를 확인한다. 교실 공유 주소를 복사해 새 모바일 세션에서 열고, 장면 바로가기와 수동 복사 안내를 확인한다. 투사용 QR과 인쇄본을 각각 해독해 `https://culture-spot.ai.studio/#classroom`이 열리는지 점검한다.
+3. **Preview → Mobile**에서 네 장면, 단서와 판단 연습 각 16개, 가상 히트맵과 기존 기록·새로고침 복구를 확인한다. 교실 공유 주소를 복사해 새 모바일 세션에서 열고, 장면 바로가기와 수동 복사 안내를 확인한다. 기존 교실 공유 QR과 학생용 QR 다섯 개를 판독해 대응하는 공개 주소가 열리는지 확인한다.
 4. 공개 갱신이 필요한 릴리스에서 기존 앱의 **Publish → Republish**를 사용한다. 같은 주소가 새 릴리스 HTML과 이미지 네 장을 제공하는지 확인한다.
 
 ## 처음 가져오는 경우

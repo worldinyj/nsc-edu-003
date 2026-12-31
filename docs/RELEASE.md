@@ -1,4 +1,19 @@
-# CULTURE SPOT v0.5.1 QR 공유 공개 배포
+# CULTURE SPOT v0.6.0 학생용 시작과 장면 공유
+
+[학생용 시작 화면](https://culture-spot.ai.studio/#student)에는 학습 목적과 장면당 예상 소요시간, 네 장면 선택이 표시된다. [교실 공유](https://culture-spot.ai.studio/#classroom)의 **공유할 화면**에서 기존 교실 화면, 학생용 시작 화면 또는 장면을 골라 링크를 복사하거나 QR을 표시·인쇄할 수 있다. 장면 QR은 선택한 그림을 바로 연다.
+
+| 장면 | 학생용 바로가기 |
+| --- | --- |
+| 작업 전 브리핑 | [열기](https://culture-spot.ai.studio/#play-briefing) |
+| 교대 인수인계 | [열기](https://culture-spot.ai.studio/#play-handover) |
+| 우려 제기와 답변 | [열기](https://culture-spot.ai.studio/#play-raising-concerns) |
+| 운전경험 학습 회의 | [열기](https://culture-spot.ai.studio/#play-operating-experience) |
+
+## v0.6.0 검증 재현
+
+`npm run build`로 QR 여섯 개를 HTML에 내장한다. `CULTURE_SPOT_TEST_URL`을 테스트할 게임 주소로 지정하고 `node tests/student.mjs`를 실행한다. macOS Vision이 렌더링된 QR을 판독하며, Playwright의 iPhone 13 Safari 및 Pixel 7 Chrome 에뮬레이션에서 처음 접속해 첫 단서를 터치하고 새로고침 후 기록을 확인한다.
+
+## 이전 v0.5.1 QR 공유 공개 배포
 
 기존 Google AI Studio 앱을 사용해 [공개 교실 공유 주소](https://culture-spot.ai.studio/#classroom)에 QR 공유와 인쇄를 추가한 v0.5.1을 재게시했다.
 

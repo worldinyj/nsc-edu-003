@@ -60,6 +60,10 @@ function renderSceneButtons() {
   get("scene-list").replaceChildren(...scenes.map((item, index) => {
     const button = action("", "scene", () => {
       scene = item;
+      if (location.hash.startsWith("#play-")) {
+        history.replaceState(null, "", `#play-${scene.id}`);
+        get("direct-scene-title").textContent = scene.title;
+      }
       selected = null;
       render();
       announce(`${item.title} 장면을 열었습니다.`);
@@ -339,35 +343,79 @@ function classroomScene(item, index) {
   return section;
 }
 
+function renderStudentStart() {
+  const nav = get("student-scenes");
+  if (nav.hasChildNodes()) return;
+  for (const item of scenes) {
+    const link = make("a", "student-scene route-link");
+    link.href = `#play-${item.id}`;
+    const photo = make("img");
+    photo.src = item.image;
+    photo.alt = "";
+    photo.width = 1536;
+    photo.height = 1024;
+    const label = make("span");
+    label.append(make("strong", "", item.title), make("small", "", `단서 ${item.spots.length}개`));
+    link.append(photo, label);
+    nav.append(link);
+  }
+}
+
 function showRoute(focus = false) {
   const hash = location.hash;
-  const isClassroom = hash === "#classroom" || scenes.some(item => hash === `#classroom-${item.id}`);
+  const classroomSceneId = scenes.find(item => hash === `#classroom-${item.id}`)?.id;
+  const directScene = scenes.find(item => hash === `#play-${item.id}`);
+  const isClassroom = hash === "#classroom" || Boolean(classroomSceneId);
+  const isStudent = hash === "#student";
   const classroom = get("classroom");
-  get("main").hidden = isClassroom;
+  const main = get("main");
+  const workspace = get("scene-workspace");
+  main.hidden = isClassroom || isStudent;
   classroom.hidden = !isClassroom;
-  get("help").hidden = isClassroom;
+  get("student").hidden = !isStudent;
+  get("help").hidden = main.hidden;
   get("open-classroom").hidden = isClassroom;
+  get("direct-scene").hidden = !directScene;
   const skip = get("skip-link");
-  skip.href = isClassroom ? "#classroom" : "#main";
-  skip.textContent = isClassroom ? "교실 공유 내용으로 건너뛰기" : "게임으로 건너뛰기";
+  skip.href = isClassroom ? "#classroom" : isStudent ? "#student" : directScene ? hash : "#main";
+  skip.textContent = isClassroom ? "교실 공유 내용으로 건너뛰기"
+    : isStudent ? "학생용 시작 화면으로 건너뛰기" : "게임으로 건너뛰기";
+  if (isStudent) renderStudentStart();
   if (isClassroom && !get("classroom-scenes").hasChildNodes()) {
     get("classroom-scenes").append(...scenes.map(classroomScene));
     for (const item of scenes) {
       const link = make("a", "quiet route-link", item.title);
       link.href = `#classroom-${item.id}`;
       get("classroom-nav").append(link);
+      const option = make("option", "", item.title);
+      option.value = `#play-${item.id}`;
+      get("classroom-share-target").append(option);
     }
   }
-  if (isClassroom && hash !== "#classroom") get(hash.slice(1)).scrollIntoView();
-  if (focus) {
-    const target = isClassroom ? get(hash.slice(1)) : get("main");
-    target.focus();
+  if (directScene) {
+    scene = directScene;
+    mode = "explore";
+    selected = null;
+    get("direct-scene-title").textContent = scene.title;
   }
+  if (!main.hidden && (directScene || !get("scene-image").hasAttribute("src"))) render();
+  const target = classroomSceneId ? get(`classroom-${classroomSceneId}`)
+    : isClassroom ? classroom : isStudent ? get("student") : directScene ? workspace : main;
+  if (classroomSceneId || directScene) target.scrollIntoView();
+  if (focus) target.focus({ preventScroll: Boolean(classroomSceneId || directScene) });
 }
+
+get("skip-link").addEventListener("click", event => {
+  event.preventDefault();
+  const hash = location.hash;
+  const target = hash.startsWith("#play-") ? get("scene-workspace") : get(event.currentTarget.hash.slice(1));
+  target.focus();
+  target.scrollIntoView();
+});
 
 get("copy-classroom").addEventListener("click", async () => {
   const url = new URL(location.pathname, location.origin);
-  url.hash = "classroom";
+  url.hash = get("classroom-share-target").value;
   const status = get("classroom-copy-status");
   const address = get("classroom-share-address");
   try {
@@ -385,14 +433,34 @@ get("copy-classroom").addEventListener("click", async () => {
 
 const qrDialog = get("classroom-qr");
 const qrImage = get("classroom-qr-image");
+const defaultQr = qrImage.getAttribute("src");
+const qrAssets = new Map(Array.from(get("share-qr-assets").content.querySelectorAll("img"), image =>
+  [image.dataset.target, image.getAttribute("src")]
+));
 const printQr = get("print-classroom-qr");
+
+get("classroom-share-target").addEventListener("change", () => {
+  get("classroom-copy-status").textContent = "";
+  get("classroom-share-address").hidden = true;
+});
+
 qrImage.addEventListener("load", () => { printQr.disabled = false; });
 get("open-classroom-qr").addEventListener("click", () => {
-  printQr.disabled = !qrImage.naturalWidth;
+  const picker = get("classroom-share-target");
+  const hash = picker.value;
+  const label = picker.selectedOptions[0].textContent;
+  const picture = qrAssets.get(hash) ?? defaultQr;
+  const address = get("qr-address");
+  const url = new URL(hash, "https://culture-spot.ai.studio/");
+  get("classroom-qr-title").textContent = hash === "#classroom" ? "CULTURE SPOT 교실 공유" : label;
+  qrImage.alt = `${label}(으)로 연결되는 QR 코드`;
+  address.href = url.href;
+  address.textContent = url.href;
+  if (qrImage.getAttribute("src") !== picture) qrImage.src = picture;
+  printQr.disabled = !(qrImage.complete && qrImage.naturalWidth);
   qrDialog.showModal();
 });
 printQr.addEventListener("click", () => window.print());
 
 window.addEventListener("hashchange", () => showRoute(true));
-render();
 showRoute();
