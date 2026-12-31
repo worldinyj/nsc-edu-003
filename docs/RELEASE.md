@@ -1,4 +1,12 @@
-# CULTURE SPOT v0.14.1 강사 이용 안내
+# CULTURE SPOT v0.15.0 Google 강사 로그인
+
+2027-01-01 KST · 기존 공개 주소에 Cloud Run 리비전 culture-spot-v015-a941dc3을 배포했다. 직전 정상 리비전은 culture-spot-v0141-11e1b4a다. 콘텐츠 판본은 0.12.0이며 공개 실행 파일 37개와 HTML SHA-256 12c7af51d235c8098723d67a24aa27101dd61920f46c90ebce27084a3a131cd9를 확인했다.
+
+- 지정된 Google 계정으로 실제 로그인한 뒤 390px 화면에서 수업 발급, 두 반의 집계 조회, 참여 종료, 시험 수업 두 개 삭제와 로그아웃을 확인했다. 로그인하지 않은 브라우저의 관리 요청은 401로 차단된다.
+- iPhone 13 WebKit과 Pixel 7 Chromium 에뮬레이션에서 운영 주소의 학생 시작·코드 접속, 단서와 판단 선택, 익명 제출 및 새로고침을 확인했다. 두 반의 단서와 판단은 섞이지 않았고 삭제한 코드는 재진입 시 404를 반환했다.
+- OAuth 자격 증명은 Secret Manager에서 관리한다. OAuth 프로젝트는 테스트 게시 상태에서 지정 계정을 허용한다. Firestore 로그인 세션 TTL 설정은 ACTIVE다. [구성 안내](18-anonymous-sessions.md)
+
+## 이전 CULTURE SPOT v0.14.1 강사 이용 안내
 
 2027-01-01 KST에 기존 공개 주소의 Cloud Run 서비스에 강사 이용 안내를 배포했다. 교사용 수업 모드에서 수업 준비, 학생 QR 안내, 익명 수업 코드 개설, 제출과 집계, 수업 종료를 확인할 수 있다. 서비스는 기존 익명 수업 발급 키 방식과 콘텐츠 판본 0.12.0을 사용한다. [강사 이용 안내](https://culture-spot.ai.studio/pilot.html#instructor-guide)
 
