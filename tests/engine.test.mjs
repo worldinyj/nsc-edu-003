@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import test from "node:test";
 import { hitSpot, loadProgress, loadStudy, percent, saveProgress, saveStudy, storageKey, studyKey } from "../public/engine.mjs";
-import { classroomLink, contentEdition, courseContents, editorialStatus, followUpCases, lessonFormats } from "../public/course.mjs";
+import { classroomLink, contentEdition, courseContents, editorialStatus, followUpCases, lessonFormats, normalizeGroupCounts, readRoleRoute, roleRoute } from "../public/course.mjs";
 import { sampleSize, scenes } from "../public/scenes.mjs";
 
 test("각 장면의 고유 식별자, 자산, 좌표, 가상 응답 범위가 유효하다", () => {
@@ -112,4 +112,17 @@ test("후속 사례 네 개에 두 역할, 응답 예시와 관찰 가능한 확
     assert.equal(item.criteria.length, 3);
     assert.ok(item.criteria.every(criterion => criterion.trim()));
   }
+});
+
+test("역할 링크는 등록된 장면과 역할만 열고 발표 집계는 발표 모둠 수를 넘지 않는다", () => {
+  for (const sceneId of Object.keys(followUpCases)) {
+    for (const role of [0, 1]) assert.deepEqual(readRoleRoute(roleRoute(sceneId, role)), { sceneId, role });
+  }
+  for (const invalid of ["#role-briefing-9", "#role-unknown-1", "#role-briefing-1?draft=x", "#play-briefing"]) {
+    assert.equal(readRoleRoute(invalid), null);
+  }
+  assert.deepEqual(normalizeGroupCounts({ total: 5, counts: [8, -1, 2] }, 3), { total: 5, counts: [5, 0, 2] });
+  assert.deepEqual(normalizeGroupCounts({ total: 130, counts: [100, 2.5, "4"] }, 3),
+    { total: 99, counts: [99, 0, 0] });
+  assert.deepEqual(normalizeGroupCounts(null, 3), { total: 0, counts: [0, 0, 0] });
 });

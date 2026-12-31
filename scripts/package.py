@@ -30,7 +30,7 @@ builder_files = [
         "scripts/build.mjs", "scripts/serve.mjs", "scripts/package.py", "src/index.html",
         "scripts/verify-release.mjs", "scripts/generate-scene-qr.swift",
         "tests/engine.test.mjs", "tests/browser.mjs", "tests/classroom.mjs", "tests/student.mjs", "tests/teacher.mjs",
-        "tests/accessibility.mjs", "tests/service-quality.mjs", "tests/decode-qr.swift",
+        "tests/accessibility.mjs", "tests/service-quality.mjs", "tests/decode-qr.swift", "tests/interaction.mjs",
     )),
     *sorted((project / "docs").glob("*.md")),
 ]
