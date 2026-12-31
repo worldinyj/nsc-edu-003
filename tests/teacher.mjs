@@ -98,7 +98,7 @@ try {
   await student.getByRole("heading", { name: scene.title, exact: true }).waitFor();
   assert.ok(!(await student.getByRole("heading", { name: "교사용 수업 모드" }).isVisible()));
   assert.ok(!(await student.getByRole("link", { name: "교실 공유", exact: true }).isVisible()));
-  await student.getByRole("button", { name: "단서 보기", exact: true }).tap();
+  if (await student.locator("#hint").getAttribute("aria-pressed") !== "true") await student.locator("#hint").tap();
   await student.locator("#clues button").first().tap();
   assert.equal(await student.locator("#total-count").textContent(), "1 / 16");
   assert.deepEqual(errors, []);
