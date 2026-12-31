@@ -100,10 +100,11 @@ function renderBoard(found) {
   get("board").className = `board is-${mode}`;
   get("hint").hidden = isHeat;
   get("hint").textContent = showHints ? "단서 숨기기" : "단서 보기";
-  get("hint").setAttribute("aria-pressed", String(showHints));
+  get("hint").setAttribute("aria-expanded", String(showHints));
   get("explore").setAttribute("aria-pressed", String(!isHeat));
   get("heatmap").setAttribute("aria-pressed", String(isHeat));
-  get("clues").hidden = isHeat || !showHints;
+  get("clue-panel").hidden = isHeat || !showHints;
+  get("read-note").hidden = !selected;
 
   const pins = [];
   const blobs = [];
@@ -124,7 +125,11 @@ function renderBoard(found) {
       pins.push(pin);
     }
     if (showHints && !isHeat) {
-      const entry = action(known ? `✓ ${spot.title}` : region, "quiet", () => choose(spot), `clue-${spot.id}`);
+      const entry = make("li");
+      const button = action(known ? `단서 ${number} · ${spot.title} · 발견` : region,
+        "quiet", () => choose(spot), `clue-${spot.id}`);
+      button.setAttribute("aria-pressed", String(selected === spot));
+      entry.append(button);
       entries.push(entry);
     }
   });
@@ -205,7 +210,7 @@ function showNotes(found) {
     const empty = make("div", "empty");
     empty.append(make("p", "", isHeat
       ? "가상 참가자가 어떤 단서를 더 자주 찾았는지 비교하세요. 한 사람이 여러 단서를 선택할 수 있습니다."
-      : "그림에서 인물이나 사물을 누르면 관찰한 행동과 토론 질문이 여기에 표시됩니다."));
+      : "그림이나 단서 목록에서 단서를 고르면 관찰한 행동과 토론 질문이 여기에 표시됩니다."));
     body.append(empty);
   }
 
@@ -271,7 +276,10 @@ get("heatmap").addEventListener("click", () => setMode("heatmap"));
 get("hint").addEventListener("click", () => {
   showHints = !showHints;
   render();
-  announce(showHints ? "번호가 붙은 단서 목록을 열었습니다." : "단서 목록을 닫았습니다.");
+});
+get("read-note").addEventListener("click", event => {
+  event.preventDefault();
+  get("notebook-title").focus();
 });
 get("clues").addEventListener("keydown", event => {
   const direction = ["ArrowRight", "ArrowDown"].includes(event.key) ? 1
@@ -475,6 +483,15 @@ get("open-classroom-qr").addEventListener("click", () => {
   const picker = get("classroom-share-target");
   openShareQr(picker.value, picker.selectedOptions[0].textContent);
 });
+get("qr-address").addEventListener("click", event => {
+  const url = new URL(event.currentTarget.href);
+  if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  qrDialog.close();
+  if (url.origin === location.origin && url.pathname === location.pathname && url.hash === location.hash) {
+    event.preventDefault();
+    showRoute(true);
+  }
+});
 printQr.addEventListener("click", () => window.print());
 
 const teacherSteps = [
@@ -552,7 +569,7 @@ function renderTeacher(focusStage = false) {
     body.append(make("h3", "", "학습 목표"), make("p", "", lessonGoals[item.id]),
       make("p", "", "학생들이 선택한 장면을 열 수 있도록 링크 또는 QR을 공유하세요."));
   } else if (step === 1) {
-    body.append(make("p", "", "그림을 살펴보고 인물이나 사물을 눌러 단서를 찾아보세요."),
+    body.append(make("p", "", "그림에서 인물이나 사물을 누르거나 단서 목록에서 선택하세요."),
       make("p", "", "무엇을 직접 확인했는지 한 문장으로 적고, 추가로 확인할 점을 하나 고르세요."));
   } else if (step === 2) {
     body.append(make("p", "classroom-legend",
