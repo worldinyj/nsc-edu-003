@@ -67,6 +67,7 @@ for (const [engine, device] of [[chromium, "Pixel 7"], [webkit, "iPhone 13"]]) {
     await page.reload({ waitUntil: "domcontentloaded" });
     assert.equal(await page.locator("#teacher-stage-title").textContent(), "토론");
     await page.getByRole("link", { name: "교실 공유 화면", exact: true }).tap();
+    await page.locator("#classroom-scenes .classroom-question").last().waitFor();
     assert.equal(await page.locator("#classroom-scenes .classroom-question").count(), 16);
 
     await context.setOffline(false);
