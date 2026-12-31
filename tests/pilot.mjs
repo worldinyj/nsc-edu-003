@@ -7,6 +7,7 @@ const safari = process.env.CULTURE_SPOT_ENGINE === "webkit";
 const browser = safari ? await webkit.launch()
   : await chromium.launch({ channel: process.env.CULTURE_SPOT_CHROME_CHANNEL || undefined });
 const device = devices[safari ? "iPhone 13" : "Pixel 7"];
+const { version } = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8"));
 const site = process.env.CULTURE_SPOT_TEST_URL;
 const target = site ? new URL("./pilot.html", site).href : new URL("../dist/pilot.html", import.meta.url).href;
 const errors = [];
@@ -19,10 +20,14 @@ try {
   page.on("request", request => { if (/^https?:/.test(request.url()) && !request.url().startsWith(site ?? "file:")) external.push(request.url()); });
   if (site) {
     await page.goto(new URL("#teach", site).href);
+    await page.getByRole("link", { name: "강사 이용 안내" }).tap();
+    await page.waitForURL(target + "#instructor-guide");
+    await page.getByRole("heading", { name: "강사 이용 안내" }).waitFor();
+    await page.getByRole("link", { name: "교사용 수업 모드 열기" }).tap();
     await page.getByRole("link", { name: "파일럿 관찰 기록지" }).tap();
     await page.waitForURL(target);
   } else await page.goto(target);
-  assert.equal(await page.locator("#pilot-release").textContent(), "0.14.0");
+  assert.equal(await page.locator("#pilot-release").textContent(), version);
   assert.equal(await page.locator("#pilot-edition").textContent(), "0.12.0");
   await page.getByRole("link", { name: "수업 중 문제 해결과 문의" }).tap();
   await page.getByRole("heading", { name: "수업 중 문제 해결과 문의" }).waitFor();
