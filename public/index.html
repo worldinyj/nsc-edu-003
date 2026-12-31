@@ -6,8 +6,487 @@
   <meta name="description" content="그림에서 원자력안전문화 행동을 발견하고 가상 히트맵으로 복습하는 NSC Academy 교육 게임">
   <meta name="theme-color" content="#f5f6f1">
   <title>CULTURE SPOT | 원자력안전문화 관찰 게임</title>
-  <link rel="stylesheet" href="./style.css">
-  <script type="module" src="./app.mjs"></script>
+  <style>
+:root {
+  color-scheme: light;
+  font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  background: #f5f6f1; color: #172d28;
+  --deep: #153b31; --muted: #53665f; --line: #dce3db; --accent: #126149;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; }
+button { font: inherit; cursor: pointer; color: inherit; }
+button:focus-visible, a:focus-visible { outline: 3px solid #167e61; outline-offset: 3px; }
+h1, h2, h3, p { margin: 0; }
+.skip { position: fixed; z-index: 8; left: 12px; top: 12px; transform: translateY(-150%); background: white; padding: 12px; }
+.skip:focus { transform: none; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.top { border-bottom: 1px solid var(--line); background: #fbfcf8; }
+.top-inner, main { max-width: 1320px; margin: auto; padding-inline: clamp(16px,5vw,58px); }
+.top-inner { min-height: 68px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.brand { display: flex; gap: 10px; align-items: center; font-size: clamp(15px,3vw,20px); font-weight: 900; letter-spacing: -.055em; white-space: nowrap; }
+.brand-accent { color: #237459; margin-left: .14em; }
+.brand-mark { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 10px; background: var(--deep); }
+.brand-mark i { border: 1px solid #b9e7ce; width: 17px; height: 17px; border-radius: 50%; display: grid; place-items: center; }
+.brand-mark i::after { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #c7f4d8; }
+.quiet { border: 1px solid var(--line); border-radius: 9px; padding: 8px 12px; min-height: 44px; background: white; font-size: .86rem; font-weight: 700; }
+.quiet:hover { border-color: #6b9182; }
+.help span { display: inline-grid; place-items: center; margin-right: 3px; height: 17px; width: 17px; border: 1px solid #5d766c; border-radius: 50%; }
+.intro { margin-block: clamp(25px, 5vw, 53px) 31px; display: flex; justify-content: space-between; gap: 20px; align-items: end; }
+.kicker { display: flex; align-items: center; gap: 9px; font-size: .73rem; font-weight: 850; letter-spacing: .12em; color: var(--accent); margin-bottom: 14px; }
+.kicker span { width: 16px; border-top: 1px solid #88a498; }
+h1 { font-size: clamp(2.1rem, 5.3vw, 4.15rem); line-height: 1.08; letter-spacing: -.075em; font-weight: 850; }
+h1 span { color: #28866a; }
+.intro-copy { color: var(--muted); margin-top: 16px; font-size: .96rem; line-height: 1.55; }
+.overall { padding: 17px 19px; background: #e8eee5; border: 1px solid #dbe4d9; border-radius: 14px; display: grid; min-width: 166px; gap: 6px; }
+.overall-label { color: #37594b; font-size: .76rem; font-weight: 750; }
+.overall strong { font-size: 1.5rem; font-variant-numeric: tabular-nums; }
+progress { appearance: none; border: 0; width: 100%; height: 6px; border-radius: 8px; background: #d3ded2; color: #277a5d; }
+progress::-webkit-progress-bar { background: #d3ded2; border-radius: 8px; }
+progress::-webkit-progress-value { background: #277a5d; border-radius: 8px; }
+progress::-moz-progress-bar { background: #277a5d; border-radius: 8px; }
+.scenes h2 { font-size: .83rem; margin-bottom: 9px; }
+.scene-list { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; margin-bottom: 18px; }
+.scene { text-align: left; display: flex; align-items: center; gap: 12px; min-width: 0; border: 1px solid var(--line); border-radius: 12px; background: #fbfcf8; padding: 7px; min-height: 61px; }
+.scene[aria-pressed=true] { border-color: #348266; background: #e9f1e9; box-shadow: inset 0 0 0 1px #348266; }
+.scene img { width: 68px; height: 47px; object-fit: cover; border-radius: 6px; background: #ccdad1; }
+.scene strong, .scene small { display: block; }
+.scene strong { font-size: .91rem; }
+.scene small { font-size: .73rem; margin-bottom: 3px; color: var(--muted); }
+.scene .scene-progress { margin-inline: auto 9px; color: var(--accent); font-size: .75rem; white-space: nowrap; }
+.workspace { display: grid; grid-template-columns: minmax(0, 2.65fr) minmax(245px, 1fr); gap: 16px; align-items: start; }
+.viewer, .notebook { border-radius: 16px; border: 1px solid var(--line); background: #fcfdfa; overflow: hidden; }
+.viewer-head { display: flex; justify-content: space-between; gap: 6px; align-items: center; padding: 10px 12px; }
+.switch { display: flex; gap: 3px; padding: 3px; border-radius: 11px; background: #edf1ea; }
+.switch button { padding: 0 13px; min-height: 44px; border: 0; border-radius: 8px; background: none; font-size: .83rem; font-weight: 750; white-space: nowrap; }
+.switch button[aria-pressed=true] { color: white; background: var(--deep); }
+.hint[aria-pressed=true] { background: #e2efe6; border-color: #5a957e; }
+.board { position: relative; isolation: isolate; background: #d9e3dc; }
+.board.is-explore { cursor: crosshair; }
+.board img { display: block; width: 100%; height: auto; }
+.overlay { position: absolute; inset: 0; pointer-events: none; }
+.pin { position: absolute; transform: translate(-50%, -50%); display: grid; place-items: center; width: 44px; height: 44px; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 3px 12px #123a31a0; background: #183f33; color: white; font-weight: 850; pointer-events: auto; }
+.pin.found { background: #d6f2d9; color: #153b31; }
+.pin[aria-pressed=true] { outline: 3px solid #f7dc93; outline-offset: 3px; }
+.blob { position: absolute; width: 32%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(circle,var(--spot-color) 8%,var(--spot-color) 24%,transparent 68%); }
+.board.is-heatmap img { filter: brightness(.69) saturate(.72); }
+.board.is-heatmap .overlay { overflow: clip; }
+.board.is-heatmap .pin { background: #182d27; width: 47px; height: 44px; font-size: .77rem; }
+.board-caption { padding: 12px 14px; color: var(--muted); font-size: .83rem; display: flex; align-items: center; gap: 10px; min-height: 48px; flex-wrap: wrap; }
+.legend { background: linear-gradient(90deg,#35abdc,#f2c450,#f26446); width: 82px; height: 7px; border-radius: 9px; }
+.clues { display: flex; flex-wrap: wrap; gap: 7px; padding: 0 12px 12px; }
+.clues button { text-align: start; }
+.notebook-head { padding: 16px 17px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+.notebook-head h2 { font-size: 1.04rem; }
+.count, .tag { background: #e6f1e9; color: #245d47; padding: 5px 8px; border-radius: 6px; font-size: .73rem; font-weight: 800; }
+.notebook-body { padding: 16px; }
+.notebook-body h3 { font-size: 1.11rem; margin: 9px 0; letter-spacing: -.04em; }
+.notebook-body p { font-size: .88rem; color: var(--muted); line-height: 1.65; }
+.empty { border: 1px dashed #b8ccbf; border-radius: 10px; background: #f5f8f2; padding: 15px 12px; }
+.topic { margin-top: 12px; padding: 10px 11px; background: #f2f4ed; border-radius: 8px; }
+.topic strong { font-size: .78rem; }
+.entry-list { list-style: none; padding: 0; margin: 13px 0 0; display: grid; gap: 6px; }
+.entry-list button { width: 100%; min-height: 44px; padding: 7px 9px; border-radius: 8px; text-align: left; background: #fff; border: 1px solid var(--line); font-size: .83rem; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.entry-list button[aria-pressed=true] { border-color: #5a957e; background: #e9f2e9; }
+.entry-list b { white-space: nowrap; }
+.notebook-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 0 16px 15px; }
+.notebook-actions:empty { display: none; }
+.primary { padding: 9px 13px; min-height: 44px; border: 1px solid var(--deep); background: var(--deep); color: #fff; font-weight: 750; border-radius: 9px; }
+footer { margin: 22px 0 28px; display: flex; justify-content: space-between; gap: 10px; font-size: .75rem; color: var(--muted); }
+dialog { width: min(490px, calc(100% - 30px)); border: 1px solid var(--line); border-radius: 16px; background: #fcfdfa; color: #172d28; padding: 22px; }
+dialog::backdrop { background: #102b24a5; }
+dialog h2 { font-size: 1.24rem; margin-bottom: 12px; }
+dialog li, dialog p { margin-bottom: 9px; line-height: 1.5; }
+dialog form { display: flex; justify-content: flex-end; gap: 8px; margin-top: 17px; }
+@media (max-width: 760px) { .workspace { grid-template-columns: 1fr; } }
+@media (max-width: 480px) {
+  .intro { flex-direction: column; align-items: stretch; gap: 13px; margin-bottom: 20px; }
+  .overall { grid-template-columns: 1fr auto; align-items: center; padding: 8px 12px; }
+  .overall strong { font-size: 1.05rem; }
+  .overall progress { grid-column: 1 / -1; }
+  .scene { gap: 7px; }
+  .scene img { width: 42px; height: 42px; }
+  .scene strong { font-size: .78rem; }
+  .scene .scene-progress { margin-inline-end: 3px; }
+}
+
+</style>
+  <script>
+(() => { "use strict";
+const storageKey = "nsc-edu-003.progress.v1";
+
+function loadProgress(storage, scenes) {
+  try {
+    const saved = JSON.parse(storage.getItem(storageKey));
+    return Object.fromEntries(scenes.map(({ id, spots }) => [
+      id, spots.filter(spot => Array.isArray(saved?.[id]) && saved[id].includes(spot.id)).map(spot => spot.id),
+    ]));
+  } catch {
+    return Object.fromEntries(scenes.map(({ id }) => [id, []]));
+  }
+}
+
+function saveProgress(storage, progress) {
+  try {
+    storage.setItem(storageKey, JSON.stringify(progress));
+  } catch {
+    // Sessions still work when browser policy disables persistent storage.
+  }
+}
+
+function hitSpot(spots, x, y) {
+  let hit;
+  let closest = Infinity;
+  for (const spot of spots) {
+    const distance = ((x - spot.x) / spot.rx) ** 2 + ((y - spot.y) / spot.ry) ** 2;
+    if (distance <= 1 && distance < closest) {
+      hit = spot;
+      closest = distance;
+    }
+  }
+  return hit;
+}
+
+function percent(count, sampleSize) {
+  return Math.round(count * 100 / sampleSize);
+}
+
+const sampleSize = 40;
+
+const scenes = [
+  {
+    id: "briefing",
+    title: "작업 전 브리핑",
+    brief: "원자력 시설의 가상 작업 전 브리핑",
+    image: "./assets/briefing.webp",
+    alt: "가상의 교육 작업장에서 브리핑 중인 작업자들. 왼쪽부터 이야기하는 두 사람, 서류를 살피는 두 사람, 손을 든 사람, 휴대전화를 보는 사람이 있다.",
+    spots: [
+      {
+        id: "listen", x: 21, y: 32, rx: 12, ry: 23, count: 21,
+        cue: "왼쪽에서 마주 보는 두 사람",
+        title: "동료의 설명 듣기",
+        topic: "안전을 중시하는 의사소통",
+        observation: "왼쪽의 한 사람이 손짓하며 설명하고, 동료는 몸을 돌려 그 사람을 바라봅니다. 설명을 들은 뒤 중요한 내용을 자기 말로 확인할 수 있습니다.",
+        question: "어떤 질문을 하면 서로 같은 내용으로 이해했는지 확인할 수 있을까요?",
+      },
+      {
+        id: "check", x: 48, y: 38, rx: 10.5, ry: 18, count: 32,
+        cue: "가운데 서류와 클립보드",
+        title: "문서를 함께 대조하기",
+        topic: "업무 절차와 정보 확인",
+        observation: "가운데의 두 사람이 종이 자료와 클립보드를 함께 살핍니다. 작업 전에는 서로가 같은 자료와 기준을 사용하고 있는지 확인할 수 있습니다.",
+        question: "두 사람이 보는 자료의 내용이 다르면 어디에 알리고 무엇을 확인하면 좋을까요?",
+      },
+      {
+        id: "question", x: 65, y: 22, rx: 7, ry: 14, count: 36,
+        cue: "오른쪽 가운데 들린 손",
+        title: "질문할 기회 만들기",
+        topic: "의문을 제기하는 태도",
+        observation: "노란 조끼를 입은 사람이 손을 들었습니다. 진행자가 발언 시간을 주면 의문이나 우려를 브리핑 중에 함께 다룰 수 있습니다.",
+        question: "질문한 사람이 안심하고 설명을 이어가도록 진행자가 어떻게 반응하면 좋을까요?",
+      },
+      {
+        id: "attention", x: 84, y: 39, rx: 10, ry: 18, count: 13,
+        cue: "오른쪽 참가자의 손에 든 물건",
+        title: "중요한 설명에 주의 기울이기",
+        topic: "집중과 상호 확인",
+        observation: "오른쪽 참가자는 휴대전화 화면을 보고 있습니다. 그림만으로 무엇을 보고 있는지는 알 수 없습니다.",
+        question: "휴대전화의 사용 목적을 섣불리 단정하지 않으면서 모두가 핵심 설명을 들었는지 어떻게 확인할까요?",
+      },
+    ],
+  },
+  {
+    id: "handover",
+    title: "교대 인수인계",
+    brief: "원자력 시설의 가상 교대 인수인계",
+    image: "./assets/handover.webp",
+    alt: "가상의 교대 인수인계 회의실에서 동료들이 탁자 위 기록, 노트와 게시판을 활용해 대화하고 있다.",
+    spots: [
+      {
+        id: "handover-log", x: 24, y: 68, rx: 13, ry: 18, count: 28,
+        cue: "왼쪽 탁자에 놓인 기록",
+        title: "인수인계 기록 함께 확인하기",
+        topic: "안전을 중시하는 의사소통",
+        observation: "왼쪽 두 사람이 탁자에 놓인 자료를 함께 봅니다. 교대할 때 남은 질문과 후속 확인 사항을 기록과 함께 전달할 수 있습니다.",
+        question: "다음 근무조가 같은 상황을 이해했는지 어떤 방식으로 확인할까요?",
+      },
+      {
+        id: "note", x: 46, y: 64, rx: 9, ry: 16, count: 15,
+        cue: "가운데 왼쪽 노트에 기록하는 사람",
+        title: "후속 확인 사항 적어 두기",
+        topic: "기록과 업무 연속성",
+        observation: "참가자가 펼친 노트에 내용을 적습니다. 교대 후 확인할 일이 있다면 기록에 대상, 확인 시점과 담당을 남길 수 있습니다.",
+        question: "개인 노트에 적은 내용을 다음 근무조도 확인해야 한다면 어디에 공유하면 좋을까요?",
+      },
+      {
+        id: "shared-board", x: 68, y: 28, rx: 12, ry: 16, count: 34,
+        cue: "게시판의 메모를 가리키는 두 사람",
+        title: "공용 게시판에서 정보 공유하기",
+        topic: "투명한 정보 공유",
+        observation: "한 사람이 게시판의 메모를 가리키고, 동료는 그쪽을 바라봅니다. 공용 게시판을 쓰면 구성원들이 같은 항목을 보고 이야기할 수 있습니다.",
+        question: "게시한 정보의 변경과 최신 상태를 팀이 함께 알 수 있도록 어떻게 관리하면 좋을까요?",
+      },
+      {
+        id: "invite", x: 91, y: 36, rx: 8, ry: 22, count: 19,
+        cue: "오른쪽 출입문 근처에 서 있는 사람",
+        title: "발언 기회 넓히기",
+        topic: "존중하는 업무환경",
+        observation: "오른쪽에 서 있는 사람은 다른 쪽을 바라봅니다. 그림만으로 어떤 의견이 있는지, 대화를 들었는지 알 수 없습니다.",
+        question: "진행자는 참석자의 태도를 추정하지 않고 어떻게 발언 기회를 고르게 줄 수 있을까요?",
+      },
+    ],
+  },
+];
+
+
+const get = id => document.getElementById(id);
+const storage = {
+  getItem: key => window.localStorage.getItem(key),
+  setItem: (key, value) => window.localStorage.setItem(key, value),
+};
+const progress = loadProgress(storage, scenes);
+const maxTotal = scenes.reduce((sum, scene) => sum + scene.spots.length, 0);
+let scene = scenes[0];
+let mode = "explore";
+let showHints = false;
+let selected = null;
+
+function make(tag, className, label) {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  if (label !== undefined) element.textContent = label;
+  return element;
+}
+
+function action(label, className, onClick, focusKey) {
+  const element = make("button", className, label);
+  element.type = "button";
+  if (focusKey) element.dataset.focus = focusKey;
+  element.addEventListener("click", onClick);
+  return element;
+}
+
+function announce(message) {
+  get("announce").textContent = message;
+}
+
+function setMode(next) {
+  mode = next;
+  selected = null;
+  render();
+  if (next === "heatmap") announce(`가상 참가자 ${sampleSize}명의 예시 선택 비율입니다.`);
+}
+
+function choose(spot) {
+  selected = spot;
+  if (mode === "explore") {
+    const found = progress[scene.id];
+    if (!found.includes(spot.id)) {
+      found.push(spot.id);
+      saveProgress(storage, progress);
+    }
+    const completed = found.length === scene.spots.length ? " 장면 탐색을 완료했습니다." : "";
+    announce(`${spot.title}. ${spot.observation} ${found.length}개 발견.${completed}`);
+  } else {
+    announce(`${spot.title}. ${spot.count}명, ${percent(spot.count, sampleSize)}퍼센트.`);
+  }
+  render();
+}
+
+function renderSceneButtons() {
+  get("scene-list").replaceChildren(...scenes.map((item, index) => {
+    const button = action("", "scene", () => {
+      scene = item;
+      selected = null;
+      render();
+      announce(`${item.title} 장면을 열었습니다.`);
+    }, `scene-${item.id}`);
+    button.setAttribute("aria-pressed", String(item === scene));
+    const thumbnail = make("img");
+    thumbnail.src = item.image;
+    thumbnail.alt = "";
+    const label = make("span");
+    label.append(make("small", "", `장면 ${String(index + 1).padStart(2, "0")}`), make("strong", "", item.title));
+    const count = progress[item.id].length;
+    const amount = make("span", "scene-progress", `${count}/${item.spots.length}`);
+    amount.setAttribute("aria-label", `${item.spots.length}개 중 ${count}개 발견`);
+    button.append(thumbnail, label, amount);
+    return button;
+  }));
+}
+
+function renderBoard(found) {
+  const image = get("scene-image");
+  if (image.getAttribute("src") !== scene.image) {
+    image.alt = scene.alt;
+    image.src = scene.image;
+  }
+  const isHeat = mode === "heatmap";
+  get("board").className = `board is-${mode}`;
+  get("hint").hidden = isHeat;
+  get("hint").textContent = showHints ? "단서 숨기기" : "단서 보기";
+  get("hint").setAttribute("aria-pressed", String(showHints));
+  get("explore").setAttribute("aria-pressed", String(!isHeat));
+  get("heatmap").setAttribute("aria-pressed", String(isHeat));
+  get("clues").hidden = isHeat || !showHints;
+
+  const pins = [];
+  const blobs = [];
+  const entries = [];
+  scene.spots.forEach((spot, index) => {
+    const known = found.includes(spot.id);
+    const number = index + 1;
+    const region = `단서 ${number} · ${spot.cue}`;
+    const ratio = percent(spot.count, sampleSize);
+    if (isHeat) {
+      const blob = make("div", "blob");
+      blob.style.insetInlineStart = `${spot.x}%`;
+      blob.style.top = `${spot.y}%`;
+      blob.style.setProperty("--spot-color", ratio >= 75 ? "#ff754eea" : ratio >= 40 ? "#f8c854dd" : "#46b7e5d9");
+      blobs.push(blob);
+    }
+    if (isHeat || showHints || known) {
+      const pin = action(isHeat ? `${ratio}%` : known ? "✓" : number,
+        known && !isHeat ? "pin found" : "pin", () => choose(spot), `pin-${spot.id}`);
+      pin.style.left = `${spot.x}%`;
+      pin.style.top = `${spot.y}%`;
+      pin.setAttribute("aria-label", isHeat ? `${spot.title} ${ratio}퍼센트` : known ? `발견한 단서 · ${spot.title}` : region);
+      pin.setAttribute("aria-pressed", String(selected === spot));
+      pins.push(pin);
+    }
+    if (showHints && !isHeat) {
+      const entry = action(known ? `✓ ${spot.title}` : region, "quiet", () => choose(spot), `clue-${spot.id}`);
+      entries.push(entry);
+    }
+  });
+  get("overlay").replaceChildren(...blobs, ...pins);
+  get("clues").replaceChildren(...entries);
+  const caption = get("board-caption");
+  if (isHeat) {
+    const legend = make("span", "legend");
+    legend.setAttribute("aria-hidden", "true");
+    caption.replaceChildren(make("span", "tag", "가상 응답"), make("span", "", "낮음"), legend,
+      make("span", "", "높음"), make("span", "", "낮음 <40% · 중간 40–74% · 높음 ≥75%"));
+  } else {
+    caption.textContent = `${scene.brief} · 단서 ${scene.spots.length}개`;
+  }
+}
+
+function showNotes(found) {
+  const isHeat = mode === "heatmap";
+  get("notebook-title").textContent = isHeat ? "가상 응답 분포" : "관찰 노트";
+  get("scene-count").textContent = isHeat ? `가상 ${sampleSize}명` : `${found.length} / ${scene.spots.length} 발견`;
+  const body = get("notebook-body");
+  const actions = get("notebook-actions");
+  body.replaceChildren();
+  actions.replaceChildren();
+  if (selected) {
+    body.append(make("span", "tag", selected.topic), make("h3", "", selected.title),
+      make("p", "", selected.observation));
+    const detail = make("div", "topic");
+    if (isHeat) {
+      detail.append(make("strong", "", `가상 ${sampleSize}명 중 ${selected.count}명 선택 · ${percent(selected.count, sampleSize)}%`));
+    }
+    detail.append(make("p", "", selected.question));
+    body.append(detail);
+  } else {
+    const empty = make("div", "empty");
+    empty.append(make("p", "", isHeat
+      ? "가상 참가자가 어떤 단서를 더 자주 찾았는지 비교하세요. 한 사람이 여러 단서를 선택할 수 있습니다."
+      : "그림에서 인물이나 사물을 누르면 관찰한 행동과 토론 질문이 여기에 표시됩니다."));
+    body.append(empty);
+  }
+
+  const available = isHeat
+    ? [...scene.spots].sort((a, b) => b.count - a.count)
+    : found.map(id => scene.spots.find(spot => spot.id === id));
+  if (available.length) {
+    const list = make("ul", "entry-list");
+    for (const spot of available) {
+      const item = make("li");
+      const button = action("", "", () => choose(spot), `note-${spot.id}`);
+      button.append(make("span", "", spot.title), make("b", "", isHeat ? `${percent(spot.count, sampleSize)}%` : "✓"));
+      button.setAttribute("aria-pressed", String(selected === spot));
+      item.append(button);
+      list.append(item);
+    }
+    body.append(list);
+  }
+  if (!isHeat && found.length === scene.spots.length) {
+    const next = action("가상 히트맵 보기", "primary", () => {
+      setMode("heatmap");
+      get("heatmap").focus();
+    });
+    actions.append(next);
+  }
+  if (!isHeat && found.length) {
+    actions.append(action("이 장면 다시 탐색", "quiet", () => {
+      get("reset-dialog").returnValue = "";
+      get("reset-dialog").showModal();
+    }, "reset"));
+  }
+}
+
+function render() {
+  const focusKey = document.activeElement?.dataset.focus;
+  const found = progress[scene.id];
+  const total = Object.values(progress).reduce((sum, ids) => sum + ids.length, 0);
+  get("total-count").textContent = `${total} / ${maxTotal}`;
+  get("total-progress").max = maxTotal;
+  get("total-progress").value = total;
+  renderSceneButtons();
+  renderBoard(found);
+  showNotes(found);
+  if (focusKey) document.querySelector(`[data-focus="${CSS.escape(focusKey)}"]`)?.focus({ preventScroll: true });
+}
+
+get("board").addEventListener("click", event => {
+  if (mode !== "explore" || event.target.closest("button")) return;
+  const box = get("scene-image").getBoundingClientRect();
+  if (!box.width || !box.height) return;
+  const spot = hitSpot(scene.spots, (event.clientX - box.left) * 100 / box.width,
+    (event.clientY - box.top) * 100 / box.height);
+  if (spot) {
+    choose(spot);
+  } else {
+    const message = "이 위치에는 단서가 없습니다. 인물의 손짓이나 들고 있는 물건을 살펴보세요.";
+    get("board-caption").textContent = message;
+    announce(message);
+  }
+});
+get("explore").addEventListener("click", () => setMode("explore"));
+get("heatmap").addEventListener("click", () => setMode("heatmap"));
+get("hint").addEventListener("click", () => {
+  showHints = !showHints;
+  render();
+  announce(showHints ? "번호가 붙은 단서 목록을 열었습니다." : "단서 목록을 닫았습니다.");
+});
+get("clues").addEventListener("keydown", event => {
+  const direction = ["ArrowRight", "ArrowDown"].includes(event.key) ? 1
+    : ["ArrowLeft", "ArrowUp"].includes(event.key) ? -1 : 0;
+  if (!direction) return;
+  const buttons = Array.from(get("clues").querySelectorAll("button"));
+  const active = buttons.indexOf(document.activeElement);
+  if (active < 0) return;
+  event.preventDefault();
+  buttons[(active + direction + buttons.length) % buttons.length].focus();
+});
+get("help").addEventListener("click", () => get("help-dialog").showModal());
+get("reset-dialog").addEventListener("close", () => {
+  if (get("reset-dialog").returnValue !== "reset") return;
+  progress[scene.id] = [];
+  saveProgress(storage, progress);
+  selected = null;
+  render();
+  get("explore").focus();
+  announce("현재 장면의 진행을 초기화했습니다.");
+});
+
+render();
+
+})();
+</script>
 </head>
 <body>
   <a class="skip" href="#main">게임으로 건너뛰기</a>

@@ -25,7 +25,7 @@ builder_files = [
     *files,
     *(project / name for name in (
         "package.json", "package-lock.json", "metadata.json", ".gitignore", "README.md",
-        "scripts/build.mjs", "scripts/serve.mjs", "scripts/package.py",
+        "scripts/build.mjs", "scripts/serve.mjs", "scripts/package.py", "src/index.html",
         "tests/engine.test.mjs", "tests/browser.mjs",
     )),
     *sorted((project / "docs").glob("*.md")),
@@ -36,7 +36,7 @@ with ZipFile(builder, "w") as archive:
         archive.writestr(ZipInfo(name, (2026, 12, 31, 0, 0, 0)), path.read_bytes(), compress_type=ZIP_DEFLATED)
 with ZipFile(builder) as archive:
     assert archive.testzip() is None
-    assert {"package.json", "public/index.html", "scripts/serve.mjs"} <= set(archive.namelist())
+    assert {"package.json", "public/index.html", "scripts/serve.mjs", "src/index.html"} <= set(archive.namelist())
 builder_digest = sha256(builder.read_bytes()).hexdigest()
 with (release / "SHA256SUMS.txt").open("a", encoding="utf-8") as manifest:
     manifest.write(f"{builder_digest}  {builder.name}\n")
