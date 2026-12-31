@@ -28,8 +28,8 @@ test("복구 시 중복·미등록 단서를 무시하며 스토리지 오류를
   const saved = { briefing: ["listen", "invalid", "listen"], handover: "invalid" };
   let payload;
   saveProgress({ setItem: (key, value) => { assert.equal(key, storageKey); payload = value; } }, saved);
-  assert.deepEqual(loadProgress({ getItem: () => payload }, scenes), { briefing: ["listen"], handover: [], "raising-concerns": [] });
-  assert.deepEqual(loadProgress({ getItem: () => "{" }, scenes), { briefing: [], handover: [], "raising-concerns": [] });
+  assert.deepEqual(loadProgress({ getItem: () => payload }, scenes), { briefing: ["listen"], handover: [], "raising-concerns": [], "operating-experience": [] });
+  assert.deepEqual(loadProgress({ getItem: () => "{" }, scenes), { briefing: [], handover: [], "raising-concerns": [], "operating-experience": [] });
   assert.doesNotThrow(() => saveProgress({ setItem: () => { throw Error("blocked"); } }, saved));
 });
 test("가상 응답 비율을 단서별로 계산한다", () => {
@@ -38,9 +38,9 @@ test("가상 응답 비율을 단서별로 계산한다", () => {
   assert.equal(percent(40, 40), 100);
 });
 
-test("열두 단서 각각에 근거 확인, 세 가지 응답과 토론이 있다", () => {
+test("열여섯 단서 각각에 근거 확인, 세 가지 응답과 토론이 있다", () => {
   const lessons = scenes.flatMap(scene => scene.spots.map(spot => spot.lesson));
-  assert.equal(lessons.length, 12);
+  assert.equal(lessons.length, 16);
   for (const lesson of lessons) {
     for (const field of ["concept", "check", "situation", "discussion"]) assert.ok(lesson[field].trim());
     assert.equal(lesson.choices.length, 3);
@@ -55,5 +55,13 @@ test("기존 두 장면을 마친 기록을 복구하고 새 장면의 진행을
     [scene.id, scene.spots.map(spot => spot.id)]
   ));
   const restored = loadProgress({ getItem: () => JSON.stringify(legacy) }, scenes);
-  assert.deepEqual(restored, { ...legacy, "raising-concerns": [] });
+  assert.deepEqual(restored, { ...legacy, "raising-concerns": [], "operating-experience": [] });
+});
+
+test("v0.3의 탐색 기록 12개를 복구하고 네 번째 장면을 미탐색으로 설정한다", () => {
+  const previous = Object.fromEntries(scenes.slice(0, 3).map(scene =>
+    [scene.id, scene.spots.map(spot => spot.id)]
+  ));
+  const restored = loadProgress({ getItem: () => JSON.stringify(previous) }, scenes);
+  assert.deepEqual(restored, { ...previous, "operating-experience": [] });
 });

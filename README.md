@@ -1,6 +1,6 @@
 # CULTURE SPOT
 
-NSC-EDU-003 · 그림 속 원자력안전문화 행동 찾기와 가상 히트맵을 결합한 NSC Academy 웹게임입니다. 작업 전 브리핑, 교대 인수인계, 우려 제기와 답변의 세 장면에서 각각 네 가지 관찰 단서를 찾습니다.
+NSC-EDU-003 · 그림 속 원자력안전문화 행동 찾기와 가상 히트맵을 결합한 NSC Academy 웹게임입니다. 작업 전 브리핑, 교대 인수인계, 우려 제기와 답변, 운전경험 학습 회의의 네 장면에서 각각 네 가지 관찰 단서를 찾습니다.
 
 [공개 게임 열기](https://culture-spot.ai.studio/)
 
@@ -21,8 +21,8 @@ v0.2에서는 각 단서의 **판단 연습**에서 대응을 선택하고 근�
 - [배포 및 운영 안내](docs/RELEASE.md)
 - [이미지 제작 기록](docs/ART.md)
 - [Google AI Studio Build 배포 절차](docs/GOOGLE_AI_STUDIO.md)
-- [Google AI Studio Build용 소스 ZIP](release/culture-spot-v0.3.0-ai-studio-source.zip)
-- [정적 웹 ZIP](release/culture-spot-v0.3.0.zip)
+- [Google AI Studio Build용 소스 ZIP](release/culture-spot-v0.4.0-ai-studio-source.zip)
+- [정적 웹 ZIP](release/culture-spot-v0.4.0.zip)
 
 ## 검증 및 패키징
 

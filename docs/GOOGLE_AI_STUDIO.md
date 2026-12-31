@@ -8,18 +8,18 @@ NSC-EDU-003 CULTURE SPOT은 Google AI Studio의 **Build 모드 웹앱**으로 �
 
 ## 기존 앱에 콘텐츠 강화본 적용
 
-[v0.3 소스 ZIP](../release/culture-spot-v0.3.0-ai-studio-source.zip)의 파일을 기존 편집기의 코드와 대조해 적용한다. 게임 원본은 `src/index.html`, `public/app.mjs`, `public/scenes.mjs`, `public/style.css`에 있으며 `npm run build`로 인라인 배포 HTML을 다시 생성한다. 기존 편집기의 빌드가 이 경로를 지원하도록 ZIP의 `scripts/build.mjs`도 함께 확인한다. 기존 앱에서 세 장면과 판단 연습이 표시되는지 확인한 뒤 같은 게시 주소를 갱신할 수 있다.
+[v0.4 소스 ZIP](../release/culture-spot-v0.4.0-ai-studio-source.zip)의 파일을 기존 편집기의 코드와 대조해 적용한다. 게임 원본은 `src/index.html`, `public/app.mjs`, `public/scenes.mjs`, `public/style.css`에 있으며 `npm run build`로 인라인 배포 HTML을 다시 생성한다. 기존 편집기의 빌드가 이 경로를 지원하도록 ZIP의 `scripts/build.mjs`도 함께 확인한다. 기존 앱에서 네 장면과 판단 연습이 표시되는지 확인한 뒤 같은 게시 주소를 갱신할 수 있다.
 
 ## 처음 가져오는 경우
 
-1. [Build용 소스 ZIP](../release/culture-spot-v0.3.0-ai-studio-source.zip)을 풀고, 루트에 들어 있는 파일을 003 전용 GitHub 저장소에 올린다.
+1. [Build용 소스 ZIP](../release/culture-spot-v0.4.0-ai-studio-source.zip)을 풀고, 루트에 들어 있는 파일을 003 전용 GitHub 저장소에 올린다.
 2. Build 시작 화면의 입력창에서 **파일 추가(+) → Import from GitHub**를 선택한다. 해당 저장소를 가져와 앱 이름을 **CULTURE SPOT**으로 설정한다. [Google Build 공식 가이드](https://ai.google.dev/gemini-api/docs/aistudio-build-mode)
-3. Preview에서 두 그림과 열두 개의 단서를 확인한다. 가상 히트맵, 모바일 레이아웃, 새로고침 후 복구를 점검한다.
+3. Preview에서 두 그림과 열여섯 개의 단서를 확인한다. 가상 히트맵, 모바일 레이아웃, 새로고침 후 복구를 점검한다.
 4. Preview 확인 후 AI Studio의 **Publish**에서 대상 Google Cloud 프로젝트와 게시 범위를 확인하고 배포한다. 생성된 주소를 대상 참가자의 브라우저에서 열어 3단계 검증을 반복한다.
 
 ## Build에서 실행 확인이 필요할 때 쓰는 요청
 
-> 가져온 NSC-EDU-003 CULTURE SPOT 웹앱의 Preview를 실행해 주세요. `npm run dev`로 미리 보고, `npm run build`와 `npm start`로 운영 시작을 확인해 주세요. 게임 동작, 한글 문구, 이미지, 열두 단서 좌표, 가상 참가자 40명이 분모인 히트맵을 유지해 주세요. 서버는 환경변수 PORT를 사용합니다. Preview에서 세 장면, 히트맵과 새로고침 후 진행 복구를 확인한 뒤 검증 결과를 알려 주세요.
+> 가져온 NSC-EDU-003 CULTURE SPOT 웹앱의 Preview를 실행해 주세요. `npm run dev`로 미리 보고, `npm run build`와 `npm start`로 운영 시작을 확인해 주세요. 게임 동작, 한글 문구, 이미지, 열여섯 단서 좌표, 가상 참가자 40명이 분모인 히트맵을 유지해 주세요. 서버는 환경변수 PORT를 사용합니다. Preview에서 네 장면, 히트맵과 새로고침 후 진행 복구를 확인한 뒤 검증 결과를 알려 주세요.
 
 ## 로컬 검증
 

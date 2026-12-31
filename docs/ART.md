@@ -1,6 +1,6 @@
 # 장면 이미지 제작 기록
 
-내장 ImageGen으로 세 장면을 생성했다. 해설에 등장하는 몸짓과 사물을 직접 검토한 뒤, 장면별 단서 좌표를 지정했다. 서비스용 WebP 자산은 `public/assets/`에 있다.
+서비스에 사용하는 삽화는 내장 ImageGen으로 제작했다. 해설에 등장하는 몸짓과 사물을 직접 검토한 뒤, 장면별 단서 좌표를 지정했다. 서비스용 WebP 자산은 `public/assets/`에 있다.
 
 ## 작업 전 브리핑
 
@@ -20,3 +20,9 @@
 자산 `public/assets/raising-concerns.webp`
 
 > Create one fresh landscape 3:2 environment illustration for CULTURE SPOT, a Korean nuclear safety culture training game. Polished semi-realistic editorial digital painting close to photographic realism, clean details, understated cool teal gray office, warm wooden countertop, natural daylight, East Asian Korean adults in navy industrial work jackets with pale reflective strips, fictional administrative training room. Design a single coherent image with FOUR physically separated, unmistakable clue clusters, optimized for a 390px mobile screen, use prominent gestures and props. (1) Far left/top at around x 20%, y 32%, a standing Korean woman with orange safety vest raises an open palm while speaking, with a seated teammate turned towards her; their arrangement reads as someone given a chance to voice concern. (2) Center-left near x 43%, y 69%, two participants sit at a table, one visibly points to a pair of different printed sheets on the table while the other follows the pointing finger; make this tabletop cluster large and distinct. (3) Center-right near x 69%, y 30%, a standing team lead is visibly clipping a green blank note onto a wall follow-up board with a simple graphic calendar grid and a nearby colleague looking at it; no readable writing. (4) Far right/bottom near x 87%, y 72%, a large teal wall- or sideboard-mounted confidential submissions box with a clear horizontal mail slot, next to a standing person visibly holding a plain sealed envelope close to the slot. Place those objects against a separate right side section of the room. Make all clusters visible and leave comfortable margins around image edge for hotspot targeting. No headings, text, signage glyphs, numbers, logos, watermarks, borders, UI, arrows, callouts, speech balloons, nuclear facility equipment, or sensitive details. Do not create panels or split screen. Wide eye-level composition of one administrative workplace scene.
+
+## 운전경험 학습 회의
+
+자산 `public/assets/operating-experience.webp`
+
+> Scientific-educational illustration, 3:2 landscape, polished editorial painterly photorealism, clean fictional Korean nuclear safety culture classroom used for operating experience learning. Natural daylight, navy workwear with restrained teal accents. Four distinct activities in a single coherent wide angle scene: LEFT (x 21%) a small printed picture of an ordinary meeting room and paper notes are laid on a desk, a Korean instructor pointing to the print while two colleagues look; CENTER-LEFT (x 41%) a female worker points to one of two visibly separate groups of very plain nontext yellow and blue sticky notes on a matte planning wall; CENTER-RIGHT (x 66%) a Korean man at the table writes an action card with a pen, a separately visible second colleague watches; RIGHT (x 86%) two Korean staff beside a simple calendar-like grid and three big blank status cards, one person moving a turquoise card on the board and the other discussing it. Subjects and objects spatially separable for interactive hotspots, no collage dividers. Show authentic hand gestures, natural gloves-free office environment, no legible text, no logos, no watermark, no software controls, no operational systems or actual facility floor plan.
