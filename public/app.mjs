@@ -2,7 +2,15 @@ import { scenes, sampleSize } from "./scenes.mjs";
 import { hitSpot, loadProgress, loadStudy, percent, saveProgress, saveStudy } from "./engine.mjs";
 import { classroomOrigin, courseContents, followUpCases, lessonFormats, normalizeGroupCounts, readRoleRoute, roleRoute, sceneAssessments } from "./course.mjs";
 
+import { connectGameSound } from "./sound.mjs";
+
 const get = id => document.getElementById(id);
+const sound = connectGameSound({
+  musicButton: get("sound-music"),
+  effectsButton: get("sound-effects"),
+  status: get("sound-status"),
+  isStudentScreen: () => ["main", "student", "role-practice"].some(id => !get(id).hidden),
+});
 const storage = {
   getItem: key => window.localStorage.getItem(key),
   setItem: (key, value) => window.localStorage.setItem(key, value),
@@ -79,6 +87,7 @@ function choose(spot) {
     if (!found.includes(spot.id)) {
       found.push(spot.id);
       reportStorage(saveProgress(storage, progress));
+      sound.playEffect(found.length === scene.spots.length ? "complete" : "clue");
     }
     const completed = found.length === scene.spots.length ? " 장면 탐색을 완료했습니다." : "";
     announce(`${spot.title}. ${spot.observation} ${found.length}개 발견.${completed}`);
@@ -352,7 +361,9 @@ function assessmentContent(item, mode) {
     checkpoints.append(...criteria.map(({ complete }) => make("li", "", complete)));
     const completion = make("span", "dori dori-complete");
     completion.setAttribute("aria-hidden", "true");
-    feedback.append(make("summary", "", "응답 예시로 점검하기"), completion, make("p", "", example), checkpoints);
+    const reveal = make("summary", "", "응답 예시로 점검하기");
+    reveal.addEventListener("click", () => { if (!feedback.open) sound.playEffect("review"); });
+    feedback.append(reveal, completion, make("p", "", example), checkpoints);
     result.append(feedback);
   }
   return result;
@@ -710,6 +721,7 @@ function showRoute(focus = false) {
   get("student").hidden = !isStudent;
   get("teach").hidden = !isTeacher;
   get("role-practice").hidden = !role;
+  sound.syncRoute();
   get("help").hidden = main.hidden;
   get("open-classroom").hidden = isClassroom || isTeacher || isStudent || Boolean(directScene || role);
   get("direct-scene").hidden = !directScene;

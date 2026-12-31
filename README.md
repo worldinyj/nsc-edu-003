@@ -27,6 +27,7 @@ PORT=8733 npm start
 - [제품 및 기술 설계](docs/DESIGN.md)
 - [단계별 콘텐츠 강화 및 15분 수업 진행안](docs/CONTENT_EXPANSION.md)
 - [이미지 제작 기록](docs/ART.md)
+- [소리 설정 및 제작 기록](docs/SOUND.md)
 - [Google AI Studio Build 배포 절차](docs/GOOGLE_AI_STUDIO.md)
 
 ## 검증 및 패키징

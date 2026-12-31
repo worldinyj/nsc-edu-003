@@ -6,7 +6,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const build = process.argv[3]
   ? pathToFileURL(resolve(process.argv[3]) + "/")
   : new URL("../dist/", import.meta.url);
-const extensions = new Set([".html", ".css", ".mjs", ".js", ".webp", ".png"]);
+const extensions = new Set([".html", ".css", ".mjs", ".js", ".webp", ".png", ".mp3"]);
 const assets = (await readdir(build, { recursive: true, withFileTypes: true }))
   .filter(entry => entry.isFile())
   .map(entry => relativePath(fileURLToPath(build), resolve(entry.parentPath, entry.name)))

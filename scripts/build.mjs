@@ -4,9 +4,9 @@ import { Script } from "node:vm";
 const publicFiles = new URL("../public/", import.meta.url);
 const template = new URL("../src/index.html", import.meta.url);
 const dist = new URL("../dist/", import.meta.url);
-const [html, css, engine, scenes, course, app] = await Promise.all([
+const [html, css, engine, scenes, course, sound, app] = await Promise.all([
   readFile(template, "utf8"),
-  ...["style.css", "engine.mjs", "scenes.mjs", "course.mjs", "app.mjs"].map(name =>
+  ...["style.css", "engine.mjs", "scenes.mjs", "course.mjs", "sound.mjs", "app.mjs"].map(name =>
     readFile(new URL(name, publicFiles), "utf8")
   ),
 ]);
@@ -20,6 +20,7 @@ const script = [
   engine.replace(/^export /gm, ""),
   scenes.replace(/^export /gm, ""),
   course.replace(/^export /gm, ""),
+  sound.replace(/^export /gm, ""),
   app.replace(/^import .*\n/gm, ""),
   "})();",
 ].join("\n").replace(/<\/script/gi, "<\\/script");

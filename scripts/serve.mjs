@@ -15,6 +15,7 @@ const mime = {
   ".mjs": "text/javascript; charset=utf-8",
   ".webp": "image/webp",
   ".png": "image/png",
+  ".mp3": "audio/mpeg",
 };
 const pilot = process.argv.includes("--pilot");
 const files = new Map();
@@ -51,6 +52,24 @@ const server = createServer((request, response) => {
     response.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" }).end("Not found");
     return;
   }
+  const media = file.type === "audio/mpeg";
+  const range = media && /^bytes=(\d*)-(\d*)$/.exec(request.headers.range ?? "");
+  if (range) {
+    const length = file.data.length;
+    const [, first, last] = range;
+    const start = first ? Number(first) : Math.max(0, length - Number(last));
+    const end = first && last ? Math.min(Number(last), length - 1) : length - 1;
+    if (start >= length || start > end) {
+      response.writeHead(416, { "Content-Range": `bytes */${length}` }).end();
+      return;
+    }
+    const piece = file.data.subarray(start, end + 1);
+    response.writeHead(206, { "Content-Type": file.type, "Accept-Ranges": "bytes",
+      "Content-Range": `bytes ${start}-${end}/${length}`, "Content-Length": piece.length,
+      "Cache-Control": "no-cache", "X-Content-Type-Options": "nosniff" });
+    response.end(request.method === "HEAD" ? undefined : piece);
+    return;
+  }
   const gzipAccepted = (request.headers["accept-encoding"] ?? "").split(",").some(value => {
     const [coding, quality = "q=1"] = value.trim().toLowerCase().split(";");
     return (coding === "gzip" || coding === "*") && Number(quality.trim().slice(2)) > 0;
@@ -60,6 +79,7 @@ const server = createServer((request, response) => {
   response.writeHead(200, {
     "Content-Type": file.type,
     "Content-Length": data.length,
+    ...(media && { "Accept-Ranges": "bytes" }),
     ...(file.gzip && { Vary: "Accept-Encoding" }),
     ...(compressed && { "Content-Encoding": "gzip" }),
     "Cache-Control": "no-cache",

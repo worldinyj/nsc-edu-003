@@ -404,3 +404,18 @@ dialog form { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8p
   .dori-banner .dori { margin-inline-start: auto; }
   .dori-teacher .dori { width: 60px; }
 }
+
+.top-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.sound-settings { position: relative; }
+.sound-settings summary { cursor: pointer; align-content: center; }
+.sound-panel {
+  position: absolute; z-index: 5; inset-inline-end: 0; inset-block-start: calc(100% + 5px);
+  display: grid; gap: 6px; width: min(11rem, calc(100vw - 32px)); padding: 8px;
+  border: 1px solid var(--line); border-radius: 9px; background: #fff; box-shadow: 0 6px 20px #153b3122;
+}
+.sound-panel button[aria-pressed="true"] { background: #e0eee4; border-color: #347661; }
+.sound-help, #sound-status { font-size: .76rem; color: var(--muted); line-height: 1.35; }
+#sound-status:empty { display: none; }
+@media (max-width: 580px) {
+  .sound-panel { position: static; margin-top: 5px; width: min(11rem, calc(100vw - 32px)); }
+}
