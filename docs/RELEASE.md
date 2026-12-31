@@ -1,8 +1,10 @@
-# CULTURE SPOT v0.4.0 배포와 검증
+# CULTURE SPOT v0.5.0 배포와 검증
 
-공개 운영 주소는 [CULTURE SPOT](https://culture-spot.ai.studio/)이다. 기존 Google AI Studio Build 앱을 사용해 같은 주소에서 v0.4.0을 게시했다.
+공개 운영 주소는 [CULTURE SPOT](https://culture-spot.ai.studio/)이다. 기존 Google AI Studio Build 앱을 사용해 같은 주소에서 v0.5.0을 게시했다.
 
 ## 콘텐츠
+
+- [교실 공유](https://culture-spot.ai.studio/#classroom)에서 네 장면의 핵심 단서 16개, 가상 히트맵, 토론 질문을 한곳에서 확인한다.
 
 - 첫 화면에 ‘그림에서 찾는 원자력안전문화’를 표시한다.
 - 작업 전 브리핑, 교대 인수인계, 우려 제기와 답변, 운전경험 학습 회의의 단서 16개에 추가 확인 포인트, 공통언어 연결, 판단 연습과 토론을 제공한다.
@@ -19,7 +21,7 @@
 ## 재현과 배포
 
 - [Google AI Studio 배포 절차](GOOGLE_AI_STUDIO.md)
-- [정적 배포 ZIP](../release/culture-spot-v0.4.0.zip) · [AI Studio 소스 ZIP](../release/culture-spot-v0.4.0-ai-studio-source.zip) · [SHA-256](../release/SHA256SUMS.txt)
+- [정적 배포 ZIP](../release/culture-spot-v0.5.0.zip) · [AI Studio 소스 ZIP](../release/culture-spot-v0.5.0-ai-studio-source.zip) · [SHA-256](../release/SHA256SUMS.txt)
 
 배포 HTML에 CSS와 JavaScript를 내장했다. WebP 네 장은 기존 상대 경로로 제공하며 별도 API 키나 런타임 의존성은 없다. `npm run build`는 편집용 소스에서 `public/index.html`과 `dist/`를 생성한다.
 

@@ -78,6 +78,14 @@ function renderSceneButtons() {
   }));
 }
 
+function makeHeatBlob(spot, ratio) {
+  const blob = make("div", "blob");
+  blob.style.insetInlineStart = `${spot.x}%`;
+  blob.style.top = `${spot.y}%`;
+  blob.style.setProperty("--spot-color", ratio >= 75 ? "#ff754eea" : ratio >= 40 ? "#f8c854dd" : "#46b7e5d9");
+  return blob;
+}
+
 function renderBoard(found) {
   const image = get("scene-image");
   if (image.getAttribute("src") !== scene.image) {
@@ -101,13 +109,7 @@ function renderBoard(found) {
     const number = index + 1;
     const region = `단서 ${number} · ${spot.cue}`;
     const ratio = percent(spot.count, sampleSize);
-    if (isHeat) {
-      const blob = make("div", "blob");
-      blob.style.insetInlineStart = `${spot.x}%`;
-      blob.style.top = `${spot.y}%`;
-      blob.style.setProperty("--spot-color", ratio >= 75 ? "#ff754eea" : ratio >= 40 ? "#f8c854dd" : "#46b7e5d9");
-      blobs.push(blob);
-    }
+    if (isHeat) blobs.push(makeHeatBlob(spot, ratio));
     if (isHeat || showHints || known) {
       const pin = action(isHeat ? `${ratio}%` : known ? "✓" : number,
         known && !isHeat ? "pin found" : "pin", () => choose(spot), `pin-${spot.id}`);
@@ -289,4 +291,98 @@ get("reset-dialog").addEventListener("close", () => {
   announce("현재 장면의 진행을 초기화했습니다.");
 });
 
+function classroomMap(item) {
+  const map = make("div", "board is-heatmap classroom-map");
+  const image = make("img");
+  image.src = item.image;
+  image.alt = item.alt;
+  image.width = 1536;
+  image.height = 1024;
+  image.loading = "lazy";
+  const overlay = make("div", "overlay");
+  overlay.setAttribute("aria-hidden", "true");
+  const positions = item.spots.map((spot, index) => {
+    const ratio = percent(spot.count, sampleSize);
+    const pin = make("span", "pin", `${index + 1} · ${ratio}%`);
+    pin.style.left = `${spot.x}%`;
+    pin.style.top = `${spot.y}%`;
+    return [makeHeatBlob(spot, ratio), pin];
+  });
+  overlay.append(...positions.map(([blob]) => blob), ...positions.map(([, pin]) => pin));
+  map.append(image, overlay);
+  return map;
+}
+
+function classroomScene(item, index) {
+  const section = make("section", "classroom-scene");
+  section.id = `classroom-${item.id}`;
+  section.tabIndex = -1;
+  const title = make("h2", "", item.title);
+  title.id = `${section.id}-title`;
+  section.setAttribute("aria-labelledby", title.id);
+  const head = make("header", "classroom-scene-head");
+  head.append(make("span", "tag", `장면 ${String(index + 1).padStart(2, "0")}`), title, make("p", "", item.brief));
+  const list = make("ol", "classroom-clues");
+  for (const [position, spot] of item.spots.entries()) {
+    const entry = make("li", "classroom-clue");
+    const label = make("div", "classroom-clue-label");
+    label.append(make("span", "classroom-number", String(position + 1)), make("h3", "", spot.title),
+      make("span", "classroom-rate", `가상 ${spot.count}/${sampleSize}명 · ${percent(spot.count, sampleSize)}%`));
+    const question = make("p", "classroom-question");
+    question.append(make("strong", "", "함께 토론하기"), document.createTextNode(spot.lesson.discussion));
+    entry.append(label, make("p", "", spot.observation), question);
+    list.append(entry);
+  }
+  const content = make("div", "classroom-content");
+  content.append(classroomMap(item), list);
+  section.append(head, content);
+  return section;
+}
+
+function showRoute(focus = false) {
+  const hash = location.hash;
+  const isClassroom = hash === "#classroom" || scenes.some(item => hash === `#classroom-${item.id}`);
+  const classroom = get("classroom");
+  get("main").hidden = isClassroom;
+  classroom.hidden = !isClassroom;
+  get("help").hidden = isClassroom;
+  get("open-classroom").hidden = isClassroom;
+  const skip = get("skip-link");
+  skip.href = isClassroom ? "#classroom" : "#main";
+  skip.textContent = isClassroom ? "교실 공유 내용으로 건너뛰기" : "게임으로 건너뛰기";
+  if (isClassroom && !get("classroom-scenes").hasChildNodes()) {
+    get("classroom-scenes").append(...scenes.map(classroomScene));
+    for (const item of scenes) {
+      const link = make("a", "quiet route-link", item.title);
+      link.href = `#classroom-${item.id}`;
+      get("classroom-nav").append(link);
+    }
+  }
+  if (isClassroom && hash !== "#classroom") get(hash.slice(1)).scrollIntoView();
+  if (focus) {
+    const target = isClassroom ? get(hash.slice(1)) : get("main");
+    target.focus();
+  }
+}
+
+get("copy-classroom").addEventListener("click", async () => {
+  const url = new URL(location.pathname, location.origin);
+  url.hash = "classroom";
+  const status = get("classroom-copy-status");
+  const address = get("classroom-share-address");
+  try {
+    await navigator.clipboard.writeText(url.href);
+    address.hidden = true;
+    status.textContent = "교실 공유 링크를 복사했습니다.";
+  } catch {
+    address.value = url.href;
+    address.hidden = false;
+    status.textContent = "주소를 길게 누르거나 선택해 복사하세요.";
+    address.focus();
+    address.select();
+  }
+});
+
+window.addEventListener("hashchange", () => showRoute(true));
 render();
+showRoute();

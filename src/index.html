@@ -10,11 +10,14 @@
   <script type="module" src="./app.mjs"></script>
 </head>
 <body>
-  <a class="skip" href="#main">게임으로 건너뛰기</a>
+  <a class="skip" id="skip-link" href="#main">게임으로 건너뛰기</a>
   <header class="top">
     <div class="top-inner">
       <div class="brand"><span class="brand-mark" aria-hidden="true"><i></i></span><span>CULTURE<span class="brand-accent">SPOT</span></span></div>
-      <button class="quiet help" id="help" type="button"><span aria-hidden="true">?</span> 플레이 방법</button>
+      <div class="top-actions">
+        <a class="quiet route-link" id="open-classroom" href="#classroom">교실 공유</a>
+        <button class="quiet help" id="help" type="button"><span aria-hidden="true">?</span> 플레이 방법</button>
+      </div>
     </div>
   </header>
   <main id="main" tabindex="-1">
@@ -58,6 +61,24 @@
     </section>
     <div id="announce" class="sr-only" role="status" aria-live="polite"></div>
     <footer><span>NSC Academy · CULTURE SPOT</span><span>가상의 교육용 장면</span></footer>
+  </main>
+  <main id="classroom" hidden aria-labelledby="classroom-title" tabindex="-1">
+    <header class="classroom-header">
+      <div>
+        <h1 id="classroom-title">교실 공유</h1>
+        <p class="intro-copy">원자력안전문화 네 장면의 핵심 단서와 토론 질문을 함께 살펴보세요.</p>
+      </div>
+      <div class="classroom-actions">
+        <button class="primary" id="copy-classroom" type="button">공유 링크 복사</button>
+        <a class="quiet route-link" href="#main">게임으로 돌아가기</a>
+      </div>
+    </header>
+    <p id="classroom-copy-status" role="status"></p>
+    <input id="classroom-share-address" aria-label="교실 공유 주소" type="text" readonly hidden>
+    <nav id="classroom-nav" aria-label="교실 공유 장면 이동"></nav>
+    <p class="classroom-legend"><strong>가상 히트맵</strong> · 장면별 가상 참가자 40명의 예시입니다. 한 사람이 여러 단서를 선택할 수 있습니다.</p>
+    <p class="classroom-scale"><span class="legend" aria-hidden="true"></span>낮음 &lt;40% · 중간 40–74% · 높음 ≥75%</p>
+    <div id="classroom-scenes"></div>
   </main>
   <dialog id="help-dialog" aria-labelledby="help-title">
     <h2 id="help-title">플레이 방법</h2>

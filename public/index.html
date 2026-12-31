@@ -123,6 +123,48 @@ dialog form { display: flex; justify-content: flex-end; gap: 8px; margin-top: 17
   .scene .scene-progress { margin-inline-end: 3px; }
 }
 
+.top-actions, .classroom-actions, #classroom-nav { display: flex; flex-wrap: wrap; gap: 8px; }
+.top-actions { justify-content: flex-end; }
+.route-link { display: inline-flex; align-items: center; color: var(--deep); text-decoration: none; }
+.classroom-header {
+  display: flex; justify-content: space-between; align-items: end; flex-wrap: wrap; gap: 16px;
+  margin-block: clamp(25px, 5vw, 53px) 16px;
+}
+.classroom-header h1 { font-size: clamp(2.05rem, 4.6vw, 3.5rem); }
+.classroom-header .intro-copy { margin-top: 10px; }
+#classroom-copy-status { color: var(--muted); font-size: .84rem; }
+#classroom-copy-status:not(:empty) { margin-block: 8px; }
+#classroom-share-address {
+  width: min(100%, 440px); margin-bottom: 12px; padding: 9px;
+  border: 1px solid var(--line); border-radius: 7px; font: inherit;
+}
+#classroom-nav { margin-bottom: 14px; }
+.classroom-legend, .classroom-scale { color: var(--muted); font-size: .86rem; line-height: 1.55; }
+#classroom, .classroom-scene { scroll-margin-top: 16px; }
+.classroom-scale { margin-top: 4px; display: flex; align-items: center; flex-wrap: wrap; gap: 6px 9px; }
+#classroom-scenes { display: grid; gap: 17px; margin-block: 14px 36px; }
+.classroom-scene { border: 1px solid var(--line); border-radius: 14px; background: #fbfcf8; padding: clamp(13px, 2.4vw, 22px); }
+.classroom-scene-head { margin-bottom: 12px; }
+.classroom-scene-head h2 { margin: 5px 0; font-size: clamp(1.18rem, 2.5vw, 1.6rem); }
+.classroom-scene-head p { font-size: .86rem; color: var(--muted); }
+.classroom-content { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: 15px; align-items: start; }
+.classroom-map { overflow: hidden; border-radius: 8px; }
+.classroom-map.is-heatmap .pin { width: auto; min-width: 39px; height: 30px; padding-inline: 4px; border-radius: 15px; pointer-events: none; font-size: .69rem; white-space: nowrap; }
+.classroom-clues { display: grid; gap: 8px; list-style: none; padding: 0; margin: 0; }
+.classroom-clue { border: 1px solid var(--line); background: #fff; padding: 10px 12px; border-radius: 8px; }
+.classroom-clue-label { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 8px; margin-bottom: 5px; }
+.classroom-clue h3 { font-size: .94rem; }
+.classroom-number, .classroom-rate { border-radius: 4px; padding: 3px 6px; background: #e8eee5; color: var(--deep); font-size: .72rem; font-weight: 750; }
+.classroom-rate { margin-inline-start: auto; white-space: nowrap; }
+.classroom-clue p { color: var(--muted); font-size: .85rem; line-height: 1.54; overflow-wrap: anywhere; }
+.classroom-question { margin-top: 6px; }
+.classroom-question strong { display: block; color: var(--deep); font-size: .78rem; margin-bottom: 2px; }
+@media (max-width: 760px) { .classroom-content { grid-template-columns: 1fr; } }
+@media (max-width: 480px) {
+  #classroom-nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #classroom-nav a { justify-content: center; text-align: center; }
+}
+
 </style>
   <script type="module">
 (() => { "use strict";
@@ -603,6 +645,14 @@ function renderSceneButtons() {
   }));
 }
 
+function makeHeatBlob(spot, ratio) {
+  const blob = make("div", "blob");
+  blob.style.insetInlineStart = `${spot.x}%`;
+  blob.style.top = `${spot.y}%`;
+  blob.style.setProperty("--spot-color", ratio >= 75 ? "#ff754eea" : ratio >= 40 ? "#f8c854dd" : "#46b7e5d9");
+  return blob;
+}
+
 function renderBoard(found) {
   const image = get("scene-image");
   if (image.getAttribute("src") !== scene.image) {
@@ -626,13 +676,7 @@ function renderBoard(found) {
     const number = index + 1;
     const region = `단서 ${number} · ${spot.cue}`;
     const ratio = percent(spot.count, sampleSize);
-    if (isHeat) {
-      const blob = make("div", "blob");
-      blob.style.insetInlineStart = `${spot.x}%`;
-      blob.style.top = `${spot.y}%`;
-      blob.style.setProperty("--spot-color", ratio >= 75 ? "#ff754eea" : ratio >= 40 ? "#f8c854dd" : "#46b7e5d9");
-      blobs.push(blob);
-    }
+    if (isHeat) blobs.push(makeHeatBlob(spot, ratio));
     if (isHeat || showHints || known) {
       const pin = action(isHeat ? `${ratio}%` : known ? "✓" : number,
         known && !isHeat ? "pin found" : "pin", () => choose(spot), `pin-${spot.id}`);
@@ -814,17 +858,114 @@ get("reset-dialog").addEventListener("close", () => {
   announce("현재 장면의 진행을 초기화했습니다.");
 });
 
+function classroomMap(item) {
+  const map = make("div", "board is-heatmap classroom-map");
+  const image = make("img");
+  image.src = item.image;
+  image.alt = item.alt;
+  image.width = 1536;
+  image.height = 1024;
+  image.loading = "lazy";
+  const overlay = make("div", "overlay");
+  overlay.setAttribute("aria-hidden", "true");
+  const positions = item.spots.map((spot, index) => {
+    const ratio = percent(spot.count, sampleSize);
+    const pin = make("span", "pin", `${index + 1} · ${ratio}%`);
+    pin.style.left = `${spot.x}%`;
+    pin.style.top = `${spot.y}%`;
+    return [makeHeatBlob(spot, ratio), pin];
+  });
+  overlay.append(...positions.map(([blob]) => blob), ...positions.map(([, pin]) => pin));
+  map.append(image, overlay);
+  return map;
+}
+
+function classroomScene(item, index) {
+  const section = make("section", "classroom-scene");
+  section.id = `classroom-${item.id}`;
+  section.tabIndex = -1;
+  const title = make("h2", "", item.title);
+  title.id = `${section.id}-title`;
+  section.setAttribute("aria-labelledby", title.id);
+  const head = make("header", "classroom-scene-head");
+  head.append(make("span", "tag", `장면 ${String(index + 1).padStart(2, "0")}`), title, make("p", "", item.brief));
+  const list = make("ol", "classroom-clues");
+  for (const [position, spot] of item.spots.entries()) {
+    const entry = make("li", "classroom-clue");
+    const label = make("div", "classroom-clue-label");
+    label.append(make("span", "classroom-number", String(position + 1)), make("h3", "", spot.title),
+      make("span", "classroom-rate", `가상 ${spot.count}/${sampleSize}명 · ${percent(spot.count, sampleSize)}%`));
+    const question = make("p", "classroom-question");
+    question.append(make("strong", "", "함께 토론하기"), document.createTextNode(spot.lesson.discussion));
+    entry.append(label, make("p", "", spot.observation), question);
+    list.append(entry);
+  }
+  const content = make("div", "classroom-content");
+  content.append(classroomMap(item), list);
+  section.append(head, content);
+  return section;
+}
+
+function showRoute(focus = false) {
+  const hash = location.hash;
+  const isClassroom = hash === "#classroom" || scenes.some(item => hash === `#classroom-${item.id}`);
+  const classroom = get("classroom");
+  get("main").hidden = isClassroom;
+  classroom.hidden = !isClassroom;
+  get("help").hidden = isClassroom;
+  get("open-classroom").hidden = isClassroom;
+  const skip = get("skip-link");
+  skip.href = isClassroom ? "#classroom" : "#main";
+  skip.textContent = isClassroom ? "교실 공유 내용으로 건너뛰기" : "게임으로 건너뛰기";
+  if (isClassroom && !get("classroom-scenes").hasChildNodes()) {
+    get("classroom-scenes").append(...scenes.map(classroomScene));
+    for (const item of scenes) {
+      const link = make("a", "quiet route-link", item.title);
+      link.href = `#classroom-${item.id}`;
+      get("classroom-nav").append(link);
+    }
+  }
+  if (isClassroom && hash !== "#classroom") get(hash.slice(1)).scrollIntoView();
+  if (focus) {
+    const target = isClassroom ? get(hash.slice(1)) : get("main");
+    target.focus();
+  }
+}
+
+get("copy-classroom").addEventListener("click", async () => {
+  const url = new URL(location.pathname, location.origin);
+  url.hash = "classroom";
+  const status = get("classroom-copy-status");
+  const address = get("classroom-share-address");
+  try {
+    await navigator.clipboard.writeText(url.href);
+    address.hidden = true;
+    status.textContent = "교실 공유 링크를 복사했습니다.";
+  } catch {
+    address.value = url.href;
+    address.hidden = false;
+    status.textContent = "주소를 길게 누르거나 선택해 복사하세요.";
+    address.focus();
+    address.select();
+  }
+});
+
+window.addEventListener("hashchange", () => showRoute(true));
 render();
+showRoute();
 
 })();
 </script>
 </head>
 <body>
-  <a class="skip" href="#main">게임으로 건너뛰기</a>
+  <a class="skip" id="skip-link" href="#main">게임으로 건너뛰기</a>
   <header class="top">
     <div class="top-inner">
       <div class="brand"><span class="brand-mark" aria-hidden="true"><i></i></span><span>CULTURE<span class="brand-accent">SPOT</span></span></div>
-      <button class="quiet help" id="help" type="button"><span aria-hidden="true">?</span> 플레이 방법</button>
+      <div class="top-actions">
+        <a class="quiet route-link" id="open-classroom" href="#classroom">교실 공유</a>
+        <button class="quiet help" id="help" type="button"><span aria-hidden="true">?</span> 플레이 방법</button>
+      </div>
     </div>
   </header>
   <main id="main" tabindex="-1">
@@ -868,6 +1009,24 @@ render();
     </section>
     <div id="announce" class="sr-only" role="status" aria-live="polite"></div>
     <footer><span>NSC Academy · CULTURE SPOT</span><span>가상의 교육용 장면</span></footer>
+  </main>
+  <main id="classroom" hidden aria-labelledby="classroom-title" tabindex="-1">
+    <header class="classroom-header">
+      <div>
+        <h1 id="classroom-title">교실 공유</h1>
+        <p class="intro-copy">원자력안전문화 네 장면의 핵심 단서와 토론 질문을 함께 살펴보세요.</p>
+      </div>
+      <div class="classroom-actions">
+        <button class="primary" id="copy-classroom" type="button">공유 링크 복사</button>
+        <a class="quiet route-link" href="#main">게임으로 돌아가기</a>
+      </div>
+    </header>
+    <p id="classroom-copy-status" role="status"></p>
+    <input id="classroom-share-address" aria-label="교실 공유 주소" type="text" readonly hidden>
+    <nav id="classroom-nav" aria-label="교실 공유 장면 이동"></nav>
+    <p class="classroom-legend"><strong>가상 히트맵</strong> · 장면별 가상 참가자 40명의 예시입니다. 한 사람이 여러 단서를 선택할 수 있습니다.</p>
+    <p class="classroom-scale"><span class="legend" aria-hidden="true"></span>낮음 &lt;40% · 중간 40–74% · 높음 ≥75%</p>
+    <div id="classroom-scenes"></div>
   </main>
   <dialog id="help-dialog" aria-labelledby="help-title">
     <h2 id="help-title">플레이 방법</h2>
