@@ -89,6 +89,7 @@ try {
   await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
   await page.getByRole("link", { name: "교사용 수업 모드" }).tap();
   await hasEdition("#teach");
+  await page.getByRole("heading", { name: "토론", exact: true }).waitFor();
   assert.equal(await page.locator("#teacher-stage-title").textContent(), "토론");
   await page.getByRole("button", { name: "강사용 채점지 인쇄" }).tap();
   await hasEdition("#text-worksheet");
