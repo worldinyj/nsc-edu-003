@@ -1,4 +1,10 @@
-# CULTURE SPOT v0.14.0 파일럿과 운영 지원
+# CULTURE SPOT v0.14.1 강사 이용 안내
+
+2027-01-01 KST에 기존 공개 주소의 Cloud Run 서비스에 강사 이용 안내를 배포했다. 교사용 수업 모드에서 수업 준비, 학생 QR 안내, 익명 수업 코드 개설, 제출과 집계, 수업 종료를 확인할 수 있다. 서비스는 기존 익명 수업 발급 키 방식과 콘텐츠 판본 0.12.0을 사용한다. [강사 이용 안내](https://culture-spot.ai.studio/pilot.html#instructor-guide)
+
+배포 소스는 11e1b4a, Cloud Run 리비전은 culture-spot-v0141-11e1b4a이다. 복구 기준은 culture-spot-v014-9db1bf3이다. 공개 빌드 HTML SHA-256은 a2999bb593007ed79f04022b534e37117bdf416008c74aa905eb798a479fc885이다.
+
+## 이전 CULTURE SPOT v0.14.0 파일럿과 운영 지원
 
 2027-01-01 08:10 KST에 기존 공개 주소를 Cloud Run 리비전 `culture-spot-v014-9db1bf3`으로 전환했다. 콘텐츠 판본은 0.12.0이다. 복구 기준은 익명 수업이 포함된 직전 리비전 `culture-spot-v013-7c23727`이다. [공개 게임](https://culture-spot.ai.studio/)
 
