@@ -4,6 +4,15 @@
 - 게시·복구 담당 NSC Academy 운영자 Kevin 또는 해당 AI Studio 앱의 게시 권한을 위임받은 운영자. [기존 앱 편집기](https://aistudio.google.com/apps/49176fef-c9c6-4700-866e-d646fa0907a7?showAssistant=true&showCode=true)
 - 문제 접수는 운영 담당자에게 수업 시간과 증상을 전달한다. 공개 재현이 가능한 결함은 학생 정보 없이 화면 주소, 발생 시각, 기기·브라우저, 증상을 남긴다. [저장소 Issues](https://github.com/worldinyj/nsc-edu-003/issues)
 
+## v0.13.0 이후 Cloud Run 배포
+
+1. Google Cloud의 `st-rpa-try` 프로젝트에서 `asia-southeast1`의 `culture-spot` 서비스와 현재 트래픽 리비전을 확인한다.
+2. 검증한 소스 커밋을 Cloud Run 소스 배포로 올린다. `--no-traffic`과 임시 태그를 사용한다. 익명 수업 데이터베이스와 Secret Manager 참조, 기존 실행 계정은 이어서 사용한다.
+3. 태그 주소에서 `npm run release:check -- <주소> dist`와 파일럿 기록·익명 수업을 확인한다. 이후 `gcloud run services update-traffic culture-spot --to-revisions=<검증된 리비전>=100 --region=asia-southeast1 --project=st-rpa-try`로 기존 공개 주소를 전환한다.
+4. 공개 주소에서 검증을 반복한다. 장애가 발생하면 같은 명령에서 직전 정상 리비전을 지정한다. 수업 검증에 사용한 가상 세션은 삭제하고 임시 태그를 제거한다.
+
+아래 AI Studio 절차는 초기 정적 운영판의 기록이다.
+
 ## 배포 전에
 
 1. 현재 공개 HTML과 빌드 해시가 일치하는 커밋 또는 태그를 찾는다. 해당 커밋에서 만든 이전 소스 ZIP과 체크섬, AI Studio 버전 기록의 스냅샷 시각을 보존한다. 출시 후보와 이전 버전의 `dist/`를 서로 다른 작업 폴더에 둔다.

@@ -1,5 +1,6 @@
 import { cp, readFile, writeFile } from "node:fs/promises";
 import { Script } from "node:vm";
+import { scenes as courseScenes } from "../public/scenes.mjs";
 import { contentEdition } from "../public/course.mjs";
 
 const publicFiles = new URL("../public/", import.meta.url);
@@ -45,5 +46,15 @@ if (!html.includes(contentMeta) || !html.includes(releaseMeta) || bundled === ht
   throw new Error("CULTURE SPOT page is missing its bundle markers.");
 }
 await writeFile(new URL("index.html", publicFiles), bundled);
+const pilotTemplate = await readFile(new URL("../tools/pilot/record.html", import.meta.url), "utf8");
+const pilotMarker = '/* PILOT_BUILD */ { release: "개발", edition: "개발", clues: {} }';
+if (!pilotTemplate.includes(pilotMarker)) throw new Error("The pilot sheet is missing its build marker.");
+const pilotInfo = {
+  release: version,
+  edition: contentEdition,
+  clues: Object.fromEntries(courseScenes.map(scene => [scene.id, scene.spots.map(spot => [spot.id, spot.title])])),
+};
+const pilot = pilotTemplate.replace(pilotMarker, () => JSON.stringify(pilotInfo).replace(/</g, "\\u003c"));
+await writeFile(new URL("pilot.html", publicFiles), pilot);
 await cp(publicFiles, dist, { recursive: true });
 console.log("CULTURE SPOT built to public/index.html and dist/");

@@ -20,12 +20,18 @@
     label { display: grid; align-content: start; gap: 5px; font-weight: 650; min-width: 0; overflow-wrap: anywhere; }
     .wide { grid-column: 1 / -1; }
     input, select, textarea, button { min-width: 0; min-height: 44px; border: 1px solid #9eafa1; border-radius: 7px; padding: 8px; background: #fff; color: inherit; font: inherit; }
+    select { width: 100%; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+    label:has(select) { grid-template-columns: minmax(0, 1fr); }
     textarea { resize: vertical; width: 100%; }
     button { padding-inline: 16px; cursor: pointer; font-weight: 750; }
     #export { background: #164b39; border-color: #164b39; color: #fff; }
     button:disabled { opacity: .55; cursor: default; }
     :is(input, select, textarea, button):focus-visible { outline: 3px solid #117250; outline-offset: 2px; }
     .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .support { margin-block: 1.5rem; padding: 15px; border: 1px solid #c7d3c5; border-radius: 11px; background: white; }
+    .support li { margin-block: .65rem; }
+    nav { display: flex; gap: 8px 16px; flex-wrap: wrap; margin-block: 1rem; }
+    nav a, .support a { color: #164b39; font-weight: 700; }
     #results h2 { font-size: 1.1rem; }
     #metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: 10px 16px; margin: 0; }
     #metrics dt { color: #43574f; }
@@ -39,15 +45,21 @@
     <header>
       <p class="brand">NSC ACADEMY · CULTURE SPOT</p>
       <h1>파일럿 관찰 기록지</h1>
+      <p>서비스 <span id="pilot-release">개발</span> · 콘텐츠 <span id="pilot-edition">개발</span></p>
       <p>수업 한 회의 집계만 기록합니다. 이름과 응답 원문은 입력하지 않습니다. 기록은 이 브라우저에 임시로 저장되며 CSV는 다운로드할 때 생성됩니다.</p>
     </header>
 
-    <form id="pilot" novalidate>
+    <nav aria-label="파일럿 메뉴">
+      <a href="./#teach">교사용 수업 모드</a>
+      <a href="#support">수업 중 문제 해결과 문의</a>
+    </nav>
+
+    <form id="pilot" novalidate autocomplete="off">
       <fieldset>
         <legend>수업 조건</legend>
         <div class="fields">
-          <label>수업 코드
-            <input name="classCode" maxlength="20" spellcheck="false" autocapitalize="characters" placeholder="PILOT-A" required>
+          <label>관찰용 수업 코드
+            <input name="classCode" maxlength="20" spellcheck="false" autocapitalize="characters" placeholder="PILOT-A" aria-describedby="pilot-label-help" required>
           </label>
           <label>날짜 <input name="date" type="date" required></label>
           <label>장면
@@ -58,10 +70,13 @@
               <option value="operating-experience">운전경험 학습 회의</option>
             </select>
           </label>
-          <label>수업 시간
+          <label>예정 수업 시간
             <select name="minutes" required>
               <option value="10">10분</option><option value="15" selected>15분</option><option value="30">30분</option>
             </select>
+          </label>
+          <label>실제 수업 시간(분, 선택)
+            <input name="actualMinutes" type="number" min="1" max="999" step="1" inputmode="numeric">
           </label>
           <label>QR 방식
             <select name="qrMode" required>
@@ -70,6 +85,7 @@
             </select>
           </label>
         </div>
+        <p id="pilot-label-help" class="instruction">PILOT-A처럼 관찰용 코드만 적습니다. 학생 참여에 쓰는 익명 수업 코드는 기록에서 제외하세요.</p>
       </fieldset>
 
       <fieldset>
@@ -104,9 +120,29 @@
               <option value="qr">QR 인식·주소</option><option value="network">연결·그림 로딩</option>
               <option value="accessibility">화면·초점·읽기</option><option value="clue">단서 해석·도움 요청</option>
               <option value="timing">활동 시간 부족</option><option value="evidence">판단 근거 설명</option>
+              <option value="session">수업 코드·익명 제출·집계</option><option value="print">인쇄·활동지</option>
+            </select>
+          </label>
+          <label>설명이 가장 필요했던 단서
+            <select name="clue" id="observed-clue"></select>
+          </label>
+          <label>가장 자주 받은 문의
+            <select name="inquiry">
+              <option value="unrecorded">미기록</option><option value="none">해당 없음</option>
+              <option value="entry">접속·QR·수업 코드</option><option value="display">그림·기기·접근성</option>
+              <option value="learning">단서·판단·근거</option><option value="aggregation">응답 제출·집계</option>
+              <option value="materials">수업 진행·인쇄</option>
+            </select>
+          </label>
+          <label>수업에 미친 영향
+            <select name="impact">
+              <option value="unrecorded">미기록</option><option value="none">영향 없음</option>
+              <option value="delayed">다른 경로로 수업 계속</option>
+              <option value="blocked">수업 중단 또는 목표 미달</option>
             </select>
           </label>
         </div>
+        <p id="follow-up" class="instruction" role="status"></p>
       </fieldset>
 
       <section id="results" aria-labelledby="results-title">
@@ -120,8 +156,26 @@
         <button id="clear" type="button">이 수업 기록 비우기</button>
       </div>
     </form>
+
+    <section class="support" id="support" aria-labelledby="support-title">
+      <h2 id="support-title">수업 중 문제 해결과 문의</h2>
+      <ul>
+        <li><strong>QR 또는 주소가 열리지 않을 때</strong> 강사 화면의 학생용 장면 주소를 직접 엽니다. 익명 집계 수업은 학생용 시작 화면에서 강사가 발급한 8자리 코드를 입력합니다.</li>
+        <li><strong>그림이 늦거나 연결이 끊길 때</strong> 이미 열린 장면에서 단서 목록을 사용합니다. 연결이 돌아오면 그림을 다시 불러오세요. 장면을 열 수 없다면 인쇄한 단서 활동지로 진행합니다.</li>
+        <li><strong>제출이나 집계에 문제가 있을 때</strong> 수업 코드 기준으로 장면과 만료 시각을 확인합니다. 연결이 돌아오면 학생은 같은 브라우저에서 응답을 제출하고, 강사는 해당 반에서 집계를 새로고침합니다.</li>
+      </ul>
+      <p>학교망과 기기 문제는 기관 교육 담당자에게 전달하세요. 누구나 재현할 수 있는 제품 문제는 공개 이슈에 기록할 수 있습니다. 학생 정보, 답안 원문, 실제 참여 코드와 강사 발급 키는 공유에서 제외하세요.</p>
+      <details>
+        <summary>문의에 기록할 항목</summary>
+        <p>발생 시각과 시간대, 화면 이름, 기기·브라우저, 실행 순서, 화면에 나온 메시지, 수업 영향, 시도한 복구 방법을 적습니다.</p>
+      </details>
+      <p><a href="https://github.com/worldinyj/nsc-edu-003/issues">공개 제품 문제 문의 · GitHub Issues</a></p>
+    </section>
   </main>
 <script>
+  const buildInfo = /* PILOT_BUILD */ { release: "개발", edition: "개발", clues: {} };
+  document.getElementById("pilot-release").textContent = buildInfo.release;
+  document.getElementById("pilot-edition").textContent = buildInfo.edition;
   const form = document.getElementById("pilot");
   const metrics = document.getElementById("metrics");
   const status = document.getElementById("form-status");
@@ -135,6 +189,20 @@
   const integer = raw => /^\d{1,3}$/.test(raw) ? Number(raw) : null;
   let hasStoredDraft = false;
 
+  function updateClueOptions(scene, previous = "") {
+    const clue = form.elements.clue;
+    clue.replaceChildren(new Option("미기록", ""), ...((buildInfo.clues[scene] ?? [])
+      .map(([id, title]) => new Option(title, id))));
+    if ([...clue.options].some(option => option.value === previous)) clue.value = previous;
+  }
+
+  function followUp(impact, issue) {
+    if (impact === "blocked") return "우선 수정 · 수업을 막은 조건을 재현하고 같은 경로로 다시 검증하세요.";
+    if (impact === "delayed") return "복구 개선 · 우회 경로가 걸린 시간과 안내 문구를 검토하세요.";
+    if (["clue", "evidence", "timing"].includes(issue)) return "수업 설계 검토 · 설명이 필요했던 단서와 판단 근거를 다음 수업에서 다시 관찰하세요.";
+    return "";
+  }
+
   function readDraft() {
     return Object.fromEntries(new FormData(form));
   }
@@ -146,6 +214,7 @@
       for (const field of form.elements) {
         if (field.name && typeof draft[field.name] === "string") field.value = draft[field.name];
       }
+      updateClueOptions(form.elements.scene.value, draft.clue);
       hasStoredDraft = true;
     } catch {
       storageStatus.textContent = "이 브라우저에서 임시 기록을 읽을 수 없습니다. 완료한 기록은 CSV로 저장하세요.";
@@ -172,6 +241,8 @@
       ["qrMode", "QR 방식을 선택하세요."]]) {
       if (!form.elements[name].validity.valid) errors.push([name, message]);
     }
+    data.actualMinutes = draft.actualMinutes === "" ? "" : integer(draft.actualMinutes);
+    if (data.actualMinutes === null || data.actualMinutes === 0) errors.push(["actualMinutes", "실제 수업 시간은 1–999분으로 입력하세요."]);
     for (const name of countNames) {
       data[name] = integer(draft[name]);
       if (data[name] === null) {
@@ -229,6 +300,7 @@
       blockedRate: percent(data.blocked, data.participants),
       timeCount: times.length, median, within30,
       within30Rate: percent(within30, data.timingObserved),
+      overtime: data.actualMinutes === "" ? "" : Math.max(0, data.actualMinutes - Number(data.minutes)),
       graded, evidenceRate: scores ? percent(scores[2], graded) : "",
     };
   }
@@ -236,6 +308,7 @@
   function render(draft, saving = false) {
     if (saving) saveDraft(draft);
     const { data, errors } = validate(draft);
+    document.getElementById("follow-up").textContent = followUp(data.impact, data.issue);
     for (const field of form.elements) {
       if (field.name) field.removeAttribute("aria-invalid");
     }
@@ -257,6 +330,7 @@
       ["첫 단서 시간 중앙값", summary.median === "" ? empty : summary.median + "초 (" + summary.timeCount + "명)", "first-clue-median"],
       ["30초 이내 첫 단서", formatRate(summary.within30Rate), "within-30"],
       ["근거 확인 2점 비율", formatRate(summary.evidenceRate), "evidence-rate"],
+      ["예정 시간 초과", summary.overtime === "" ? empty : summary.overtime + "분", "overtime"],
     ];
     metrics.replaceChildren(...rows.map(([label, value, id]) => {
       const group = document.createElement("div");
@@ -270,7 +344,10 @@
     }));
   }
 
-  form.addEventListener("input", () => render(readDraft(), true));
+  form.addEventListener("input", event => {
+    if (event.target === form.elements.scene) updateClueOptions(event.target.value);
+    render(readDraft(), true);
+  });
   form.addEventListener("submit", event => {
     event.preventDefault();
     const { data, errors } = validate(readDraft());
@@ -286,11 +363,11 @@
     const columns = ["class_code","date","scene","minutes","qr_mode","participants","qr_attempts","qr_opened",
       "started","completed","blocked","qr_open_pct","started_pct","completed_pct_of_started","blocked_pct",
       "first_visit_observed_count","timed_count","first_clue_median_seconds","first_clue_within_30_count","first_clue_within_30_pct",
-      "evidence_graded","evidence_score_0","evidence_score_1","evidence_score_2","evidence_full_pct","main_issue"];
+      "evidence_graded","evidence_score_0","evidence_score_1","evidence_score_2","evidence_full_pct","main_issue","actual_minutes","overtime_minutes","observed_clue_id","main_inquiry","lesson_impact","app_release","content_edition"];
     const values = [data.classCode, data.date, data.scene, data.minutes, data.qrMode,
       ...countNames.map(name => data[name]), sum.qrRate, sum.startRate, sum.completionRate, sum.blockedRate,
       data.timingObserved, sum.timeCount, sum.median, sum.within30, sum.within30Rate, sum.graded, ...(data.scores ?? ["", "", ""]),
-      sum.evidenceRate, data.issue];
+      sum.evidenceRate, data.issue, data.actualMinutes, sum.overtime, data.clue, data.inquiry, data.impact, buildInfo.release, buildInfo.edition];
     const csv = [columns, values].map(row => row.join(",")).join("\r\n") + "\r\n";
     const file = new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" });
     const link = document.createElement("a");
@@ -307,6 +384,7 @@
   document.getElementById("clear").addEventListener("click", () => {
     if (hasStoredDraft && !window.confirm("이 브라우저의 미저장 수업 초안을 비울까요?")) return;
     form.reset();
+    updateClueOptions(form.elements.scene.value);
     try {
       localStorage.removeItem(storageKey);
       hasStoredDraft = false;
@@ -318,6 +396,7 @@
     form.elements.classCode.focus();
   });
 
+  updateClueOptions(form.elements.scene.value);
   restoreDraft();
   render(readDraft());
 </script>

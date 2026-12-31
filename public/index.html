@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
   <meta charset="utf-8">
-  <meta name="culture-spot-version" content="0.13.0">
+  <meta name="culture-spot-version" content="0.14.0">
   <meta name="culture-spot-content-edition" content="0.12.0">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="그림에서 원자력안전문화 행동을 발견하고 가상 히트맵으로 복습하는 NSC Academy 교육 게임">
@@ -2840,6 +2840,10 @@ if ("serviceWorker" in navigator) {
         <button class="primary" type="submit">수업 참여</button>
       </form>
       <p id="session-join-status" role="status"></p>
+      <details>
+        <summary>수업 코드가 안 열리나요?</summary>
+        <p>강사에게 코드와 만료 시각을 확인하세요. 연결이 돌아오면 같은 브라우저에서 다시 시도할 수 있습니다. 강사가 장면 링크를 안내하면 개별 탐색을 이어갈 수 있습니다.</p>
+      </details>
       <a class="quiet route-link" href="#student">학생용 시작 화면</a>
     </section>
   </main>
@@ -2925,6 +2929,10 @@ if ("serviceWorker" in navigator) {
       </div>
     </header>
     <p data-edition-slot></p>
+    <nav class="classroom-actions" aria-label="강사 운영 지원">
+      <a class="quiet" href="./pilot.html">파일럿 관찰 기록지</a>
+      <a class="quiet" href="./pilot.html#support">수업 중 문제 해결과 문의</a>
+    </nav>
     <details class="session-card" id="session-teacher">
       <summary>익명 수업 개설과 반별 집계</summary>
       <p>반마다 코드를 발급하고 학생에게 참여 링크를 공유하세요. 발급한 브라우저에서 집계를 확인하고 삭제할 수 있습니다.</p>
