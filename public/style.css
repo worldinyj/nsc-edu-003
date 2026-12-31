@@ -358,3 +358,14 @@ dialog form { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8p
   #text-worksheet .assessment-content li { margin-block: 5pt; }
   #text-worksheet .assessment-content .response-line { min-height: 56pt; }
 }
+.assessment-form label { display: block; margin-block-end: 6px; font-weight: 700; }
+.assessment-form textarea {
+  display: block; width: 100%; min-height: 72px; resize: vertical; padding: 8px;
+  border: 1px solid #5a7368; border-radius: 7px; font: inherit; font-size: max(16px, 1rem);
+}
+.assessment-form textarea:focus-visible { outline: 3px solid #167e61; outline-offset: 3px; }
+.assessment-form textarea[aria-invalid=true] { border-color: #9b3c27; }
+.assessment-status:not(:empty) { color: #85331e; }
+.assessment-feedback { margin-block: 10px; padding-block: 9px; }
+.assessment-answer { white-space: pre-wrap; overflow-wrap: anywhere; }
+#assessment-feedback-title, #scene-assessment { scroll-margin-block-start: 12px; }

@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
   <meta charset="utf-8">
-  <meta name="culture-spot-version" content="0.11.0">
+  <meta name="culture-spot-version" content="0.11.1">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="그림에서 원자력안전문화 행동을 발견하고 가상 히트맵으로 복습하는 NSC Academy 교육 게임">
   <meta name="theme-color" content="#f5f6f1">
@@ -393,6 +393,17 @@ dialog form { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8p
   #text-worksheet .assessment-content li { margin-block: 5pt; }
   #text-worksheet .assessment-content .response-line { min-height: 56pt; }
 }
+.assessment-form label { display: block; margin-block-end: 6px; font-weight: 700; }
+.assessment-form textarea {
+  display: block; width: 100%; min-height: 72px; resize: vertical; padding: 8px;
+  border: 1px solid #5a7368; border-radius: 7px; font: inherit; font-size: max(16px, 1rem);
+}
+.assessment-form textarea:focus-visible { outline: 3px solid #167e61; outline-offset: 3px; }
+.assessment-form textarea[aria-invalid=true] { border-color: #9b3c27; }
+.assessment-status:not(:empty) { color: #85331e; }
+.assessment-feedback { margin-block: 10px; padding-block: 9px; }
+.assessment-answer { white-space: pre-wrap; overflow-wrap: anywhere; }
+#assessment-feedback-title, #scene-assessment { scroll-margin-block-start: 12px; }
 
 </style>
   <script type="module">
@@ -941,11 +952,11 @@ const sceneAssessments = {
       { label: "근거 확인", prompt: "사본이 서로 다를 때 어떤 기록에서 무엇을 확인하겠습니까?",
         partial: "공식 자료를 찾아본다고만 말한다.",
         complete: "공식 문서 목록 또는 관리 원문에서 번호·판본과 이번 작업에 적용되는 범위를 확인한다." },
-      { label: "현장 적용", prompt: "확인 결과를 팀에 어떻게 공유하고 서로 같은 내용을 이해했는지 확인하겠습니까?",
-        partial: "정확한 자료를 팀에 알려 준다고만 말한다.",
-        complete: "확인된 판본과 적용 항목을 공유하고, 구성원이 핵심 내용을 자기 말로 설명하도록 요청한다." },
+      { label: "현장 적용", prompt: "확인 결과를 팀에 어떻게 공유하고 이해 여부를 확인하겠습니까? 그 방법을 고른 이유도 쓰세요.",
+        partial: "팀에 공유하거나 되말하기를 요청하지만, 방법을 고른 이유는 설명하지 않는다.",
+        complete: "확인된 판본과 적용 항목을 공유하고 팀원의 되말하기를 요청한다. 되말하기로 이해 차이를 확인할 수 있다고 설명한다." },
     ],
-    example: "화면에는 3판, 인쇄물에는 2판이 적혀 있고 이번 작업의 적용 판본은 미확인입니다. 공식 문서 목록에서 판본과 적용 범위를 확인한 뒤 결과를 팀에 알리겠습니다. 다음으로 각자 사용할 항목을 자기 말로 말해 주세요.",
+    example: "화면에는 3판, 인쇄물에는 2판이 적혀 있고 이번 작업의 적용 판본은 미확인입니다. 공식 문서 목록에서 판본과 적용 범위를 확인한 뒤 결과를 팀에 알리겠습니다. 이해가 다른 부분을 찾을 수 있도록 각자 사용할 항목을 자기 말로 설명해 달라고 하겠습니다.",
   },
   handover: {
     situation: "가상 교대 기록의 후속 항목은 ‘확인 중’으로 남아 있습니다. 인계자는 ‘아마 끝났을 것’이라고 말했지만 완료 기록은 제시하지 않았습니다.",
@@ -956,11 +967,11 @@ const sceneAssessments = {
       { label: "근거 확인", prompt: "완료 여부를 확인하려면 누구에게 어떤 근거를 요청하겠습니까?",
         partial: "인계자나 담당자에게 다시 묻는다고만 말한다.",
         complete: "기록 담당자에게 해당 항목의 완료 기록과 확인 시점을 요청하고 교대 기록과 대조한다." },
-      { label: "현장 적용", prompt: "아직 확인하지 못한 항목을 교대 노트에 한 줄로 남기세요.",
-        partial: "미확인 상태를 남겼지만 담당과 다음 확인 시점 중 일부가 빠졌다.",
-        complete: "미확인 상태, 확인할 항목, 담당, 다음 확인 시점을 한 줄에 남긴다." },
+      { label: "현장 적용", prompt: "미확인 항목을 교대 노트에 어떻게 남기겠습니까? 그 기록 방식을 고른 이유를 덧붙이세요.",
+        partial: "미확인 상태를 남겼지만 항목·담당·시점이나 그 방식의 이유 중 일부가 빠졌다.",
+        complete: "미확인 상태, 확인할 항목, 담당과 다음 확인 시점을 남긴다. 추정이 완료로 전달되거나 후속 확인이 빠지는 일을 줄이기 위해서라고 설명한다." },
     ],
-    example: "교대 기록은 ‘확인 중’이며 완료 증거는 아직 없습니다. 담당자에게 완료 기록과 확인 시점을 받아 대조하겠습니다. 교대 노트에는 ‘후속 확인 항목 미확인 · 인수 담당자가 다음 브리핑 전까지 확인’이라고 적겠습니다.",
+    example: "교대 기록은 ‘확인 중’이며 완료 증거는 아직 없습니다. 담당자에게 완료 기록과 확인 시점을 받아 대조하겠습니다. 교대 노트에는 ‘후속 확인 항목 미확인 · 인수 담당자가 다음 브리핑 전까지 확인’이라고 적겠습니다. 담당과 시점을 남겨 추정이 완료로 전달되거나 확인이 누락되는 일을 줄이겠습니다.",
   },
   "raising-concerns": {
     situation: "가상 교육 교대에서 한 동료가 ‘지난번에 전달한 우려의 답을 아직 받지 못했다’고 말합니다. 접수 목록에는 같은 제목의 항목이 있지만, 그 동료가 제기한 건인지는 확인되지 않았습니다.",
@@ -971,11 +982,11 @@ const sceneAssessments = {
       { label: "근거 확인", prompt: "같은 건인지 어떤 정보로 확인하겠습니까?",
         partial: "목록을 다시 확인한다고만 말한다.",
         complete: "접수 시점·참조번호·우려 내용 중 대응 항목을 대조해 같은 건인지 확인한다." },
-      { label: "현장 적용", prompt: "아직 결론이 없는 상태에서 동료에게 할 중간 회신을 한 문장으로 써 보세요.",
-        partial: "확인 중이라고 답하지만 다음 연락 시점이나 경로가 빠졌다.",
-        complete: "무엇을 확인 중인지 알리고 다음 회신 시점과 연락 경로를 구체적으로 약속한다." },
+      { label: "현장 적용", prompt: "아직 결론이 없다면 동료에게 어떻게 중간 회신하겠습니까? 그 대응을 고른 이유도 쓰세요.",
+        partial: "확인 중이라고 답하지만 다음 연락 시점·경로나 중간 회신을 하는 이유가 빠졌다.",
+        complete: "확인 중인 항목과 다음 회신 시점·경로를 약속한다. 제기자가 확인 상태와 다음 연락을 알 수 있게 하려는 이유를 설명한다." },
     ],
-    example: "회신을 받지 못하셨고 같은 제목의 항목이 보이지만 같은 건인지 확인 중입니다. 접수 시점과 항목 내용을 대조해 내일 교육 시작 전까지 합의한 연락 경로로 진행 상황을 알려드리겠습니다.",
+    example: "회신을 받지 못하셨고 같은 제목의 항목이 보이지만 같은 건인지 확인 중입니다. 접수 시점과 항목 내용을 대조해 내일 교육 시작 전까지 합의한 연락 경로로 진행 상황을 알려드리겠습니다. 같은 건인지 단정하지 않으면서 다음 연락을 예측할 수 있게 하려는 대응입니다.",
   },
   "operating-experience": {
     situation: "가상 학습 회의에 개정 양식 배포 기록과 후속 확인란이 비어 있는 교대 기록 세 건이 올라왔습니다. 개정 양식 사용 여부와 변경 전후의 교대 기록 전체 건수는 제시되지 않았습니다.",
@@ -986,11 +997,11 @@ const sceneAssessments = {
       { label: "근거 확인", prompt: "개정 전후의 누락 변화를 비교하려면 어떤 자료가 더 필요합니까?",
         partial: "개정 전후 기록을 더 모으겠다고만 말한다.",
         complete: "유사한 유형의 교대에서 사용 판본과 변경 전후 누락 건수·전체 건수를 모아 비교한다." },
-      { label: "현장 적용", prompt: "조치 완료와 효과를 각각 어떤 기준으로 확인하고, 누락이 계속되면 무엇을 하겠습니까?",
-        partial: "완료 증거와 효과 지표 중 하나만 제시하거나 누락이 계속될 때의 조치가 빠졌다.",
-        complete: "배포 이력과 누락률로 각각 확인하고, 누락이 이어지면 사용 판본과 실제 기록 과정을 다시 검토한다." },
+      { label: "현장 적용", prompt: "조치 완료와 효과는 각각 어떻게 확인하겠습니까? 누락이 계속될 때의 대응과 그 이유도 쓰세요.",
+        partial: "완료 증거와 효과 지표 중 하나만 제시하거나, 누락이 계속될 때의 대응 또는 이유가 빠졌다.",
+        complete: "배포 이력은 완료, 누락률은 효과의 근거로 쓴다. 누락이 계속되면 적용 문제를 찾기 위해 사용 판본과 실제 기록 과정을 다시 살핀다." },
     ],
-    example: "개정 양식 배포와 빈칸 세 건은 확인됐습니다. 배포 이력으로 완료를 확인하고, 같은 유형의 교대 기록에서 판본과 변경 전후 누락률을 대조하겠습니다. 누락이 이어지면 사용 판본과 실제 기록 과정을 다시 살피겠습니다.",
+    example: "개정 양식 배포와 빈칸 세 건은 확인됐습니다. 배포 이력으로 완료를 확인하고, 같은 유형의 교대 기록에서 판본과 변경 전후 누락률을 대조하겠습니다. 배포만으로 효과를 판단할 수 없으므로, 누락이 이어지면 사용 판본과 실제 기록 과정을 다시 살피겠습니다.",
   },
 };
 
@@ -1320,10 +1331,112 @@ function renderFollowUp(item, student = false) {
   return section;
 }
 
+const assessmentDrafts = new Map();
+const responseLimit = 500;
+
+function getAssessmentDraft(item, length) {
+  if (!assessmentDrafts.has(item.id)) {
+    let saved;
+    try {
+      saved = JSON.parse(sessionStorage.getItem(`nsc-edu-003.assessment.v1.${item.id}`));
+    } catch {}
+    const answers = Array.from({ length }, (_, index) => {
+      const answer = saved?.answers?.[index];
+      return typeof answer === "string" ? answer.slice(0, responseLimit) : "";
+    });
+    assessmentDrafts.set(item.id, { answers, submitted: saved?.submitted === true && answers.every(answer => answer.trim()) });
+  }
+  return assessmentDrafts.get(item.id);
+}
+
+function assessmentForm(item, criteria, example) {
+  const form = make("form", "assessment-form");
+  form.noValidate = true;
+  const draft = getAssessmentDraft(item, criteria.length);
+  const list = make("ol", "assessment-criteria");
+  const status = make("p", "assessment-status");
+  status.setAttribute("role", "status");
+  const feedback = make("section", "case-feedback assessment-feedback");
+  feedback.setAttribute("aria-labelledby", "assessment-feedback-title");
+  const feedbackTitle = make("h3", "", "내 답변과 채점 기준 비교");
+  feedbackTitle.id = "assessment-feedback-title";
+  feedbackTitle.tabIndex = -1;
+
+  function saveDraft() {
+    try {
+      sessionStorage.setItem(`nsc-edu-003.assessment.v1.${item.id}`, JSON.stringify(draft));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function showFeedback() {
+    const checks = make("ol", "assessment-criteria");
+    criteria.forEach(({ label, partial, complete }, index) => {
+      const row = make("li");
+      row.append(make("strong", "", label), make("p", "assessment-answer", `내 답변 · ${draft.answers[index]}`),
+        make("p", "", `1점 · ${partial}`), make("p", "", `2점 · ${complete}`));
+      checks.append(row);
+    });
+    feedback.replaceChildren(feedbackTitle,
+      make("p", "", "문항별 0–2점, 세 문항 합계 0–6점입니다. 기준에 해당하는 내용이 없으면 0점입니다."),
+      checks, make("h4", "", "응답 예시"), make("p", "assessment-example", example));
+    feedback.hidden = false;
+  }
+
+  const inputs = criteria.map(({ label, prompt }, index) => {
+    const row = make("li");
+    const id = `assessment-answer-${index + 1}`;
+    const question = make("label", "", `${label} · ${prompt}`);
+    question.htmlFor = id;
+    const input = make("textarea");
+    input.id = id;
+    input.rows = 3;
+    input.maxLength = responseLimit;
+    input.required = true;
+    input.value = draft.answers[index];
+    input.addEventListener("input", () => {
+      draft.answers[index] = input.value;
+      draft.submitted = false;
+      feedback.hidden = true;
+      input.removeAttribute("aria-invalid");
+      status.textContent = saveDraft() ? "" : "이 브라우저에서는 새로고침 후 답변을 복구할 수 없습니다.";
+    });
+    row.append(question, input);
+    list.append(row);
+    return input;
+  });
+  const submit = make("button", "primary", "피드백 확인");
+  submit.type = "submit";
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+    const empty = draft.answers.findIndex(answer => !answer.trim());
+    if (empty !== -1) {
+      status.textContent = `${empty + 1}번 문항에 답을 작성해 주세요.`;
+      inputs[empty].setAttribute("aria-invalid", "true");
+      inputs[empty].focus();
+      return;
+    }
+    draft.submitted = true;
+    status.textContent = saveDraft() ? "" : "이 브라우저에서는 새로고침 후 답변을 복구할 수 없습니다.";
+    showFeedback();
+    feedbackTitle.focus();
+  });
+  feedback.hidden = true;
+  if (draft.submitted) showFeedback();
+  form.append(list, submit, status, feedback);
+  return form;
+}
+
 function assessmentContent(item, mode) {
   const { situation, criteria, example } = sceneAssessments[item.id];
   const result = make("div", "assessment-content");
   result.append(make("p", "", situation));
+  if (mode === "student") {
+    result.append(assessmentForm(item, criteria, example));
+    return result;
+  }
   const list = make("ol", "assessment-criteria");
   for (const { label, prompt, partial, complete } of criteria) {
     const row = make("li");
@@ -1336,15 +1449,8 @@ function assessmentContent(item, mode) {
   }
   result.append(list);
   if (mode === "teacher-print") {
-    result.append(make("p", "", "0점은 응답이 없거나 기준에 해당하는 내용이 없는 경우입니다. 세 기준을 각각 채점합니다."),
+    result.append(make("p", "", "0점은 응답이 없거나 기준에 해당하는 내용이 없는 경우입니다. 세 문항의 합계는 0–6점입니다."),
       make("p", "", `응답 예시 · ${example}`));
-  }
-  if (mode === "student") {
-    const feedback = make("details", "case-feedback assessment-feedback");
-    const checkpoints = make("ul", "assessment-criteria");
-    checkpoints.append(...criteria.map(({ complete }) => make("li", "", complete)));
-    feedback.append(make("summary", "", "응답 예시로 점검하기"), make("p", "", example), checkpoints);
-    result.append(feedback);
   }
   return result;
 }
@@ -1352,9 +1458,11 @@ function assessmentContent(item, mode) {
 function printAssessment(item, mode) {
   const heading = make("header", "assessment-print-header");
   const title = make("div");
-  const material = mode === "teacher-print" ? "강사용 채점지" : "학생용 활동지";
+  const material = {
+    "teacher-print": "강사용 채점지", "student-print": "학생용 활동지", guide: "교사용 수업 안내",
+  }[mode];
   title.append(make("p", "", "NSC Academy · CULTURE SPOT"),
-    make("h1", "", `${item.title} · ${material}`), make("p", "", courseContents[item.id].goal));
+    make("h1", "", `${item.title} · ${material}`), make("p", "", lessonGoals[item.id]));
   const entry = make("p", "", "공개판의 해당 그림");
   const address = make("a", "", `culture-spot.ai.studio/#play-${item.id}`);
   address.href = new URL(`#play-${item.id}`, classroomOrigin).href;
@@ -1365,9 +1473,29 @@ function printAssessment(item, mode) {
   image.alt = `${item.title} 공개판으로 연결되는 QR 코드`;
   image.src = qrAssets.get(`#play-${item.id}`);
   heading.append(image);
-  const body = assessmentContent(item, mode);
-  body.prepend(make("h2", "", "마무리 평가"));
+  const body = mode === "guide" ? lessonGuide(item, teacher.duration) : assessmentContent(item, mode);
+  if (mode !== "guide") body.prepend(make("h2", "", "마무리 평가"));
   printTextWorksheet(heading, body);
+}
+
+function lessonGuide(item, duration) {
+  const guide = make("section", "assessment-content");
+  const timings = make("ol", "assessment-criteria");
+  const activities = [
+    "장면 QR과 학생용 활동지를 배포하고 학습 목표를 확인합니다.",
+    "각자 그림이나 단서 목록에서 찾은 행동과 확인할 점을 적습니다.",
+    "가상 히트맵과 단서 해설을 보면서 관찰 근거를 비교합니다.",
+    duration === 30 ? "토론 뒤 마무리 평가 세 문항에 답하고 기준으로 검토합니다."
+      : "토론 뒤 마무리 평가에서 한 문항을 고릅니다. 나머지 응답은 수업 후 이어갈 수 있습니다.",
+  ];
+  teacherSteps.forEach(({ label }, index) => {
+    timings.append(make("li", "", `${label} ${lessonTimes[duration][index]}분 · ${activities[index]}`));
+  });
+  const questions = make("ul", "assessment-criteria");
+  for (const spot of item.spots) questions.append(make("li", "", spot.lesson.discussion));
+  guide.append(make("p", "", "준비물 · 화면 또는 프로젝터, 학생용 활동지, 필기구"),
+    make("h2", "", `${duration}분 진행안`), timings, make("h2", "", "투사·토론 질문"), questions);
+  return guide;
 }
 
 function teacherAssessment(item, showRubric) {
@@ -1376,6 +1504,7 @@ function teacherAssessment(item, showRubric) {
   buttons.append(
     action("학생용 활동지 인쇄", "quiet", () => printAssessment(item, "student-print")),
     action("강사용 채점지 인쇄", "quiet", () => printAssessment(item, "teacher-print")),
+    action("교사용 수업 안내 인쇄", "quiet", () => printAssessment(item, "guide")),
   );
   panel.append(make("h3", "", "마무리 평가 자료"), buttons);
   if (showRubric) {
@@ -1490,6 +1619,11 @@ get("student-worksheet").addEventListener("click", () => {
   }
   printTextWorksheet(make("h1", "", `${scene.title} · 단서 활동지`),
     make("p", "", "관찰 내용과 추가로 확인할 점을 구분해 이야기해 보세요."), cards);
+});
+get("open-assessment").addEventListener("click", () => {
+  const panel = get("scene-assessment");
+  panel.open = true;
+  panel.querySelector("summary").focus();
 });
 get("assessment-print-student").addEventListener("click", () => printAssessment(scene, "student-print"));
 window.addEventListener("afterprint", () => document.body.classList.remove("text-worksheet-print"));
@@ -2173,6 +2307,7 @@ if ("serviceWorker" in navigator) {
         <div id="board-caption" class="board-caption"></div>
         <div class="image-actions">
           <button id="retry-scene-image" class="quiet" type="button" hidden>그림 다시 불러오기</button>
+          <button id="open-assessment" class="quiet" type="button" aria-controls="scene-assessment">마무리 평가로 이동</button>
           <button id="student-worksheet" class="quiet" type="button">단서 활동지 인쇄</button>
         </div>
       </div>
@@ -2189,7 +2324,7 @@ if ("serviceWorker" in navigator) {
     </details>
     <details class="review-box" id="scene-assessment">
       <summary>장면 마무리 평가</summary>
-      <p>가상 상황을 읽고 세 문항에 먼저 답한 뒤 응답 예시와 비교해 보세요.</p>
+      <p>가상 상황을 읽고 세 문항에 답한 뒤 피드백을 확인하세요. 답변은 이 탭에만 저장되며 전송하거나 자동 채점하지 않습니다.</p>
       <div id="assessment-body"></div>
       <button type="button" class="quiet" id="assessment-print-student">학생용 활동지 인쇄</button>
     </details>

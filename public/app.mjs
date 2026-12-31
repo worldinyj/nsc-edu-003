@@ -327,10 +327,112 @@ function renderFollowUp(item, student = false) {
   return section;
 }
 
+const assessmentDrafts = new Map();
+const responseLimit = 500;
+
+function getAssessmentDraft(item, length) {
+  if (!assessmentDrafts.has(item.id)) {
+    let saved;
+    try {
+      saved = JSON.parse(sessionStorage.getItem(`nsc-edu-003.assessment.v1.${item.id}`));
+    } catch {}
+    const answers = Array.from({ length }, (_, index) => {
+      const answer = saved?.answers?.[index];
+      return typeof answer === "string" ? answer.slice(0, responseLimit) : "";
+    });
+    assessmentDrafts.set(item.id, { answers, submitted: saved?.submitted === true && answers.every(answer => answer.trim()) });
+  }
+  return assessmentDrafts.get(item.id);
+}
+
+function assessmentForm(item, criteria, example) {
+  const form = make("form", "assessment-form");
+  form.noValidate = true;
+  const draft = getAssessmentDraft(item, criteria.length);
+  const list = make("ol", "assessment-criteria");
+  const status = make("p", "assessment-status");
+  status.setAttribute("role", "status");
+  const feedback = make("section", "case-feedback assessment-feedback");
+  feedback.setAttribute("aria-labelledby", "assessment-feedback-title");
+  const feedbackTitle = make("h3", "", "내 답변과 채점 기준 비교");
+  feedbackTitle.id = "assessment-feedback-title";
+  feedbackTitle.tabIndex = -1;
+
+  function saveDraft() {
+    try {
+      sessionStorage.setItem(`nsc-edu-003.assessment.v1.${item.id}`, JSON.stringify(draft));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function showFeedback() {
+    const checks = make("ol", "assessment-criteria");
+    criteria.forEach(({ label, partial, complete }, index) => {
+      const row = make("li");
+      row.append(make("strong", "", label), make("p", "assessment-answer", `내 답변 · ${draft.answers[index]}`),
+        make("p", "", `1점 · ${partial}`), make("p", "", `2점 · ${complete}`));
+      checks.append(row);
+    });
+    feedback.replaceChildren(feedbackTitle,
+      make("p", "", "문항별 0–2점, 세 문항 합계 0–6점입니다. 기준에 해당하는 내용이 없으면 0점입니다."),
+      checks, make("h4", "", "응답 예시"), make("p", "assessment-example", example));
+    feedback.hidden = false;
+  }
+
+  const inputs = criteria.map(({ label, prompt }, index) => {
+    const row = make("li");
+    const id = `assessment-answer-${index + 1}`;
+    const question = make("label", "", `${label} · ${prompt}`);
+    question.htmlFor = id;
+    const input = make("textarea");
+    input.id = id;
+    input.rows = 3;
+    input.maxLength = responseLimit;
+    input.required = true;
+    input.value = draft.answers[index];
+    input.addEventListener("input", () => {
+      draft.answers[index] = input.value;
+      draft.submitted = false;
+      feedback.hidden = true;
+      input.removeAttribute("aria-invalid");
+      status.textContent = saveDraft() ? "" : "이 브라우저에서는 새로고침 후 답변을 복구할 수 없습니다.";
+    });
+    row.append(question, input);
+    list.append(row);
+    return input;
+  });
+  const submit = make("button", "primary", "피드백 확인");
+  submit.type = "submit";
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+    const empty = draft.answers.findIndex(answer => !answer.trim());
+    if (empty !== -1) {
+      status.textContent = `${empty + 1}번 문항에 답을 작성해 주세요.`;
+      inputs[empty].setAttribute("aria-invalid", "true");
+      inputs[empty].focus();
+      return;
+    }
+    draft.submitted = true;
+    status.textContent = saveDraft() ? "" : "이 브라우저에서는 새로고침 후 답변을 복구할 수 없습니다.";
+    showFeedback();
+    feedbackTitle.focus();
+  });
+  feedback.hidden = true;
+  if (draft.submitted) showFeedback();
+  form.append(list, submit, status, feedback);
+  return form;
+}
+
 function assessmentContent(item, mode) {
   const { situation, criteria, example } = sceneAssessments[item.id];
   const result = make("div", "assessment-content");
   result.append(make("p", "", situation));
+  if (mode === "student") {
+    result.append(assessmentForm(item, criteria, example));
+    return result;
+  }
   const list = make("ol", "assessment-criteria");
   for (const { label, prompt, partial, complete } of criteria) {
     const row = make("li");
@@ -343,15 +445,8 @@ function assessmentContent(item, mode) {
   }
   result.append(list);
   if (mode === "teacher-print") {
-    result.append(make("p", "", "0점은 응답이 없거나 기준에 해당하는 내용이 없는 경우입니다. 세 기준을 각각 채점합니다."),
+    result.append(make("p", "", "0점은 응답이 없거나 기준에 해당하는 내용이 없는 경우입니다. 세 문항의 합계는 0–6점입니다."),
       make("p", "", `응답 예시 · ${example}`));
-  }
-  if (mode === "student") {
-    const feedback = make("details", "case-feedback assessment-feedback");
-    const checkpoints = make("ul", "assessment-criteria");
-    checkpoints.append(...criteria.map(({ complete }) => make("li", "", complete)));
-    feedback.append(make("summary", "", "응답 예시로 점검하기"), make("p", "", example), checkpoints);
-    result.append(feedback);
   }
   return result;
 }
@@ -359,9 +454,11 @@ function assessmentContent(item, mode) {
 function printAssessment(item, mode) {
   const heading = make("header", "assessment-print-header");
   const title = make("div");
-  const material = mode === "teacher-print" ? "강사용 채점지" : "학생용 활동지";
+  const material = {
+    "teacher-print": "강사용 채점지", "student-print": "학생용 활동지", guide: "교사용 수업 안내",
+  }[mode];
   title.append(make("p", "", "NSC Academy · CULTURE SPOT"),
-    make("h1", "", `${item.title} · ${material}`), make("p", "", courseContents[item.id].goal));
+    make("h1", "", `${item.title} · ${material}`), make("p", "", lessonGoals[item.id]));
   const entry = make("p", "", "공개판의 해당 그림");
   const address = make("a", "", `culture-spot.ai.studio/#play-${item.id}`);
   address.href = new URL(`#play-${item.id}`, classroomOrigin).href;
@@ -372,9 +469,29 @@ function printAssessment(item, mode) {
   image.alt = `${item.title} 공개판으로 연결되는 QR 코드`;
   image.src = qrAssets.get(`#play-${item.id}`);
   heading.append(image);
-  const body = assessmentContent(item, mode);
-  body.prepend(make("h2", "", "마무리 평가"));
+  const body = mode === "guide" ? lessonGuide(item, teacher.duration) : assessmentContent(item, mode);
+  if (mode !== "guide") body.prepend(make("h2", "", "마무리 평가"));
   printTextWorksheet(heading, body);
+}
+
+function lessonGuide(item, duration) {
+  const guide = make("section", "assessment-content");
+  const timings = make("ol", "assessment-criteria");
+  const activities = [
+    "장면 QR과 학생용 활동지를 배포하고 학습 목표를 확인합니다.",
+    "각자 그림이나 단서 목록에서 찾은 행동과 확인할 점을 적습니다.",
+    "가상 히트맵과 단서 해설을 보면서 관찰 근거를 비교합니다.",
+    duration === 30 ? "토론 뒤 마무리 평가 세 문항에 답하고 기준으로 검토합니다."
+      : "토론 뒤 마무리 평가에서 한 문항을 고릅니다. 나머지 응답은 수업 후 이어갈 수 있습니다.",
+  ];
+  teacherSteps.forEach(({ label }, index) => {
+    timings.append(make("li", "", `${label} ${lessonTimes[duration][index]}분 · ${activities[index]}`));
+  });
+  const questions = make("ul", "assessment-criteria");
+  for (const spot of item.spots) questions.append(make("li", "", spot.lesson.discussion));
+  guide.append(make("p", "", "준비물 · 화면 또는 프로젝터, 학생용 활동지, 필기구"),
+    make("h2", "", `${duration}분 진행안`), timings, make("h2", "", "투사·토론 질문"), questions);
+  return guide;
 }
 
 function teacherAssessment(item, showRubric) {
@@ -383,6 +500,7 @@ function teacherAssessment(item, showRubric) {
   buttons.append(
     action("학생용 활동지 인쇄", "quiet", () => printAssessment(item, "student-print")),
     action("강사용 채점지 인쇄", "quiet", () => printAssessment(item, "teacher-print")),
+    action("교사용 수업 안내 인쇄", "quiet", () => printAssessment(item, "guide")),
   );
   panel.append(make("h3", "", "마무리 평가 자료"), buttons);
   if (showRubric) {
@@ -497,6 +615,11 @@ get("student-worksheet").addEventListener("click", () => {
   }
   printTextWorksheet(make("h1", "", `${scene.title} · 단서 활동지`),
     make("p", "", "관찰 내용과 추가로 확인할 점을 구분해 이야기해 보세요."), cards);
+});
+get("open-assessment").addEventListener("click", () => {
+  const panel = get("scene-assessment");
+  panel.open = true;
+  panel.querySelector("summary").focus();
 });
 get("assessment-print-student").addEventListener("click", () => printAssessment(scene, "student-print"));
 window.addEventListener("afterprint", () => document.body.classList.remove("text-worksheet-print"));
