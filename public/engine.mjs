@@ -1,0 +1,37 @@
+export const storageKey = "nsc-edu-003.progress.v1";
+
+export function loadProgress(storage, scenes) {
+  try {
+    const saved = JSON.parse(storage.getItem(storageKey));
+    return Object.fromEntries(scenes.map(({ id, spots }) => [
+      id, spots.filter(spot => Array.isArray(saved?.[id]) && saved[id].includes(spot.id)).map(spot => spot.id),
+    ]));
+  } catch {
+    return Object.fromEntries(scenes.map(({ id }) => [id, []]));
+  }
+}
+
+export function saveProgress(storage, progress) {
+  try {
+    storage.setItem(storageKey, JSON.stringify(progress));
+  } catch {
+    // Sessions still work when browser policy disables persistent storage.
+  }
+}
+
+export function hitSpot(spots, x, y) {
+  let hit;
+  let closest = Infinity;
+  for (const spot of spots) {
+    const distance = ((x - spot.x) / spot.rx) ** 2 + ((y - spot.y) / spot.ry) ** 2;
+    if (distance <= 1 && distance < closest) {
+      hit = spot;
+      closest = distance;
+    }
+  }
+  return hit;
+}
+
+export function percent(count, sampleSize) {
+  return Math.round(count * 100 / sampleSize);
+}

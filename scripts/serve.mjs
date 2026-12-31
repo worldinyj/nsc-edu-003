@@ -1,0 +1,45 @@
+import { createServer } from "node:http";
+import { readdir, readFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
+import { extname } from "node:path";
+
+const build = new URL("../dist/index.html", import.meta.url);
+const base = !process.argv.includes("--source") && existsSync(build)
+  ? new URL("../dist/", import.meta.url)
+  : new URL("../public/", import.meta.url);
+const mime = {
+  ".html": "text/html; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".mjs": "text/javascript; charset=utf-8",
+  ".webp": "image/webp",
+};
+const files = new Map();
+for (const relative of await readdir(base, { recursive: true })) {
+  const type = mime[extname(relative)];
+  if (!type || relative.split("/").some(part => part.startsWith("."))) continue;
+  const route = "/" + relative.split("/").map(encodeURIComponent).join("/");
+  files.set(route, { type, data: await readFile(new URL(route.slice(1), base)) });
+}
+files.set("/", files.get("/index.html"));
+
+const portArg = process.argv.indexOf("--port");
+const port = Number(process.env.PORT ?? (portArg < 0 ? 8080 : process.argv[portArg + 1]));
+const server = createServer((request, response) => {
+  if (request.method !== "GET" && request.method !== "HEAD") {
+    response.writeHead(405, { Allow: "GET, HEAD" }).end();
+    return;
+  }
+  const path = request.url.split("?")[0];
+  const file = files.get(path);
+  if (!file) {
+    response.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" }).end("Not found");
+    return;
+  }
+  response.writeHead(200, {
+    "Content-Type": file.type,
+    "Content-Length": file.data.length,
+    "Cache-Control": "no-cache",
+    "X-Content-Type-Options": "nosniff",
+  }).end(request.method === "HEAD" ? undefined : file.data);
+});
+server.listen(port, "0.0.0.0", () => console.log(`CULTURE SPOT listening on port ${server.address().port}`));

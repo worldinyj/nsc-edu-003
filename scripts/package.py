@@ -1,0 +1,43 @@
+"""Create and verify the hosting artifact from the public tree."""
+from hashlib import sha256
+from pathlib import Path
+from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
+
+project = Path(__file__).resolve().parents[1]
+public = project / "public"
+release = project / "release"
+release.mkdir(exist_ok=True)
+package = release / "culture-spot-v0.1.0.zip"
+files = sorted(path for path in public.rglob("*") if path.is_file() and not path.name.startswith("."))
+with ZipFile(package, "w") as archive:
+    for path in files:
+        name = path.relative_to(public).as_posix()
+        archive.writestr(ZipInfo(name, (2026, 12, 31, 0, 0, 0)), path.read_bytes(), compress_type=ZIP_DEFLATED)
+with ZipFile(package) as archive:
+    assert archive.testzip() is None
+    assert "index.html" in archive.namelist()
+digest = sha256(package.read_bytes()).hexdigest()
+(release / "SHA256SUMS.txt").write_text(f"{digest}  {package.name}\n", encoding="utf-8")
+print(f"{package.name} · {len(files)} files · {package.stat().st_size:,} B · SHA-256 {digest}")
+
+builder = release / "culture-spot-v0.1.0-ai-studio-source.zip"
+builder_files = [
+    *files,
+    *(project / name for name in (
+        "package.json", "package-lock.json", ".gitignore", "README.md",
+        "scripts/build.mjs", "scripts/serve.mjs", "scripts/package.py",
+        "tests/engine.test.mjs", "tests/browser.mjs",
+    )),
+    *sorted((project / "docs").glob("*.md")),
+]
+with ZipFile(builder, "w") as archive:
+    for path in builder_files:
+        name = path.relative_to(project).as_posix()
+        archive.writestr(ZipInfo(name, (2026, 12, 31, 0, 0, 0)), path.read_bytes(), compress_type=ZIP_DEFLATED)
+with ZipFile(builder) as archive:
+    assert archive.testzip() is None
+    assert {"package.json", "public/index.html", "scripts/serve.mjs"} <= set(archive.namelist())
+builder_digest = sha256(builder.read_bytes()).hexdigest()
+with (release / "SHA256SUMS.txt").open("a", encoding="utf-8") as manifest:
+    manifest.write(f"{builder_digest}  {builder.name}\n")
+print(f"{builder.name} · {len(builder_files)} files · {builder.stat().st_size:,} B · SHA-256 {builder_digest}")

@@ -1,0 +1,39 @@
+import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
+import test from "node:test";
+import { hitSpot, loadProgress, percent, saveProgress, storageKey } from "../public/engine.mjs";
+import { sampleSize, scenes } from "../public/scenes.mjs";
+
+test("각 장면의 고유 식별자, 자산, 좌표, 가상 응답 범위가 유효하다", () => {
+  assert.equal(new Set(scenes.map(scene => scene.id)).size, scenes.length);
+  assert.equal(sampleSize, 40);
+  for (const scene of scenes) {
+    assert.ok(existsSync(new URL(scene.image, new URL("../public/", import.meta.url))));
+    assert.equal(scene.spots.length, 4);
+    assert.equal(new Set(scene.spots.map(spot => spot.id)).size, scene.spots.length);
+    for (const spot of scene.spots) {
+      assert.ok(0 < spot.x && spot.x < 100 && 0 < spot.y && spot.y < 100);
+      assert.ok(spot.rx > 0 && spot.ry > 0);
+      assert.ok(Number.isInteger(spot.count) && spot.count >= 0 && spot.count <= sampleSize);
+      assert.equal(hitSpot(scene.spots, spot.x, spot.y), spot);
+    }
+  }
+});
+test("빈 좌표에는 단서가 없으며 겹치는 영역에서는 가까운 단서가 선택된다", () => {
+  assert.equal(hitSpot(scenes[0].spots, 0, 100), undefined);
+  const spots = [{ x: 15, y: 20, rx: 8, ry: 6 }, { x: 20, y: 20, rx: 8, ry: 6 }];
+  assert.equal(hitSpot(spots, 19, 20), spots[1]);
+});
+test("복구 시 중복·미등록 단서를 무시하며 스토리지 오류를 처리한다", () => {
+  const saved = { briefing: ["listen", "invalid", "listen"], handover: "invalid" };
+  let payload;
+  saveProgress({ setItem: (key, value) => { assert.equal(key, storageKey); payload = value; } }, saved);
+  assert.deepEqual(loadProgress({ getItem: () => payload }, scenes), { briefing: ["listen"], handover: [] });
+  assert.deepEqual(loadProgress({ getItem: () => "{" }, scenes), { briefing: [], handover: [] });
+  assert.doesNotThrow(() => saveProgress({ setItem: () => { throw Error("blocked"); } }, saved));
+});
+test("가상 응답 비율을 단서별로 계산한다", () => {
+  assert.equal(percent(13, 40), 33);
+  assert.equal(percent(30, 40), 75);
+  assert.equal(percent(40, 40), 100);
+});
