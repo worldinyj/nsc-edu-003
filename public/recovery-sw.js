@@ -1,11 +1,11 @@
-const cacheName = "culture-spot-recovery-v0.9.1";
+const cacheName = "culture-spot-recovery-v0.10.1";
 const scope = new URL(self.registration.scope);
 const shell = new URL("./", scope).href;
 
 self.addEventListener("install", event => {
   event.waitUntil((async () => {
     const cache = await caches.open(cacheName);
-    await cache.add(new Request(shell, { cache: "force-cache" }));
+    await cache.add(new Request(shell, { cache: "reload" }));
     await self.skipWaiting();
   })());
 });

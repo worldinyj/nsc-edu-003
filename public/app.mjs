@@ -1,6 +1,6 @@
 import { scenes, sampleSize } from "./scenes.mjs";
 import { hitSpot, loadProgress, loadStudy, percent, saveProgress, saveStudy } from "./engine.mjs";
-import { classroomOrigin, courseContents, followUpCases, lessonFormats } from "./course.mjs";
+import { classroomOrigin, courseContents, followUpCases, lessonFormats, normalizeGroupCounts, readRoleRoute, roleRoute } from "./course.mjs";
 
 const get = id => document.getElementById(id);
 const storage = {
@@ -304,14 +304,19 @@ function showNotes(found) {
   }
 }
 
-function renderFollowUp(item) {
+function renderFollowUp(item, student = false) {
   const practice = followUpCases[item.id];
   const section = make("section", "case-exercise");
   section.append(make("h3", "", practice.title), make("p", "", practice.situation));
   const roles = make("ol", "case-roles");
-  for (const [role, task] of practice.turns) {
+  for (const [index, [role, task]] of practice.turns.entries()) {
     const turn = make("li");
     turn.append(make("strong", "", role), make("p", "", task));
+    if (student) {
+      const link = make("a", "quiet route-link", `${role} 역할로 시작`);
+      link.href = roleRoute(item.id, index);
+      turn.append(link);
+    }
     roles.append(turn);
   }
   const feedback = make("details", "case-feedback");
@@ -337,7 +342,7 @@ function render() {
   const followUp = get("follow-up-case");
   if (followUp.dataset.scene !== scene.id) {
     followUp.dataset.scene = scene.id;
-    followUp.replaceChildren(renderFollowUp(scene));
+    followUp.replaceChildren(renderFollowUp(scene, true));
     get("follow-up").open = false;
   }
   if (focusKey) document.querySelector(`[data-focus="${CSS.escape(focusKey)}"]`)?.focus({ preventScroll: true });
@@ -622,22 +627,28 @@ function showRoute(focus = false) {
   const isClassroom = hash === "#classroom" || Boolean(classroomSceneId);
   const isStudent = hash === "#student";
   const isTeacher = hash === "#teach";
+  const role = readRoleRoute(hash);
   const classroom = get("classroom");
   const main = get("main");
   const workspace = get("scene-workspace");
-  main.hidden = isClassroom || isStudent || isTeacher;
+  main.hidden = isClassroom || isStudent || isTeacher || Boolean(role);
   classroom.hidden = !isClassroom;
   get("student").hidden = !isStudent;
   get("teach").hidden = !isTeacher;
+  get("role-practice").hidden = !role;
   get("help").hidden = main.hidden;
-  get("open-classroom").hidden = isClassroom || isTeacher || isStudent || Boolean(directScene);
+  get("open-classroom").hidden = isClassroom || isTeacher || isStudent || Boolean(directScene || role);
   get("direct-scene").hidden = !directScene;
   const skip = get("skip-link");
-  skip.href = isClassroom ? "#classroom" : isStudent ? "#student" : isTeacher ? "#teach" : directScene ? hash : "#main";
-  skip.textContent = isClassroom ? "교실 공유 내용으로 건너뛰기"
+  skip.href = role ? "#role-practice" : isClassroom ? "#classroom" : isStudent ? "#student" : isTeacher ? "#teach" : directScene ? hash : "#main";
+  skip.textContent = role ? "역할 연습으로 건너뛰기" : isClassroom ? "교실 공유 내용으로 건너뛰기"
     : isStudent ? "학생용 시작 화면으로 건너뛰기" : isTeacher ? "수업 진행으로 건너뛰기" : "게임으로 건너뛰기";
   if (isStudent) renderStudentStart();
   if (isTeacher) renderTeacher();
+  if (role) {
+    renderStudentRole(role);
+    return;
+  }
   if (isClassroom && !get("classroom-scenes").hasChildNodes()) {
     get("classroom-scenes").append(...scenes.map(classroomScene));
     for (const item of scenes) {
@@ -683,21 +694,67 @@ get("skip-link").addEventListener("click", event => {
   target.scrollIntoView();
 });
 
-async function copyShareLink(hash, status, address, message) {
-  const url = new URL(location.pathname, location.origin);
-  url.hash = hash;
+async function copyForUser(text, status, fallback, message, manualMessage) {
   try {
-    await navigator.clipboard.writeText(url.href);
-    address.hidden = true;
+    await navigator.clipboard.writeText(text);
+    fallback.hidden = true;
     status.textContent = message;
   } catch {
-    address.value = url.href;
-    address.hidden = false;
-    status.textContent = "주소를 길게 누르거나 선택해 복사하세요.";
-    address.focus();
-    address.select();
+    fallback.value = text;
+    fallback.hidden = false;
+    status.textContent = manualMessage;
+    fallback.focus();
+    fallback.select();
   }
 }
+
+function copyShareLink(hash, status, address, message) {
+  const url = new URL(location.pathname, location.origin);
+  url.hash = hash;
+  return copyForUser(url.href, status, address, message, "주소를 길게 누르거나 선택해 복사하세요.");
+}
+
+const roleDrafts = new Map();
+let currentRole;
+const draftInput = get("role-draft");
+const copyResponse = get("role-copy-response");
+
+function renderStudentRole({ sceneId, role }) {
+  const item = scenes.find(entry => entry.id === sceneId);
+  const practice = followUpCases[sceneId];
+  currentRole = roleRoute(sceneId, role);
+  const [name, task] = practice.turns[role];
+  get("role-scene-name").textContent = item.title;
+  get("role-title").textContent = name;
+  get("role-situation").textContent = practice.situation;
+  get("role-task").textContent = task;
+  get("role-game-link").href = `#play-${sceneId}`;
+  get("role-switch").replaceChildren(...practice.turns.map(([label], index) => {
+    const link = make("a", "quiet route-link", label);
+    link.href = roleRoute(sceneId, index);
+    if (index === role) link.setAttribute("aria-current", "page");
+    return link;
+  }));
+  draftInput.value = roleDrafts.get(currentRole) ?? "";
+  copyResponse.disabled = !draftInput.value.trim();
+  get("role-copy-status").textContent = "";
+  get("role-copy-fallback").hidden = true;
+  get("role-practice").focus();
+}
+
+draftInput.addEventListener("input", () => {
+  roleDrafts.set(currentRole, draftInput.value);
+  copyResponse.disabled = !draftInput.value.trim();
+  get("role-copy-status").textContent = "";
+  get("role-copy-fallback").hidden = true;
+});
+copyResponse.addEventListener("click", () => {
+  const text = draftInput.value.trim();
+  if (!text) return;
+  const label = get("role-title").textContent;
+  void copyForUser(`${label} · ${text}`, get("role-copy-status"), get("role-copy-fallback"),
+    "발표 문장을 복사했습니다.", "문장을 길게 누르거나 선택해 복사하세요.");
+});
 
 function copyClassroom(sceneId) {
   const hash = sceneId ? `#classroom-${sceneId}` : get("classroom-share-target").value;
@@ -786,13 +843,18 @@ const lessonGoals = {
 };
 
 const teacherKey = "nsc-edu-003.teacher.v1";
-const teacher = { scene: scenes[0].id, duration: 15, step: 0, large: false };
+const teacher = { scene: scenes[0].id, duration: 15, step: 0, large: false, groups: {} };
 try {
   const saved = JSON.parse(sessionStorage.getItem(teacherKey));
   if (scenes.some(item => item.id === saved?.scene)) teacher.scene = saved.scene;
   if (Object.hasOwn(lessonTimes, saved?.duration)) teacher.duration = Number(saved.duration);
   if (Number.isInteger(saved?.step) && teacherSteps[saved.step]) teacher.step = saved.step;
   teacher.large = saved?.large === true;
+  for (const { id } of scenes) {
+    if (saved?.groups?.[id]) {
+      teacher.groups[id] = normalizeGroupCounts(saved.groups[id], followUpCases[id].criteria.length);
+    }
+  }
 } catch {
   // The teacher can continue in this tab when storage is unavailable.
 }
@@ -807,6 +869,70 @@ function rememberTeacher() {
 
 function teacherScene() {
   return scenes.find(item => item.id === teacher.scene);
+}
+
+function teacherRoleLinks(item) {
+  const section = make("section", "role-card teacher-roles");
+  const actions = make("div", "classroom-actions");
+  const status = make("p");
+  status.setAttribute("role", "status");
+  const address = make("input");
+  address.readOnly = true;
+  address.hidden = true;
+  address.setAttribute("aria-label", "복사할 역할 링크");
+  for (const [index, [role]] of followUpCases[item.id].turns.entries()) {
+    actions.append(action(`${role} 링크 복사`, "quiet", () =>
+      copyShareLink(roleRoute(item.id, index), status, address, "역할 링크를 복사했습니다.")));
+  }
+  section.append(make("h3", "", "짝에게 역할 나누기"),
+    make("p", "", "두 역할의 링크를 각각 전달하고, 준비한 문장을 짝과 말해 본 뒤 모둠에서 발표하도록 안내하세요."),
+    actions, status, address);
+  return section;
+}
+
+function teacherGroupSummary(item) {
+  const criteria = followUpCases[item.id].criteria;
+  const fieldset = make("fieldset", "role-card group-summary");
+  fieldset.append(make("legend", "", "모둠 발표 확인"), make("p", "",
+    "발표를 들은 모둠 수와 각 기준을 충족한 모둠 수를 직접 입력하세요."));
+  const stored = teacher.groups[item.id] ?? normalizeGroupCounts(null, criteria.length);
+  const inputs = ["발표를 들은 모둠 수", ...criteria].map((caption, index) => {
+    const label = make("label", "group-count");
+    const input = make("input");
+    input.type = "number";
+    input.inputMode = "numeric";
+    input.min = "0";
+    input.step = "1";
+    input.max = String(index === 0 ? 99 : stored.total);
+    input.value = String(index === 0 ? stored.total : stored.counts[index - 1]);
+    label.append(make("span", "", caption), input);
+    fieldset.append(label);
+    return input;
+  });
+  const [total, ...counts] = inputs;
+  const result = make("p", "group-result");
+  result.setAttribute("role", "status");
+  function display({ total, counts }) {
+    result.textContent = total === 0 ? "발표 모둠 수가 아직 입력되지 않았습니다."
+      : counts.map((value, index) => `기준 ${index + 1} · ${value}/${total}모둠`).join(" / ");
+  }
+  const save = () => {
+    const record = normalizeGroupCounts({
+      total: total.valueAsNumber, counts: counts.map(input => input.valueAsNumber),
+    }, criteria.length);
+    teacher.groups[item.id] = record;
+    total.value = String(record.total);
+    counts.forEach((input, index) => {
+      input.max = String(record.total);
+      input.value = String(record.counts[index]);
+    });
+    rememberTeacher();
+    display(record);
+  };
+  for (const input of inputs) input.addEventListener("change", save);
+  display(stored);
+  fieldset.append(result);
+  return fieldset;
 }
 
 function renderTeacher(focusStage = false) {
@@ -856,6 +982,8 @@ function renderTeacher(focusStage = false) {
     body.append(questions, make("h3", "", "후속 역할 연습"), renderFollowUp(item),
       make("p", "teacher-takeaway", `마무리 질문 · ${courseContents[item.id].debrief}`));
   }
+  if (step < 2 || step === 3) body.append(teacherRoleLinks(item));
+  if (step === 3) body.append(teacherGroupSummary(item));
   get("teacher-sharing").hidden = step > 1;
   get("teacher-share-address").hidden = true;
   get("teacher-previous").disabled = step === 0;

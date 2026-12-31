@@ -11,7 +11,7 @@
     (() => {
       const ids = ["briefing", "handover", "raising-concerns", "operating-experience"];
       const hash = location.hash;
-      if (hash === "#student" || hash === "#teach" || hash.startsWith("#classroom")) return;
+      if (hash === "#student" || hash === "#teach" || hash.startsWith("#classroom") || hash.startsWith("#role-")) return;
       let scene = hash.startsWith("#play-") ? hash.slice(6) : null;
       if (!scene) {
         try {
@@ -130,6 +130,27 @@
     </header>
     <p class="student-instructions">강사가 안내한 장면을 선택하세요. 그림을 누르거나 <strong>단서 보기</strong>에서 단서를 고를 수 있습니다.</p>
     <nav id="student-scenes" aria-label="학생용 장면 선택"></nav>
+  </main>
+  <main id="role-practice" class="role-screen" hidden aria-labelledby="role-title" tabindex="-1">
+    <header class="classroom-header">
+      <div>
+        <p id="role-scene-name" class="kicker"></p>
+        <h1 id="role-title"></h1>
+      </div>
+    </header>
+    <nav id="role-switch" aria-label="짝 연습 역할 선택"></nav>
+    <section class="role-card" aria-labelledby="role-task-title">
+      <p id="role-situation"></p>
+      <h2 id="role-task-title">내가 말할 내용</h2>
+      <p id="role-task"></p>
+      <label for="role-draft">발표할 문장</label>
+      <p id="role-draft-help">짝에게 먼저 말해보고 발표 문장을 적으세요. 초안은 이 페이지가 열려 있는 동안 유지됩니다.</p>
+      <textarea id="role-draft" rows="4" maxlength="280" aria-describedby="role-draft-help"></textarea>
+      <button type="button" id="role-copy-response" class="quiet" disabled>발표 문장 복사</button>
+      <p id="role-copy-status" role="status"></p>
+      <textarea id="role-copy-fallback" rows="3" aria-label="복사할 발표 문장" readonly hidden></textarea>
+    </section>
+    <a id="role-game-link" class="quiet route-link" href="#student">그림과 단서 보기</a>
   </main>
   <main id="classroom" hidden aria-labelledby="classroom-title" tabindex="-1">
     <header class="classroom-header">

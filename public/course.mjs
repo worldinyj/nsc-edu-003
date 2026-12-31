@@ -84,3 +84,21 @@ export const followUpCases = {
     criteria: ["사실과 가설을 구분하고 가설을 바꿀 증거를 제시한다.", "배포 기록과 누락률 자료를 분리한다.", "비교 조건과 효과가 부족할 때의 대응을 정한다."],
   },
 };
+
+export function roleRoute(sceneId, role) {
+  return `#role-${sceneId}-${role + 1}`;
+}
+
+export function readRoleRoute(hash) {
+  const match = /^#role-([a-z-]+)-([12])$/.exec(hash);
+  if (!match || !Object.hasOwn(followUpCases, match[1])) return null;
+  return { sceneId: match[1], role: Number(match[2]) - 1 };
+}
+
+export function normalizeGroupCounts(saved, criterionCount) {
+  const validCount = value => Number.isInteger(value) && value > 0 ? Math.min(value, 99) : 0;
+  const total = validCount(saved?.total);
+  const counts = Array.from({ length: criterionCount }, (_, i) =>
+    Math.min(total, validCount(saved?.counts?.[i])));
+  return { total, counts };
+}

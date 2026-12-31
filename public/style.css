@@ -311,6 +311,26 @@ dialog form { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8p
 .case-feedback { border: 1px solid var(--line); border-radius: 8px; padding-inline: 10px; }
 .case-feedback summary { cursor: pointer; align-content: center; min-height: 44px; font-weight: 750; }
 
+.role-screen { max-width: 760px; }
+.role-screen .classroom-header { margin-bottom: 12px; }
+#role-switch { display: flex; flex-wrap: wrap; gap: 8px; margin-block: 12px; }
+#role-switch a[aria-current="page"] { background: var(--deep); color: white; }
+.role-card { min-width: 0; border: 1px solid var(--line); border-radius: 10px; padding: clamp(10px, 4vw, 20px); margin-block: 12px; background: #fcfdfa; overflow-wrap: anywhere; }
+.role-card p { margin-block: 6px 10px; line-height: 1.55; }
+.role-card h2 { font-size: 1.15rem; }
+.role-card textarea, .teacher-roles input { display: block; width: 100%; max-width: 100%; padding: 8px; border: 1px solid var(--line); border-radius: 7px; font: inherit; font-size: max(16px, 1rem); }
+.role-card textarea { resize: vertical; }
+.role-card button, #role-game-link { margin-block-start: 8px; }
+.role-card :is(textarea, input):focus-visible { outline: 3px solid #167e61; outline-offset: 2px; }
+.group-count { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 10px; margin-block: 8px; }
+.group-count > span { flex: 1 1 12rem; }
+.group-count input { width: 5rem; min-height: 44px; padding: 6px; font: inherit; font-size: max(16px, 1rem); }
+.group-result { font-weight: 700; }
+@media (max-width: 480px) {
+  #role-switch > a, .teacher-roles .classroom-actions > button { flex: 1 1 100%; }
+  .role-card > button { min-width: min(100%, 12rem); }
+}
+
 .network-notice { max-width: 1204px; margin: 8px auto; padding-inline: 12px; }
 .record-scope { color: var(--muted); font-size: .83rem; line-height: 1.5; margin-block: 8px; }
 .image-status { margin: 8px 14px; padding: 8px 10px; background: #eef4ec; color: var(--deep); border-radius: 8px; font-size: .85rem; line-height: 1.5; }
