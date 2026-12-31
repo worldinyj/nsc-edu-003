@@ -344,3 +344,17 @@ dialog form { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8p
   #text-worksheet p { margin-block: 5pt; line-height: 1.45; }
   #text-worksheet .response-line { min-height: 24pt; border-bottom: 1px solid #555; }
 }
+
+.assessment-content p { line-height: 1.55; margin-block: 4px 8px; }
+.assessment-criteria { padding-inline-start: 24px; }
+.assessment-criteria li + li { margin-block-start: 8px; }
+.assessment-kit .classroom-actions { margin-block: 8px; }
+@media print {
+  .assessment-print-header { display: flex; gap: 5mm; align-items: flex-start; justify-content: space-between; }
+  #text-worksheet .assessment-print-header p { font-size: 10.5pt; }
+  .assessment-print-header a { color: #000; text-decoration: none; }
+  .assessment-print-qr { width: 24mm; height: 24mm; flex: none; }
+  #text-worksheet .assessment-content { font-size: 10.5pt; }
+  #text-worksheet .assessment-content li { margin-block: 5pt; }
+  #text-worksheet .assessment-content .response-line { min-height: 56pt; }
+}

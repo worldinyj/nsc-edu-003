@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import test from "node:test";
 import { hitSpot, loadProgress, loadStudy, percent, saveProgress, saveStudy, storageKey, studyKey } from "../public/engine.mjs";
-import { classroomLink, contentEdition, courseContents, editorialStatus, followUpCases, lessonFormats, normalizeGroupCounts, readRoleRoute, roleRoute } from "../public/course.mjs";
+import { classroomLink, contentEdition, courseContents, editorialStatus, followUpCases, lessonFormats, normalizeGroupCounts, readRoleRoute, roleRoute, sceneAssessments } from "../public/course.mjs";
 import { sampleSize, scenes } from "../public/scenes.mjs";
 
 test("각 장면의 고유 식별자, 자산, 좌표, 가상 응답 범위가 유효하다", () => {
@@ -128,4 +128,16 @@ test("역할 링크는 등록된 장면과 역할만 열고 발표 집계는 발
   assert.deepEqual(normalizeGroupCounts({ total: 130, counts: [100, 2.5, "4"] }, 3),
     { total: 99, counts: [99, 0, 0] });
   assert.deepEqual(normalizeGroupCounts(null, 3), { total: 0, counts: [0, 0, 0] });
+});
+
+test("마무리 평가가 네 장면 각각의 관찰, 근거 확인, 현장 적용을 다룬다", () => {
+  assert.deepEqual(Object.keys(sceneAssessments), scenes.map(({ id }) => id));
+  for (const { situation, criteria, example } of Object.values(sceneAssessments)) {
+    assert.ok(situation.trim() && example.trim());
+    assert.deepEqual(criteria.map(({ label }) => label), ["관찰", "근거 확인", "현장 적용"]);
+    for (const { prompt, partial, complete } of criteria) {
+      assert.ok(prompt.trim() && partial.trim() && complete.trim());
+      assert.notEqual(partial, complete);
+    }
+  }
 });

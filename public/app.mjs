@@ -1,6 +1,6 @@
 import { scenes, sampleSize } from "./scenes.mjs";
 import { hitSpot, loadProgress, loadStudy, percent, saveProgress, saveStudy } from "./engine.mjs";
-import { classroomOrigin, courseContents, followUpCases, lessonFormats, normalizeGroupCounts, readRoleRoute, roleRoute } from "./course.mjs";
+import { classroomOrigin, courseContents, followUpCases, lessonFormats, normalizeGroupCounts, readRoleRoute, roleRoute, sceneAssessments } from "./course.mjs";
 
 const get = id => document.getElementById(id);
 const storage = {
@@ -327,6 +327,72 @@ function renderFollowUp(item, student = false) {
   return section;
 }
 
+function assessmentContent(item, mode) {
+  const { situation, criteria, example } = sceneAssessments[item.id];
+  const result = make("div", "assessment-content");
+  result.append(make("p", "", situation));
+  const list = make("ol", "assessment-criteria");
+  for (const { label, prompt, partial, complete } of criteria) {
+    const row = make("li");
+    row.append(make("strong", "", label), make("p", "", prompt));
+    if (mode === "student-print") row.append(make("p", "response-line", "응답"));
+    if (mode === "teacher-print") {
+      row.append(make("p", "", `1점 · ${partial}`), make("p", "", `2점 · ${complete}`));
+    }
+    list.append(row);
+  }
+  result.append(list);
+  if (mode === "teacher-print") {
+    result.append(make("p", "", "0점은 응답이 없거나 기준에 해당하는 내용이 없는 경우입니다. 세 기준을 각각 채점합니다."),
+      make("p", "", `응답 예시 · ${example}`));
+  }
+  if (mode === "student") {
+    const feedback = make("details", "case-feedback assessment-feedback");
+    const checkpoints = make("ul", "assessment-criteria");
+    checkpoints.append(...criteria.map(({ complete }) => make("li", "", complete)));
+    feedback.append(make("summary", "", "응답 예시로 점검하기"), make("p", "", example), checkpoints);
+    result.append(feedback);
+  }
+  return result;
+}
+
+function printAssessment(item, mode) {
+  const heading = make("header", "assessment-print-header");
+  const title = make("div");
+  const material = mode === "teacher-print" ? "강사용 채점지" : "학생용 활동지";
+  title.append(make("p", "", "NSC Academy · CULTURE SPOT"),
+    make("h1", "", `${item.title} · ${material}`), make("p", "", courseContents[item.id].goal));
+  const entry = make("p", "", "공개판의 해당 그림");
+  const address = make("a", "", `culture-spot.ai.studio/#play-${item.id}`);
+  address.href = new URL(`#play-${item.id}`, classroomOrigin).href;
+  entry.append(document.createTextNode(" · "), address);
+  title.append(entry);
+  heading.append(title);
+  const image = make("img", "assessment-print-qr");
+  image.alt = `${item.title} 공개판으로 연결되는 QR 코드`;
+  image.src = qrAssets.get(`#play-${item.id}`);
+  heading.append(image);
+  const body = assessmentContent(item, mode);
+  body.prepend(make("h2", "", "마무리 평가"));
+  printTextWorksheet(heading, body);
+}
+
+function teacherAssessment(item, showRubric) {
+  const panel = make("section", "role-card assessment-kit");
+  const buttons = make("div", "classroom-actions");
+  buttons.append(
+    action("학생용 활동지 인쇄", "quiet", () => printAssessment(item, "student-print")),
+    action("강사용 채점지 인쇄", "quiet", () => printAssessment(item, "teacher-print")),
+  );
+  panel.append(make("h3", "", "마무리 평가 자료"), buttons);
+  if (showRubric) {
+    const rubric = make("details", "case-feedback");
+    rubric.append(make("summary", "", "문항과 0–2점 채점 기준"), assessmentContent(item, "teacher-print"));
+    panel.append(rubric);
+  }
+  return panel;
+}
+
 function render() {
   const focusKey = document.activeElement?.dataset.focus;
   const found = progress[scene.id];
@@ -344,6 +410,8 @@ function render() {
     followUp.dataset.scene = scene.id;
     followUp.replaceChildren(renderFollowUp(scene, true));
     get("follow-up").open = false;
+    get("assessment-body").replaceChildren(assessmentContent(scene, "student"));
+    get("scene-assessment").open = false;
   }
   if (focusKey) document.querySelector(`[data-focus="${CSS.escape(focusKey)}"]`)?.focus({ preventScroll: true });
 }
@@ -413,8 +481,13 @@ window.addEventListener("online", () => {
 });
 window.addEventListener("offline", showNetworkStatus);
 
+function printTextWorksheet(...contents) {
+  get("text-worksheet").replaceChildren(...contents);
+  document.body.classList.add("text-worksheet-print");
+  window.print();
+}
+
 get("student-worksheet").addEventListener("click", () => {
-  const worksheet = get("text-worksheet");
   const cards = make("ol");
   for (const spot of scene.spots) {
     const card = make("li");
@@ -422,11 +495,10 @@ get("student-worksheet").addEventListener("click", () => {
       make("p", "", spot.lesson.discussion), make("p", "response-line", "토론 메모"));
     cards.append(card);
   }
-  worksheet.replaceChildren(make("h1", "", `${scene.title} · 단서 활동지`),
+  printTextWorksheet(make("h1", "", `${scene.title} · 단서 활동지`),
     make("p", "", "관찰 내용과 추가로 확인할 점을 구분해 이야기해 보세요."), cards);
-  document.body.classList.add("text-worksheet-print");
-  window.print();
 });
+get("assessment-print-student").addEventListener("click", () => printAssessment(scene, "student-print"));
 window.addEventListener("afterprint", () => document.body.classList.remove("text-worksheet-print"));
 
 get("board").addEventListener("click", event => {
@@ -983,6 +1055,7 @@ function renderTeacher(focusStage = false) {
       make("p", "teacher-takeaway", `마무리 질문 · ${courseContents[item.id].debrief}`));
   }
   if (step < 2 || step === 3) body.append(teacherRoleLinks(item));
+  if (step === 0 || step === 3) body.append(teacherAssessment(item, step === 3));
   if (step === 3) body.append(teacherGroupSummary(item));
   get("teacher-sharing").hidden = step > 1;
   get("teacher-share-address").hidden = true;

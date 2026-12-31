@@ -20,6 +20,7 @@ PORT=8733 npm start
 
 - [v0.7.0 서비스 품질 개선 및 검증 기록](docs/QUALITY_IMPLEMENTATION.md)
 - [강사용 수업 안내](docs/PILOT_GUIDE.md)
+- [v0.11.0 마무리 평가와 검수표](docs/ASSESSMENT_REVIEW.md)
 - [배포 검증과 장애 복구](docs/DEPLOYMENT_RUNBOOK.md)
 - [제품 및 기술 설계](docs/DESIGN.md)
 - [단계별 콘텐츠 강화 및 15분 수업 진행안](docs/CONTENT_EXPANSION.md)

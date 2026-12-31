@@ -31,7 +31,7 @@ builder_files = [
         "scripts/verify-release.mjs", "scripts/release-gate.mjs", "scripts/generate-scene-qr.swift",
         "tests/engine.test.mjs", "tests/browser.mjs", "tests/classroom.mjs", "tests/student.mjs", "tests/teacher.mjs",
         "tests/accessibility.mjs", "tests/service-quality.mjs", "tests/decode-qr.swift", "tests/interaction.mjs",
-        "tests/network-speed.mjs", "tests/network-recovery.mjs", "tests/release-smoke.mjs",
+        "tests/network-speed.mjs", "tests/network-recovery.mjs", "tests/release-smoke.mjs", "tests/assessment.mjs",
     )),
     *sorted((project / "docs").glob("*.md")),
 ]
