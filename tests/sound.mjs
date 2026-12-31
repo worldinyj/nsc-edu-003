@@ -31,7 +31,12 @@ try {
   assert.equal(await page.locator("audio").count(), 0);
   assert.deepEqual(requests, []);
 
+  const main = page.locator("#main");
+  const mainTop = await main.evaluate(element => element.getBoundingClientRect().top + window.scrollY);
   await page.locator(".sound-settings > summary").click();
+  assert.equal(await main.evaluate(element => element.getBoundingClientRect().top + window.scrollY), mainTop);
+  const panel = await page.locator(".sound-panel").boundingBox();
+  assert.ok(panel.x >= 0 && panel.x + panel.width <= 320);
   assert.equal(await effectsButton.getAttribute("aria-pressed"), "false");
   assert.equal(await musicButton.getAttribute("aria-pressed"), "false");
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));

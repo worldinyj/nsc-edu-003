@@ -453,7 +453,12 @@ dialog form { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8p
 .sound-help, #sound-status { font-size: .76rem; color: var(--muted); line-height: 1.35; }
 #sound-status:empty { display: none; }
 @media (max-width: 580px) {
-  .sound-panel { position: static; margin-top: 5px; width: min(11rem, calc(100vw - 32px)); }
+  .top-inner { position: relative; }
+  .sound-settings { position: static; }
+  .sound-panel {
+    inset-inline-start: clamp(16px, 5vw, 58px);
+    inset-inline-end: auto;
+  }
 }
 
 </style>
