@@ -47,7 +47,8 @@ const browser = await ENGINES[ENGINE].launch();
 const problems = [];
 const axePages = new Set(); // pages where axe injected its helper stylesheet (WebKit/Firefox may report it against the page CSP)
 let sessionDeleted = false; // after the instructor deletes the session, open pages' polls get 404 and stop: expected
-async function open(url, options = {}) {
+async function open(url, options = {}, { beforeGoto } = {}) {
+  // beforeGoto(page): attach listeners before the first request (performance budget).
   // Playwright's Firefox has no mobile emulation: it gets the same viewport without isMobile/hasTouch (the only engine-specific option change).
   const { isMobile, hasTouch, ...desktopOptions } = options;
   const context = await browser.newContext({ locale: "ko-KR", ...(ENGINE === "firefox" ? desktopOptions : options) });
@@ -62,6 +63,7 @@ async function open(url, options = {}) {
   const expected = path => path === "/favicon.ico" || (url.startsWith(staticBase) && path === "/api/spot/config") || (sessionDeleted && path.startsWith("/api/spot/sessions/"));
   page.on("response", response => { const path = new URL(response.url()).pathname; if (response.status() >= 400 && !expected(path)) problems.push(`${response.status()} ${path}`); });
   page.on("pageerror", error => problems.push(`${url} pageerror: ${error.message}`));
+  if (beforeGoto) await beforeGoto(page);
   await page.goto(url);
   return { context, page };
 }
@@ -110,6 +112,126 @@ async function reflowCheck(page, label, buttons = []) {
 const office = files.content.scenes[0];
 const explanation = office.regions[0].explanation;
 
+// ---- Screen-reader proxy (Chromium only: Playwright's accessibility tree output differs by engine) ----
+// Reads the tree Playwright builds for assistive technology (locator.ariaSnapshot, or the older
+// page.accessibility.snapshot) and checks what a screen reader would be given. Not a real screen reader:
+// real NVDA/VoiceOver/TalkBack runs stay on the device check sheet.
+const SR = ENGINE === "chromium";
+const squash = text => String(text ?? "").replace(/\s+/g, " ").trim();
+const nospace = text => String(text ?? "").replace(/\s+/g, "");
+const INTERACTIVE = new Set(["button", "link", "checkbox", "radio", "textbox", "searchbox", "combobox", "switch", "spinbutton", "slider", "tab", "menuitem", "option"]);
+// Same idea as revealWords() in tests/spot/dom.test.mjs: words that only appear once a choice is fixed.
+const REVEAL_WORDS = (() => {
+  const words = new Set(["주된 해석", "함께 생각해 볼 점", "작은 실천", "가상 역할 시나리오", "이 장면을 보는 주된 해석과 같아요", "이렇게 볼 수도 있어요", "다르게 볼 수도 있어요"]);
+  for (const scene of files.content.scenes) for (const region of scene.regions) {
+    for (const key of ["explanation", "practiceAction", "reflectionPrompt"]) if (region[key]) words.add(squash(region[key]));
+  }
+  return [...words];
+})();
+
+// One line of locator.ariaSnapshot() YAML → { role, name, value, attrs, line } (null for "/url:"-style property lines).
+function readQuoted(text, start) { // text[start] === '"': a JSON string
+  let i = start + 1;
+  while (i < text.length && text[i] !== '"') i += text[i] === "\\" ? 2 : 1;
+  const raw = text.slice(start, i + 1);
+  try { return [JSON.parse(raw), i + 1]; } catch { return [raw.slice(1, -1), i + 1]; }
+}
+function decodeValue(value) {
+  const v = value.trim();
+  if (v.startsWith('"')) return readQuoted(v, 0)[0];
+  if (v.startsWith("'") && v.endsWith("'") && v.length > 1) return v.slice(1, -1).replace(/''/g, "'");
+  return v;
+}
+function parseAriaLine(line) {
+  const m = /^(\s*)- (.*)$/.exec(line);
+  if (!m) return null;
+  let body = m[2];
+  let value = null;
+  if (body.startsWith("'")) { // YAML single-quoted key, e.g. - 'button "a: b"': value
+    let i = 1, key = "";
+    while (i < body.length) {
+      if (body[i] === "'") { if (body[i + 1] === "'") { key += "'"; i += 2; continue; } break; }
+      key += body[i++];
+    }
+    value = body.slice(i + 1).replace(/^:\s?/, "");
+    body = key;
+  }
+  else if (body.startsWith('"')) { // YAML double-quoted key
+    const [key, end] = readQuoted(body, 0);
+    value = body.slice(end).replace(/^:\s?/, "");
+    body = key;
+  }
+  const role = /^[a-z][a-z-]*/.exec(body)?.[0];
+  if (!role) return null;
+  let rest = body.slice(role.length);
+  let name = "";
+  if (rest.startsWith(' "')) { const [n, end] = readQuoted(rest, 1); name = n; rest = rest.slice(end); }
+  else if (rest.startsWith(" /")) { const r = /^ \/((?:\\.|[^\\/])*)\//.exec(rest); if (r) { name = r[1]; rest = rest.slice(r[0].length); } }
+  const attrs = {};
+  for (let a = /^ \[([^\]]*)\]/.exec(rest); a; a = /^ \[([^\]]*)\]/.exec(rest)) {
+    const [k, v = "true"] = a[1].split("="); attrs[k] = v; rest = rest.slice(a[0].length);
+  }
+  if (value === null) value = rest.startsWith(":") ? rest.slice(1) : "";
+  return { role, name: squash(name), value: squash(decodeValue(value)), attrs, level: attrs.level ? Number(attrs.level) : null, line: line.trim().slice(0, 120) };
+}
+async function accessibleTree(page) {
+  const body = page.locator("body");
+  if (typeof body.ariaSnapshot === "function") {
+    const raw = await body.ariaSnapshot();
+    const nodes = raw.split("\n").map(parseAriaLine).filter(Boolean);
+    return { source: "ariaSnapshot", raw, nodes };
+  }
+  if (page.accessibility && typeof page.accessibility.snapshot === "function") {
+    const root = await page.accessibility.snapshot({ interestingOnly: true });
+    const nodes = [];
+    const walk = node => {
+      if (!node) return;
+      const role = node.role === "image" ? "img" : node.role;
+      nodes.push({ role, name: squash(node.name), value: squash(node.value), attrs: {}, level: node.level ?? null, line: `${role} ${JSON.stringify(node.name ?? "")}`.slice(0, 120) });
+      for (const child of node.children ?? []) walk(child);
+    };
+    walk(root);
+    return { source: "accessibility.snapshot", raw: "", nodes };
+  }
+  return null;
+}
+// regions: the scene's regions (number + label) when a scene board is on screen; art: the expected alt text;
+// beforeChoice: nothing of the reveal may be in the tree; mustInclude: text that must be in it (parser sanity).
+async function srCheck(page, label, { regions = null, art = null, beforeChoice = false, mustInclude = null } = {}) {
+  if (!SR) return;
+  let tree = null;
+  try { tree = await accessibleTree(page); } catch (error) { console.log(`SKIP [화면낭독기] ${label} — 접근성 트리 읽기 실패: ${error.message}`); return; }
+  if (!tree || !tree.nodes.length) { console.log(`SKIP [화면낭독기] ${label} — 이 Playwright에 ariaSnapshot·accessibility.snapshot 없음`); return; }
+  const { nodes, source } = tree;
+  const spoken = squash(`${nodes.map(n => `${n.name} ${n.value}`).join(" ")} ${tree.raw}`);
+  const unnamed = nodes.filter(n => INTERACTIVE.has(n.role) && !n.name);
+  check(unnamed.length === 0, `[화면낭독기] ${label} 이름 없는 단추·링크·입력칸 없음`,
+    `${source}, 대화형 ${nodes.filter(n => INTERACTIVE.has(n.role)).length}개${unnamed.length ? `; ${unnamed.slice(0, 5).map(n => n.line).join(" | ")}` : ""}`);
+  const mains = nodes.filter(n => n.role === "main");
+  const h1s = nodes.filter(n => n.role === "heading" && n.level === 1);
+  check(mains.length === 1, `[화면낭독기] ${label} main 랜드마크 1개`, `main=${mains.length}`);
+  check(h1s.length === 1 && Boolean(h1s[0].name), `[화면낭독기] ${label} h1 제목 1개`, `h1=${h1s.length} ${h1s.map(h => h.name).join(" / ")}`);
+  const live = await page.evaluate(() => { const el = document.querySelector("#spot-status"); return el ? { role: el.getAttribute("role"), live: el.getAttribute("aria-live") } : null; });
+  const statusNodes = nodes.filter(n => n.role === "status").length;
+  check(live?.role === "status", `[화면낭독기] ${label} 상태 알림 영역(#spot-status, role=status)`, `${JSON.stringify(live)}, 트리 status ${statusNodes}개`);
+  if (live?.role === "status" && statusNodes === 0) console.log(`NOTE [화면낭독기] ${label}: 빈 status 영역은 ${source}에 나오지 않음(DOM으로 확인)`);
+  if (art) {
+    const imgs = nodes.filter(n => n.role === "img");
+    check(imgs.some(n => n.name === squash(art)), `[화면낭독기] ${label} 장면 그림에 대체 글(alt) 이름`, `img ${imgs.length}개: ${imgs.map(n => n.name.slice(0, 24)).join(" / ")}`);
+    check(imgs.every(n => n.name), `[화면낭독기] ${label} 이름 없는 그림 없음`, imgs.filter(n => !n.name).map(n => n.line).join(" | "));
+  }
+  if (regions) {
+    const counts = regions.map(region => nodes.filter(n => n.role === "button" && nospace(n.name).includes(`${region.number}번`) && nospace(n.name).includes(nospace(region.label))).length);
+    check(counts.every(count => count >= 2), `[화면낭독기] ${label} 4영역 모두 번호·이름 낭독(그림 번호 + 목록)`, `영역별 단추 수 ${counts.join(",")}`);
+  }
+  if (beforeChoice) {
+    const leaks = REVEAL_WORDS.filter(word => spoken.includes(word));
+    check(leaks.length === 0, `[화면낭독기] ${label} 확정 전 해설 낱말 없음`, leaks.slice(0, 3).map(word => word.slice(0, 30)).join(" | "));
+  }
+  // First 40 characters only, in case a long text is cut in the tree.
+  if (mustInclude) check(spoken.includes(squash(mustInclude).slice(0, 40)), `[화면낭독기] ${label} 해설이 낭독 트리에 있음`, source);
+}
+
 // ---- 1. solo play across viewports (static preview) ----
 const viewports = [
   { name: "320x640", viewport: { width: 320, height: 640 } },
@@ -141,6 +263,74 @@ for (const vp of viewports) {
   check(!/정답|오답|점수|순위/.test(await page.locator("body").innerText()), `[${name}] 정답·점수·순위 표현 없음`);
   if (name.startsWith("390") || name.startsWith("desktop")) await axeCheck(page, `혼자 탐색 해설 (${name})`);
   await page.screenshot({ path: resolve(SHOTS, `play-${name.replace(/[^a-z0-9]+/gi, "-")}.png`), fullPage: true });
+  await context.close();
+}
+
+// ---- 1b. first-load performance budget on the solo play screen (static preview, every engine) ----
+// Budget: ≤ 1.5 MB transferred and ≤ 20 requests until the first screen has loaded. Timings are diagnostics only.
+{
+  const BUDGET_BYTES = 1.5 * 1024 * 1024, BUDGET_REQUESTS = 20;
+  const measured = [];
+  const measure = async request => {
+    const url = request.url();
+    let body = null, headers = 0, how = "";
+    try {
+      if (typeof request.sizes === "function") {
+        const sizes = await request.sizes();
+        if (sizes.responseBodySize > 0) { body = sizes.responseBodySize; how = "sizes"; }
+        headers = Math.max(0, sizes.responseHeadersSize ?? 0);
+      }
+    } catch { /* fall through to the body or header */ }
+    const response = await request.response().catch(() => null);
+    if (body === null && response) {
+      try { body = (await response.body()).length; how = "body"; } catch {
+        const length = Number((await response.allHeaders().catch(() => ({})))["content-length"]);
+        if (Number.isFinite(length)) { body = length; how = "content-length"; }
+      }
+    }
+    return { url, path: new URL(url).pathname, status: response?.status() ?? 0, bytes: (body ?? 0) + headers, how: how || "unknown" };
+  };
+  const { context, page } = await open(`${staticBase}#play`, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }, {
+    beforeGoto: p => p.on("requestfinished", request => { if (/^https?:/.test(request.url())) measured.push(measure(request)); }),
+  });
+  await page.waitForSelector("#view-play .hotspot");
+  await page.waitForLoadState("load");
+  await page.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => {});
+  await page.waitForTimeout(300);
+  const rows = await Promise.all(measured.slice());
+  const total = rows.reduce((sum, row) => sum + row.bytes, 0);
+  const unknown = rows.filter(row => row.how === "unknown").map(row => row.path);
+  check(total <= BUDGET_BYTES, "[성능] 첫 화면 전송량 1.5MB 이하", `${(total / 1024).toFixed(0)} KB${unknown.length ? `; 크기 모름 ${unknown.join(", ")}` : ""}`);
+  check(rows.length <= BUDGET_REQUESTS, "[성능] 첫 화면 요청 20개 이하", `${rows.length}개`);
+  const biggest = [...rows].sort((a, b) => b.bytes - a.bytes).slice(0, 5).map(row => `${row.path} ${(row.bytes / 1024).toFixed(0)}KB`);
+  console.log(`NOTE [성능] 큰 요청: ${biggest.join(", ")}`);
+  const sceneArt = new Set(files.content.scenes.map(scene => scene.art.split("/").pop()));
+  const artFetched = rows.filter(row => /\/assets\/[^/]+\.webp$/.test(row.path) && sceneArt.has(row.path.split("/").pop())).map(row => row.path.split("/").pop());
+  const lazy = await page.evaluate(() => [...document.querySelectorAll("img.scene-art")].map(img => img.getAttribute("loading") ?? "eager"));
+  if (artFetched.length <= 1) check(artFetched.every(name => name === office.art.split("/").pop()), "[성능] 첫 화면 장면 그림은 지금 장면 1장만", `${artFetched.join(", ") || "없음"}; img loading=${lazy.join(",")}`);
+  else console.log(`NOTE [성능] 첫 화면에서 장면 그림 ${artFetched.length}장을 받음(${artFetched.join(", ")}); img loading=${lazy.join(",")}`);
+  const timing = await page.evaluate(() => {
+    const nav = performance.getEntriesByType?.("navigation")?.[0];
+    if (nav && nav.loadEventEnd > 0) return { via: "navigation", dcl: Math.round(nav.domContentLoadedEventEnd), load: Math.round(nav.loadEventEnd) };
+    const t = performance.timing;
+    return t ? { via: "timing", dcl: t.domContentLoadedEventEnd - t.navigationStart, load: t.loadEventEnd - t.navigationStart } : null;
+  }).catch(() => null);
+  console.log(`NOTE [성능] ${ENGINE} 첫 화면 DOMContentLoaded ${timing?.dcl ?? "?"}ms · load ${timing?.load ?? "?"}ms (${timing?.via ?? "측정 불가"}, 로컬 루프백·합격 기준 아님)`);
+  await context.close();
+}
+
+// ---- 1c. screen-reader proxy on the solo play screen (Chromium only) ----
+if (SR) {
+  const { context, page } = await open(`${staticBase}#play`, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  await page.waitForSelector("#view-play .hotspot");
+  const scene = { regions: office.regions, art: office.artAlt };
+  await srCheck(page, "혼자 탐색 장면(고르기 전)", { ...scene, beforeChoice: true });
+  await page.locator('#view-play .hotspot[data-region="office-r1"]').click();
+  await page.locator('#play-panel .choice[data-choice="practice"]').click();
+  await srCheck(page, "혼자 탐색 선택(확정 전)", { ...scene, beforeChoice: true });
+  await page.locator("#play-confirm").click();
+  await page.waitForSelector('#play-panel [data-reveal="office-r1"]');
+  await srCheck(page, "혼자 탐색 확정 후", { ...scene, mustInclude: explanation });
   await context.close();
 }
 
@@ -191,6 +381,7 @@ for (const vp of viewports) {
 {
   const { context: tc, page: teach } = await open(`${spotBase}#teach`, { viewport: { width: 1280, height: 800 } });
   await teach.waitForSelector("#teach-token");
+  await srCheck(teach, "강사 콘솔(세션 만들기 전)");
   check(await teach.locator('#teach-qr[data-qr="placeholder"]').count() === 1, "[강사] 모의 환경 QR 자리 표시만");
   await teach.fill("#teach-token", TOKEN);
   await teach.click("#teach-create");
@@ -199,6 +390,7 @@ for (const vp of viewports) {
   check(/^[A-Z2-9]{6}$/.test(code), "[강사] 6자 참가 코드", code);
   const projectorKey = (await teach.locator("#teach-projector-key").innerText()).trim();
   await axeCheck(teach, "강사 로비");
+  await srCheck(teach, "강사 로비");
   await teach.screenshot({ path: resolve(SHOTS, "teach-lobby.png"), fullPage: true });
 
   const trainees = [];
@@ -207,6 +399,7 @@ for (const vp of viewports) {
     await lobbyProjector.waitForSelector("#projector-code", { timeout: 10000 });
     check((await lobbyProjector.locator("#projector-code").innerText()).trim() === code, "[프로젝터] 로비에 참가 코드 크게 표시");
     await axeCheck(lobbyProjector, "프로젝터 로비");
+    await srCheck(lobbyProjector, "프로젝터 로비", { beforeChoice: true });
     await lobbyProjector.screenshot({ path: resolve(SHOTS, "projector-lobby.png"), fullPage: true });
     await lc.close();
   }
@@ -214,6 +407,7 @@ for (const vp of viewports) {
     // The code-entry screen a trainee sees first (no code given, nothing sent to the server).
     const { context: jc, page: entry } = await open(`${spotBase}#join`, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
     await entry.waitForSelector("#join-code", { timeout: 10000 });
+    await srCheck(entry, "참가 코드 화면");
     await reflowCheck(entry, "참가 코드 화면", [["#view-join form button[type=submit]", "참가하기"]]);
     await jc.close();
   }
@@ -241,9 +435,11 @@ for (const vp of viewports) {
     check(!(await page.locator("body").innerText()).includes(explanation), `[교육생 ${n + 1}] 공개 전 해설 없음`);
     if (n === 0) {
       // Explore screen with a pick made but not yet sent: the loop below picks again and presses 제출.
+      await srCheck(page, "교육생 탐색 장면(고르기 전)", { regions: office.regions, art: office.artAlt, beforeChoice: true });
       await reflowCheck(page, "교육생 탐색 장면");
       await page.locator('#view-join .region-item[data-region="office-r1"]').click();
       await page.locator('#join-panel .choice[data-choice="practice"]').click();
+      await srCheck(page, "교육생 탐색 선택(제출 전)", { regions: office.regions, art: office.artAlt, beforeChoice: true });
       await reflowCheck(page, "교육생 탐색 선택", [["#join-confirm", "제출"]]);
     }
     for (const rid of ["office-r1", "office-r2", "office-r3", "office-r4"]) {
