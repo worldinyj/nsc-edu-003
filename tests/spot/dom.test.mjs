@@ -446,3 +446,32 @@ test("#projector with hash key shows only the anonymous aggregate in reveal; sup
     assert.match(s.$("#projector-heatmap").textContent, /참여 인원이 적어 분포를 모두 숨겼어요/);
   } finally { await s.close(); }
 });
+
+
+test("approved classroom server: sign-in link instead of a token, and a real QR of the join link after a session is made", { skip: !happy && skipReason }, async () => {
+  const sessionId = "S3ssionId0002";
+  const api = async (method, path, init) => {
+    if (path === "/config") return { status: 200, body: { ...serverConfig, mode: "approved", approved: true, qrAllowed: true, instructorSignIn: true } };
+    if (path === "/sessions" && method === "POST") {
+      assert.equal(init.headers?.["X-Spot-Instructor"], undefined);
+      return { status: 201, body: { sessionId, joinCode: "QRT234", instructorKey: "instrKey_0123456789abcdef", projectorKey: "projKey_0123456789abcdef", expiresAt: "2027-01-02T10:00:00Z" } };
+    }
+    if (path === `/sessions/${sessionId}/state`) return { status: 200, body: { phase: "lobby", sceneId: "office", participants: 0, joinCode: "QRT234", progress: {} } };
+    return { status: 404, body: {} };
+  };
+  const t = await setup({ hash: "#teach", api });
+  try {
+    assert.equal(t.$("#teach-token"), null);
+    assert.equal(t.$("#teach-sign-in a").getAttribute("href"), "/teacher/login");
+    assert.equal(t.$("#teach-qr").dataset.qr, "pending");
+    t.$("#teach-create").click();
+    await flush();
+    const qr = t.$("#teach-qr");
+    assert.equal(qr.dataset.qr, "drawn");
+    const img = qr.querySelector("img");
+    assert.match(img.getAttribute("alt"), /Q R T 2 3 4/);
+    const svg = decodeURIComponent(img.getAttribute("src").split(",")[1]);
+    assert.match(svg, /<rect width="(\d+)" height="\1" fill="#fff"\/>/);
+    assert.match(t.$("#teach-join-link").textContent, /#join=QRT234$/);
+  } finally { await t.close(); }
+});

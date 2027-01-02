@@ -22,7 +22,7 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/e2e-deps" && cd "$RUNNER_TEMP/e2e-deps"
           npm init -y >/dev/null
-          npm install playwright happy-dom axe-core
+          npm install playwright happy-dom axe-core jsqr
           npx playwright install --with-deps chromium webkit
           ln -s "$RUNNER_TEMP/e2e-deps/node_modules" "$GITHUB_WORKSPACE/node_modules"
       - name: Unit, server and DOM tests

@@ -7,6 +7,7 @@ import {
   attributeIndex, publicScene, revealRegion, fitMessage, findScene,
   createProgress, choose, sceneProgress, overallProgress, restart, saveProgress, loadProgress,
 } from "./spot-engine.mjs";
+import { qrSvg } from "./spot-qr.mjs";
 
 const PARTICIPANT_KEY = "nsc-edu-003.spot.participant.v1";
 const TEACH_KEY = "nsc-edu-003.spot.teach.v1";
@@ -619,12 +620,13 @@ export async function mount(options = {}) {
 
   async function teachCreate() {
     const T = S.teach;
+    const signIn = S.server?.instructorSignIn === true; // approved classroom server: Google sign-in cookie, no token
     const tokenInput = $("teach-token");
     T.token = tokenInput?.value.trim() ?? T.token;
-    if (!T.token) { T.message = "강사 토큰을 입력해 주세요. 서버를 켤 때 터미널에 표시돼요."; renderTeach("teach-token"); announce(T.message); return; }
+    if (!signIn && !T.token) { T.message = "강사 토큰을 입력해 주세요. 서버를 켤 때 터미널에 표시돼요."; renderTeach("teach-token"); announce(T.message); return; }
     if (!T.contentId) { T.message = "콘텐츠를 골라 주세요."; renderTeach(); return; }
     T.busy = true;
-    const { status, data } = await api("POST", "/sessions", { body: { contentId: T.contentId }, headers: { "X-Spot-Instructor": T.token } });
+    const { status, data } = await api("POST", "/sessions", { body: { contentId: T.contentId }, headers: signIn ? {} : { "X-Spot-Instructor": T.token } });
     T.busy = false;
     if ((status === 200 || status === 201) && data?.sessionId) {
       T.sess = { ...data, contentId: T.contentId };
@@ -635,7 +637,7 @@ export async function mount(options = {}) {
       await teachPoll(true);
       focusLater("teach-code");
     } else {
-      T.message = status === 401 || status === 403 ? "강사 토큰을 확인해 주세요." : status === 409 ? "이 콘텐츠로는 지금 세션을 만들 수 없어요. (승인 전 콘텐츠)" : status === 0 ? "서버에 연결하지 못했어요." : `세션을 만들지 못했어요. (${status})`;
+      T.message = signIn && status === 401 ? "허용된 강사 계정으로 로그인한 뒤 다시 눌러 주세요." : status === 401 || status === 403 ? "강사 토큰을 확인해 주세요." : status === 409 ? "이 콘텐츠로는 지금 세션을 만들 수 없어요. (승인 전 콘텐츠)" : status === 0 ? "서버에 연결하지 못했어요." : `세션을 만들지 못했어요. (${status})`;
       renderTeach(); announce(T.message);
     }
   }
@@ -666,14 +668,21 @@ export async function mount(options = {}) {
     } else { T.message = `삭제하지 못했어요. (${status})`; T.confirmDelete = false; renderTeach(); }
   }
 
-  function qrBox() {
-    if (S.server?.qrAllowed === true) {
-      // Reserved pure-white area with a 4-module quiet zone. No QR is drawn in this build.
-      return el("figure", { class: "qr-slot", id: "teach-qr", "data-qr": "reserved" },
-        el("div", { class: "qr-white", role: "img", "aria-label": "QR 표시 영역 (이 빌드에서는 비어 있어요)" }),
-        el("figcaption", { class: "muted small", text: "QR 표시 영역" }));
+  // joinUrl: the address with the code (#join=CODE). The QR is drawn only on an approved classroom server.
+  function qrBox(joinUrl, id = "teach-qr") {
+    if (S.server?.qrAllowed === true && joinUrl) {
+      const code = joinUrl.split("#join=")[1] ?? "";
+      const svg = qrSvg(joinUrl, { label: `참가 QR 코드. 카메라로 비추면 참가 코드 ${code} 로 바로 들어가요.` });
+      // Pure white with a 4-module quiet zone, nothing drawn over it.
+      return el("figure", { class: "qr-slot", id, "data-qr": "drawn" },
+        el("img", { class: "qr-img", src: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`, alt: `참가 QR 코드. 비추면 참가 코드 ${code.split("").join(" ")} 로 바로 들어가요.`, width: 240, height: 240 }),
+        el("figcaption", { class: "muted small", text: "휴대폰 카메라로 비춰 주세요" }));
     }
-    return el("div", { class: "qr-placeholder", id: "teach-qr", "data-qr": "placeholder", role: "note" },
+    if (S.server?.qrAllowed === true) {
+      return el("div", { class: "qr-placeholder", id, "data-qr": "pending", role: "note" },
+        el("p", { class: "qr-placeholder-title", text: "세션을 만들면 QR이 여기에 나와요" }));
+    }
+    return el("div", { class: "qr-placeholder", id, "data-qr": "placeholder", role: "note" },
       el("p", { class: "qr-placeholder-title", text: "QR은 승인된 운영 환경에서만 표시돼요" }),
       el("p", { class: "muted small", text: "지금은 참가 코드를 크게 보여 주세요." }));
   }
@@ -693,9 +702,11 @@ export async function mount(options = {}) {
     if (!T.sess) {
       if (!T.contentId) T.contentId = S.catalog.catalog[0]?.contentId ?? null;
       parts.push(el("div", { class: "card" },
-        el("label", { for: "teach-token", class: "field-label", text: "강사 토큰" }),
-        el("input", { id: "teach-token", class: "text-input", type: "password", autocomplete: "off", spellcheck: "false", value: T.token, "aria-describedby": "teach-token-help" }),
-        el("p", { id: "teach-token-help", class: "muted small", text: "서버를 켤 때 터미널에 표시되는 토큰이에요. 이 탭에서만 쓰고 저장하지 않아요." }),
+        S.server.instructorSignIn === true
+          ? el("p", { id: "teach-sign-in" }, el("a", { class: "btn", href: "/teacher/login" }, "강사 계정으로 로그인"), el("span", { class: "muted small", text: " 로그인한 뒤 세션을 만들어요." }))
+          : [el("label", { for: "teach-token", class: "field-label", text: "강사 토큰" }),
+            el("input", { id: "teach-token", class: "text-input", type: "password", autocomplete: "off", spellcheck: "false", value: T.token, "aria-describedby": "teach-token-help" }),
+            el("p", { id: "teach-token-help", class: "muted small", text: "서버를 켤 때 터미널에 표시되는 토큰이에요. 이 탭에서만 쓰고 저장하지 않아요." })],
         el("fieldset", { class: "content-pick" }, el("legend", { text: "콘텐츠" }),
           S.catalog.catalog.map(item => el("label", { class: "radio" },
             el("input", { type: "radio", name: "teach-content", value: item.contentId, checked: item.contentId === T.contentId, onchange: () => { T.contentId = item.contentId; } }),
@@ -713,7 +724,7 @@ export async function mount(options = {}) {
           el("p", { class: "label", text: "참가 코드" }),
           el("p", { class: "join-code", id: "teach-code", tabindex: "-1", "aria-label": `참가 코드 ${sess.joinCode.split("").join(" ")}`, text: sess.joinCode }),
           el("p", { class: "muted small join-link" }, "코드가 든 참가 주소: ", el("code", { id: "teach-join-link", text: `${base}#join=${sess.joinCode}` })),
-          qrBox(),
+          qrBox(`${base}#join=${sess.joinCode}`),
           el("p", { class: "count", id: "teach-count" }, `참가 ${T.state?.participants ?? 0}명`)),
         el("div", { class: "card" },
           el("h3", { text: "진행 단계" }),
@@ -827,7 +838,7 @@ export async function mount(options = {}) {
           el("p", { class: "join-code", id: "projector-code", "aria-label": R.state.joinCode ? `참가 코드 ${R.state.joinCode.split("").join(" ")}` : undefined, text: R.state.joinCode ?? "" }),
           el("p", { class: "muted", text: `휴대폰에서 ${joinAddress} 를 열고 코드를 넣어 주세요.` }),
           el("p", { class: "count", text: `참가 ${R.state.participants ?? 0}명` })),
-        qrBox()));
+        qrBox(R.state.joinCode ? `${joinAddress}=${R.state.joinCode}` : null, "projector-qr")));
       else if (phase === "explore" && scene) parts.push(el("div", { class: "projector-stage" }, el("h3", { class: "board-title", text: scene.title }),
         el("div", { class: "scene-figure" }, el("img", { class: "scene-art", src: new URL(scene.art, doc.baseURI).href, alt: scene.artAlt, width: 1200, height: 800 }),
           el("div", { class: "hotspots", "aria-hidden": "true" }, publicScene(scene).regions.map(region => el("span", { class: "hotspot static", style: { left: pct(region.shape.x), top: pct(region.shape.y), width: pct(region.shape.w), height: pct(region.shape.h) } }, el("span", { class: "hotspot-badge" }, el("span", { class: "hotspot-num", text: String(region.number) })))))),

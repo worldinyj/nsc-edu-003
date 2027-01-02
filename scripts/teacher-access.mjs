@@ -178,5 +178,7 @@ export function createTeacherAccess({ origin, authorize, verify, teacherEmail, e
     return true;
   }
 
-  return { requireTeacher, handle };
+  // Non-writing check for API routes (CULTURE SPOT SP classroom server).
+  const isTeacher = request => Boolean(get(sessions, readCookie(request, sessionName)));
+  return { requireTeacher, handle, isTeacher };
 }

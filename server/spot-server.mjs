@@ -58,11 +58,21 @@ function isLoopback(address = "") {
 
 export function createSpotServer({
   content, framework, demo = null, catalog = null, mode = "demo", approved = false, instructorToken,
+  // Approved mode only: public origin (https), instructor sign-in check and its /teacher/* routes.
+  origin = null, instructorAuth = null, teacherRoutes = null,
   now = Date.now, retentionMinutes = 120, joinRateLimit = { max: 60, windowMs: 60_000 },
   maxSessions = 50, maxParticipants = 300, minGroup = 5, minCell = 3, staticRoots = DEFAULT_STATIC,
 } = {}) {
   if (!["demo", "approved"].includes(mode)) throw new Error(`unknown mode ${mode}`);
-  if (typeof instructorToken !== "string" || instructorToken.length < 16) throw new Error("instructorToken (16자 이상) 필요");
+  if (mode === "demo" && (typeof instructorToken !== "string" || instructorToken.length < 16)) throw new Error("instructorToken (16자 이상) 필요");
+  let publicOrigin = null;
+  if (mode === "approved") {
+    // The classroom server signs instructors in; the local token is never accepted here.
+    if (typeof instructorAuth !== "function") throw new Error("approved 모드에는 instructorAuth(강사 로그인 확인)가 필요합니다");
+    const parsed = origin ? new URL(origin) : null;
+    if (!parsed || parsed.protocol !== "https:" || parsed.origin !== origin) throw new Error("approved 모드에는 https 공개 origin이 필요합니다");
+    publicOrigin = parsed.origin;
+  }
   const contentErrors = validateContent(content, framework);
   if (contentErrors.length) throw new Error(`콘텐츠 검증 실패: ${contentErrors.join("; ")}`);
   const approvedErrors = validateContent(content, framework, { requireApproved: true });
@@ -192,12 +202,14 @@ export function createSpotServer({
 
     if (path === "/api/spot/config") {
       if (method !== "GET") throw new HttpError(405, "method-not-allowed");
-      return send(200, { mode, approved: approved === true, qrAllowed, contentVersion: content.contentVersion, reviewNotice: content.notice ?? "" });
+      return send(200, { mode, approved: approved === true, qrAllowed, instructorSignIn: mode === "approved", contentVersion: content.contentVersion, reviewNotice: content.notice ?? "" });
     }
 
     if (path === "/api/spot/sessions") {
       if (method !== "POST") throw new HttpError(405, "method-not-allowed");
-      if (!sameSecret(request.headers["x-spot-instructor"], instructorToken)) throw new HttpError(401, "instructor-required");
+      if (mode === "approved") {
+        if (!(await instructorAuth(request))) throw new HttpError(401, "instructor-sign-in-required", { message: "허용된 강사 계정으로 로그인해 주세요.", signIn: "/teacher/login" });
+      } else if (!sameSecret(request.headers["x-spot-instructor"], instructorToken)) throw new HttpError(401, "instructor-required");
       const body = await readJson(request);
       const entry = catalogEntries.find(item => item.contentId === body.contentId);
       if (!entry) throw new HttpError(400, "unknown-content");
@@ -381,6 +393,14 @@ export function createSpotServer({
       sweep();
       if (mode === "demo" && !isLoopback(request.socket.remoteAddress)) throw new HttpError(403, "loopback-only");
       const path = (request.url ?? "/").split("?")[0];
+      if (mode === "approved" && !["GET", "HEAD", "OPTIONS"].includes(request.method) && request.headers.origin !== publicOrigin) {
+        throw new HttpError(403, "cross-origin"); // sign-in uses a cookie, so writes must come from our own pages
+      }
+      if (mode === "approved" && path === "/teacher" && request.method === "GET") {
+        response.writeHead(303, { ...SECURITY_HEADERS, Location: "/spot/#teach", "Cache-Control": "no-store" }).end();
+        return;
+      }
+      if (mode === "approved" && teacherRoutes && path.startsWith("/teacher/") && (await teacherRoutes(request, response, path))) return;
       if (path.startsWith("/api/")) await api(request, response, path);
       else await serveStatic(request, response, path);
     } catch (error) {
@@ -422,7 +442,24 @@ function parsePort(argv) {
   return port;
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
+// Approved classroom start (only after approval): node server/spot-server.mjs --mode approved
+// Needs SPOT_APPROVED=1, approved content, CULTURE_SPOT_ORIGIN (https) and the v0.11 Google sign-in settings.
+export async function startApproved(env = process.env, files = loadContentFiles()) {
+  if (env.SPOT_APPROVED !== "1") throw new Error("SPOT_APPROVED=1 이 없어 운영 모드를 시작하지 않습니다");
+  const { googleTeacherAccess } = await import("../scripts/teacher-access.mjs");
+  const access = googleTeacherAccess(env);
+  if (typeof access.isTeacher !== "function" || !env.CULTURE_SPOT_ORIGIN) throw new Error("Google 강사 로그인 설정이 필요합니다");
+  return createSpotServer({
+    ...files, mode: "approved", approved: true, origin: env.CULTURE_SPOT_ORIGIN,
+    instructorAuth: request => access.isTeacher(request), teacherRoutes: (request, response, path) => access.handle(request, response, path),
+  });
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href && process.argv.includes("--mode") && process.argv[process.argv.indexOf("--mode") + 1] === "approved") {
+  const server = await startApproved().catch(error => { console.error(error.message); process.exit(1); });
+  const port = Number(process.env.PORT ?? 8080);
+  server.listen(port, "0.0.0.0", () => console.log(`CULTURE SPOT SP 운영 모드: 포트 ${port}, origin ${process.env.CULTURE_SPOT_ORIGIN}`));
+} else if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const files = loadContentFiles();
   const errors = validateContent(files.content, files.framework);
   if (errors.length) {

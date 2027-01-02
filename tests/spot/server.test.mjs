@@ -46,6 +46,10 @@ function rawGet(base, path) {
   });
 }
 
+const ORIGIN = "https://spot.example.test"; // synthetic approved-mode origin, never a real host
+const APPROVED = { mode: "approved", approved: true, origin: ORIGIN, instructorAuth: () => true };
+const createApproved = (call, contentId = "spot-daily-3") => call("POST", "/api/spot/sessions", { body: { contentId }, headers: { Origin: ORIGIN } });
+
 async function createSession(call, contentId = "spot-daily-3") {
   return call("POST", "/api/spot/sessions", { body: { contentId }, headers: { "X-Spot-Instructor": INSTRUCTOR } });
 }
@@ -249,31 +253,31 @@ test("모의 모드 설정은 qrAllowed=false, 승인 모드는 draft 콘텐츠�
   t.after(demo.close);
   const config = await demo.call("GET", "/api/spot/config");
   assert.equal(config.status, 200);
-  assert.deepEqual(config.json, { mode: "demo", approved: false, qrAllowed: false, contentVersion: files.content.contentVersion, reviewNotice: files.content.notice });
+  assert.deepEqual(config.json, { mode: "demo", approved: false, qrAllowed: false, instructorSignIn: false, contentVersion: files.content.contentVersion, reviewNotice: files.content.notice });
 
   const approvedFlagOnly = await start({ mode: "demo", approved: true });
   t.after(approvedFlagOnly.close);
   assert.equal((await approvedFlagOnly.call("GET", "/api/spot/config")).json.qrAllowed, false);
 
-  const approvedDraft = await start({ mode: "approved", approved: true });
+  const approvedDraft = await start(APPROVED);
   t.after(approvedDraft.close);
   assert.equal((await approvedDraft.call("GET", "/api/spot/config")).json.qrAllowed, true);
-  assert.equal((await createSession(approvedDraft.call)).status, 409);
+  assert.equal((await createApproved(approvedDraft.call)).status, 409);
 
-  const unapprovedEnv = await start({ mode: "approved", approved: false });
+  const unapprovedEnv = await start({ ...APPROVED, approved: false });
   t.after(unapprovedEnv.close);
   assert.equal((await unapprovedEnv.call("GET", "/api/spot/config")).json.qrAllowed, false);
-  assert.equal((await createSession(unapprovedEnv.call)).status, 409);
+  assert.equal((await createApproved(unapprovedEnv.call)).status, 409);
 
   // Synthetic fully-approved copy: only then may an approved-mode session be created.
   const content = structuredClone(files.content);
   content.scenes.forEach(scene => { scene.reviewStatus = "approved"; });
   const catalog = structuredClone(files.catalog);
   catalog.catalog.forEach(entry => { entry.reviewStatus = "approved"; });
-  const approvedCopy = await start({ mode: "approved", approved: true, content, catalog });
+  const approvedCopy = await start({ ...APPROVED, content, catalog });
   t.after(approvedCopy.close);
-  assert.equal((await createSession(approvedCopy.call)).status, 201);
-  assert.equal((await createSession(approvedCopy.call, "unknown-content")).status, 400);
+  assert.equal((await createApproved(approvedCopy.call)).status, 201);
+  assert.equal((await createApproved(approvedCopy.call, "unknown-content")).status, 400);
 });
 
 test("본문 4KB 초과·JSON 아님·배열 본문은 거부한다", async t => {
@@ -389,4 +393,52 @@ test("강사는 영역별 제출 인원(선택 내용 없이)을, 프로젝터�
   assert.equal("joinCode" in trainee || "progress" in trainee, false);
   await call("POST", `/api/spot/sessions/${sessionId}/phase`, { token: instructorKey, body: { phase: "reveal" } });
   assert.equal("joinCode" in (await call("GET", `/api/spot/sessions/${sessionId}/state`, { token: projectorKey })).json, false);
+});
+
+
+test("운영(approved) 모드: https origin·강사 로그인 확인 필수, 로컬 토큰 거부, 다른 출처 쓰기 차단, /teacher 연결", async t => {
+  assert.throws(() => createSpotServer({ ...files, mode: "approved", approved: true, origin: ORIGIN }), /instructorAuth/);
+  assert.throws(() => createSpotServer({ ...files, ...APPROVED, origin: "http://spot.example.test" }), /https/);
+  assert.throws(() => createSpotServer({ ...files, ...APPROVED, origin: "https://spot.example.test/path" }), /https/);
+  const content = structuredClone(files.content);
+  content.scenes.forEach(scene => { scene.reviewStatus = "approved"; }); // synthetic approved copy for this test only
+  const catalog = structuredClone(files.catalog);
+  catalog.catalog.forEach(entry => { entry.reviewStatus = "approved"; });
+  let signedIn = false;
+  const routed = [];
+  const app = await start({
+    ...APPROVED, content, catalog, instructorToken: undefined,
+    instructorAuth: () => signedIn,
+    teacherRoutes: (request, response, path) => { routed.push(path); if (path !== "/teacher/login") return false; response.writeHead(303, { Location: "https://accounts.example.test/" }).end(); return true; },
+  });
+  t.after(app.close);
+  const config = (await app.call("GET", "/api/spot/config")).json;
+  assert.equal(config.instructorSignIn, true);
+  assert.equal(config.qrAllowed, true);
+  const noSignIn = await createApproved(app.call);
+  assert.equal(noSignIn.status, 401);
+  assert.equal(noSignIn.json.signIn, "/teacher/login");
+  const tokenOnly = await app.call("POST", "/api/spot/sessions", { body: { contentId: "spot-daily-3" }, headers: { Origin: ORIGIN, "X-Spot-Instructor": INSTRUCTOR } });
+  assert.equal(tokenOnly.status, 401, "local token is never accepted in approved mode");
+  signedIn = true;
+  assert.equal((await app.call("POST", "/api/spot/sessions", { body: { contentId: "spot-daily-3" } })).status, 403, "write without Origin");
+  assert.equal((await app.call("POST", "/api/spot/sessions", { body: { contentId: "spot-daily-3" }, headers: { Origin: "https://evil.example.test" } })).status, 403);
+  const created = await createApproved(app.call);
+  assert.equal(created.status, 201);
+  const join = await app.call("POST", "/api/spot/join", { body: { joinCode: created.json.joinCode }, headers: { Origin: ORIGIN } });
+  assert.equal(join.status, 200);
+  const login = await fetch(app.base + "/teacher/login", { redirect: "manual" });
+  assert.equal(login.status, 303);
+  assert.deepEqual(routed, ["/teacher/login"]);
+  const back = await fetch(app.base + "/teacher", { redirect: "manual" });
+  assert.equal(back.status, 303);
+  assert.equal(back.headers.get("location"), "/spot/#teach");
+});
+
+test("v0.11 강사 접근(createTeacherAccess)의 isTeacher는 로그인 쿠키가 없으면 false", async () => {
+  const { createTeacherAccess } = await import("../../scripts/teacher-access.mjs").catch(() => ({}));
+  if (!createTeacherAccess) return; // google-auth-library not installed in this workspace
+  const access = createTeacherAccess({ origin: new URL(ORIGIN) });
+  assert.equal(access.isTeacher({ headers: {} }), false);
+  assert.equal(access.isTeacher({ headers: { cookie: "__Host-cs-teacher-session=forged" } }), false);
 });
