@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "contentVersion": "0.13.0-draft.1",
+  "contentVersion": "0.14.0-draft.1",
   "frameworkRef": "khnp-safety-culture-10-40@index-2027-01-02",
   "notice": "모든 장면·인물·문구는 가상 교육용 초안이며 전문가 검토 전입니다. 공식 지침이나 실제 사례가 아닙니다.",
   "scenes": [
@@ -1140,6 +1140,573 @@
           },
           "basis": "fictional-example",
           "sourceRef": "fictional:nsc-edu-003-spot-draft-2027-01-02b",
+          "pageRef": null
+        }
+      ]
+    },
+    {
+      "sceneId": "leadership",
+      "version": 1,
+      "title": "가상 부서장 회의실",
+      "summary": "관리자들이 계획과 인력, 역할을 정하는 가상의 회의실",
+      "fictional": true,
+      "roleTags": [
+        "senior",
+        "middle",
+        "junior"
+      ],
+      "art": "./assets/leadership.webp",
+      "artAlt": "가상의 부서장 회의실. 왼쪽에서 부서장이 큰 계획표 앞에서 팀에 설명하고, 가운데에서는 한 관리자가 요청서를 든 동료 앞에서 서류철을 덮으며, 오른쪽 벽에는 칸이 모두 채워진 역할표가 붙어 있고 새로 온 직원이 그것을 보며, 아래쪽 탁자에는 서명란이 빈 결재 서류를 두고 세 사람이 서로 손짓한다.",
+      "reviewStatus": "draft",
+      "regions": [
+        {
+          "id": "leadership-r1",
+          "number": 1,
+          "shape": {
+            "type": "rect",
+            "x": 0.06,
+            "y": 0.14,
+            "w": 0.29,
+            "h": 0.36
+          },
+          "label": "계획표 앞의 부서장",
+          "textAlternative": "부서장이 올해 계획표 맨 윗줄의 '안전 먼저' 항목을 가리키며, 일정이 빠듯할 때도 이 순서를 지키겠다고 팀에 설명합니다.",
+          "choices": [
+            {
+              "id": "practice",
+              "label": "안전문화 실천"
+            },
+            {
+              "id": "opportunity",
+              "label": "개선 기회"
+            }
+          ],
+          "interpretation": {
+            "primary": "practice",
+            "alsoReasonable": []
+          },
+          "attributeRefs": [
+            "LA4",
+            "CO4",
+            "LA8"
+          ],
+          "explanation": "리더가 안전을 어떤 순서로 둘지 분명히 말하고 있어요. 바쁠 때 무엇을 먼저 할지 미리 알려 주면 현장에서 판단이 흔들리지 않아요.",
+          "practiceAction": "우리 팀 일정이 겹칠 때 무엇을 먼저 할지 한 문장으로 정해 보기",
+          "reflectionPrompt": "바쁠 때 우리 조직이 실제로 무엇을 먼저 하는지 보신 적이 있나요?",
+          "roleScenario": {
+            "tag": "senior",
+            "kind": "fictional-role-scenario",
+            "text": "가상 역할 시나리오: 고급관리자가 분기마다 '안전 먼저' 원칙이 실제 결정에 어떻게 쓰였는지 사례 하나를 공유합니다."
+          },
+          "basis": "fictional-example",
+          "sourceRef": "fictional:nsc-edu-003-spot-draft-2027-01-02c",
+          "pageRef": null
+        },
+        {
+          "id": "leadership-r2",
+          "number": 2,
+          "shape": {
+            "type": "rect",
+            "x": 0.395,
+            "y": 0.27,
+            "w": 0.28,
+            "h": 0.32
+          },
+          "label": "덮어 버린 인력 요청서",
+          "textAlternative": "팀장이 '작업 인원 한 명 더 필요' 요청서를 내밀자, 관리자가 예산표를 보며 '이번 분기는 그대로 가자'고 말하고 서류철을 덮습니다.",
+          "choices": [
+            {
+              "id": "practice",
+              "label": "안전문화 실천"
+            },
+            {
+              "id": "opportunity",
+              "label": "개선 기회"
+            }
+          ],
+          "interpretation": {
+            "primary": "opportunity",
+            "alsoReasonable": []
+          },
+          "attributeRefs": [
+            "LA1",
+            "PI2",
+            "DM2"
+          ],
+          "explanation": "인력이 부족하다는 신호를 근거 없이 넘기면 현장이 무리하게 될 수 있어요. 예산 사정을 탓하기보다, 요청의 이유를 함께 살펴보고 당장 할 수 있는 조정을 찾는 방법을 생각해 볼 수 있어요.",
+          "practiceAction": "인력·시간 요청을 받으면 '무엇이 위험해지는지' 먼저 물어보기",
+          "reflectionPrompt": "자원이 부족하다고 말했을 때 어떤 답을 들으면 다시 말하고 싶어질까요?",
+          "roleScenario": {
+            "tag": "middle",
+            "kind": "fictional-role-scenario",
+            "text": "가상 역할 시나리오: 중간관리자가 인력 요청을 받은 날, 작업 일정을 나눠 부담을 줄이는 안을 팀장과 함께 만듭니다."
+          },
+          "basis": "fictional-example",
+          "sourceRef": "fictional:nsc-edu-003-spot-draft-2027-01-02c",
+          "pageRef": null
+        },
+        {
+          "id": "leadership-r3",
+          "number": 3,
+          "shape": {
+            "type": "rect",
+            "x": 0.72,
+            "y": 0.16,
+            "w": 0.25,
+            "h": 0.39
+          },
+          "label": "칸이 채워진 역할표",
+          "textAlternative": "벽의 '담당 · 권한 · 대신할 사람' 표에 빈칸이 없고, 새로 온 직원이 자기 이름 옆 칸을 손가락으로 짚으며 확인합니다.",
+          "choices": [
+            {
+              "id": "practice",
+              "label": "안전문화 실천"
+            },
+            {
+              "id": "opportunity",
+              "label": "개선 기회"
+            }
+          ],
+          "interpretation": {
+            "primary": "practice",
+            "alsoReasonable": []
+          },
+          "attributeRefs": [
+            "LA6",
+            "PA2",
+            "WP1"
+          ],
+          "explanation": "누가 무엇을 맡고 어디까지 결정할 수 있는지, 없을 때 누가 대신하는지가 분명해요. 새로 온 사람도 자기 역할을 바로 확인할 수 있어요.",
+          "practiceAction": "내 일의 '대신할 사람'이 누구인지 한 번 확인하기",
+          "reflectionPrompt": "내가 갑자기 자리를 비우면 내 일은 누가 이어받나요?",
+          "roleScenario": {
+            "tag": "junior",
+            "kind": "fictional-role-scenario",
+            "text": "가상 역할 시나리오: 초급관리자가 새 직원 첫날에 역할표를 함께 보며 권한과 대행자를 설명합니다."
+          },
+          "basis": "fictional-example",
+          "sourceRef": "fictional:nsc-edu-003-spot-draft-2027-01-02c",
+          "pageRef": null
+        },
+        {
+          "id": "leadership-r4",
+          "number": 4,
+          "shape": {
+            "type": "rect",
+            "x": 0.25,
+            "y": 0.61,
+            "w": 0.6,
+            "h": 0.37
+          },
+          "label": "서명란이 빈 결재 서류",
+          "textAlternative": "탁자 위 결재 서류의 '최종 결정자' 칸이 비어 있고, 세 사람이 서로 '그쪽에서 정하시죠'라며 손바닥을 내밉니다.",
+          "choices": [
+            {
+              "id": "practice",
+              "label": "안전문화 실천"
+            },
+            {
+              "id": "opportunity",
+              "label": "개선 기회"
+            }
+          ],
+          "interpretation": {
+            "primary": "opportunity",
+            "alsoReasonable": []
+          },
+          "attributeRefs": [
+            "DM3",
+            "LA6",
+            "CO2"
+          ],
+          "explanation": "결정할 사람이 분명하지 않으면 중요한 일이 미뤄지거나, 아무도 책임지지 않는 결정이 나올 수 있어요. 누구를 탓하기보다 결정 권한을 미리 정해 두는 방법을 생각해 볼 수 있어요.",
+          "practiceAction": "회의에서 결정이 필요할 때 '이건 누가 정하나요?'를 먼저 묻기",
+          "reflectionPrompt": "우리 팀에서 결정이 미뤄졌던 일이 있다면, 무엇이 분명하지 않았나요?",
+          "roleScenario": {
+            "tag": "senior",
+            "kind": "fictional-role-scenario",
+            "text": "가상 역할 시나리오: 고급관리자가 자주 미뤄지는 결정 종류마다 최종 결정자를 정해 문서로 알립니다."
+          },
+          "basis": "fictional-example",
+          "sourceRef": "fictional:nsc-edu-003-spot-draft-2027-01-02c",
+          "pageRef": null
+        }
+      ]
+    },
+    {
+      "sceneId": "designreview",
+      "version": 1,
+      "title": "가상 설계 검토 회의",
+      "summary": "두 부서와 협력사가 함께 변경안을 검토하는 가상의 회의실",
+      "fictional": true,
+      "roleTags": [
+        "middle",
+        "employee",
+        "junior"
+      ],
+      "art": "./assets/designreview.webp",
+      "artAlt": "가상의 설계 검토 회의실. 왼쪽에서 진행자가 메모판에 두 사람의 의견을 나란히 적고, 가운데 탁자의 큰 도면 위에는 포스트잇이 붙어 있으며, 오른쪽에서는 한 사람이 일반 안내서와 두꺼운 절차서를 나란히 펴 놓고 비교하고, 아래쪽에서는 협력사 작업복을 입은 사람이 손을 들려 하자 옆 사람이 손사래를 친다.",
+      "reviewStatus": "draft",
+      "regions": [
+        {
+          "id": "designreview-r1",
+          "number": 1,
+          "shape": {
+            "type": "rect",
+            "x": 0.055,
+            "y": 0.14,
+            "w": 0.29,
+            "h": 0.36
+          },
+          "label": "의견을 나란히 적는 진행자",
+          "textAlternative": "두 부서 담당자의 목소리가 높아지자, 진행자가 '사실부터 적어 봅시다'라며 메모판을 반으로 나눠 양쪽 의견을 나란히 적습니다.",
+          "choices": [
+            {
+              "id": "practice",
+              "label": "안전문화 실천"
+            },
+            {
+              "id": "opportunity",
+              "label": "개선 기회"
+            }
+          ],
+          "interpretation": {
+            "primary": "practice",
+            "alsoReasonable": []
+          },
+          "attributeRefs": [
+            "WE4",
+            "CO1",
+            "WE1"
+          ],
+          "explanation": "의견이 부딪칠 때 누가 이기는지가 아니라 무엇이 사실인지부터 함께 보고 있어요. 양쪽을 나란히 적으면 서로를 존중하면서 차이를 좁힐 수 있어요.",
+          "practiceAction": "의견이 갈리면 각자의 근거를 한 줄씩 나란히 적어 보기",
+          "reflectionPrompt": "의견이 부딪쳤을 때 분위기를 바꾼 말이나 행동이 있었나요?",
+          "roleScenario": {
+            "tag": "middle",
+            "kind": "fictional-role-scenario",
+            "text": "가상 역할 시나리오: 중간관리자가 부서 간 의견이 갈리는 회의에서 '사실·추측·걱정' 세 칸 표를 먼저 채우게 합니다."
+          },
+          "basis": "fictional-example",
+          "sourceRef": "fictional:nsc-edu-003-spot-draft-2027-01-02c",
+          "pageRef": null
+        },
+        {
+          "id": "designreview-r2",
+          "number": 2,
+          "shape": {
+            "type": "rect",
+            "x": 0.37,
+            "y": 0.31,
+            "w": 0.23,
+            "h": 0.34
+          },
+          "label": "도면 위 포스트잇",
+          "textAlternative": "도면 위에 '여유 20% → 5%로 줄여도 되지 않나?' 포스트잇이 붙어 있고, 한 사람이 '지금까지 문제없었으니까'라며 고개를 끄덕입니다.",
+          "choices": [
+            {
+              "id": "practice",
+              "label": "안전문화 실천"
+            },
+            {
+              "id": "opportunity",
+              "label": "개선 기회"
+            }
+          ],
+          "interpretation": {
+            "primary": "opportunity",
+            "alsoReasonable": []
+          },
+          "attributeRefs": [
+            "WP2",
+            "DM2",
+            "QA4"
+          ],
+          "explanation": "설계의 여유는 예상하지 못한 상황을 견디라고 둔 것이에요. '문제없었으니 줄여도 된다'는 생각은 그 여유가 지켜 준 덕분일 수 있어요. 줄이기 전에 근거를 확인하는 방법을 생각해 볼 수 있어요.",
+          "practiceAction": "여유를 줄이자는 의견이 나오면 '그 여유가 무엇을 막아 주는지' 먼저 묻기",
+          "reflectionPrompt": "'지금까지 괜찮았으니까'라는 말을 들었을 때 어떻게 확인해 볼 수 있을까요?",
+          "roleScenario": {
+            "tag": "employee",
+            "kind": "fictional-role-scenario",
+            "text": "가상 역할 시나리오: 종사자가 여유를 줄이는 변경안에 대해 근거 자료를 요청하고, 검토 회의에서 함께 확인합니다."
+          },
+          "basis": "fictional-example",
+          "sourceRef": "fictional:nsc-edu-003-spot-draft-2027-01-02c",
+          "pageRef": null
+        },
+        {
+          "id": "designreview-r3",
+          "number": 3,
+          "shape": {
+            "type": "rect",
+            "x": 0.665,
+            "y": 0.36,
+            "w": 0.27,
+            "h": 0.29
+          },
+          "label": "안내서와 절차서를 비교하는 사람",
+          "textAlternative": "한 사람이 일반 작업 안내서와 두꺼운 전용 절차서를 나란히 펴 놓고, '다른 곳에서는 이렇게 해도 되는데 여기는 다를 수 있겠다'며 차이를 표시합니다.",
+          "choices": [
+            {
+              "id": "practice",
+              "label": "안전문화 실천"
+            },
+            {
+              "id": "opportunity",
+              "label": "개선 기회"
+            }
+          ],
+          "interpretation": {
+            "primary": "practice",
+            "alsoReasonable": []
+          },
+          "attributeRefs": [
+            "QA1",
+            "QA2",
+            "WP4"
+          ],
+          "explanation": "익숙한 방식이 여기서도 통할 거라고 넘기지 않고, 이곳만의 특별한 조건을 먼저 확인하고 있어요. 원자력 시설의 작은 차이가 큰 영향을 줄 수 있다는 점을 기억하는 태도예요.",
+          "practiceAction": "익숙한 방법을 쓰기 전에 '여기서도 같은가?'를 한 번 확인하기",
+          "reflectionPrompt": "다른 곳에서의 경험이 여기서는 맞지 않았던 적이 있나요?",
+          "roleScenario": {
+            "tag": "employee",
+            "kind": "fictional-role-scenario",
+            "text": "가상 역할 시나리오: 종사자가 다른 현장의 방식을 그대로 쓰기 전에 전용 절차서와 차이를 표로 정리해 팀과 확인합니다."
+          },
+          "basis": "fictional-example",
+          "sourceRef": "fictional:nsc-edu-003-spot-draft-2027-01-02c",
+          "pageRef": null
+        },
+        {
+          "id": "designreview-r4",
+          "number": 4,
+          "shape": {
+            "type": "rect",
+            "x": 0.25,
+            "y": 0.66,
+            "w": 0.66,
+            "h": 0.28
+          },
+          "label": "손사래를 받은 협력사 직원",
+          "textAlternative": "협력사 작업복을 입은 사람이 질문하려고 손을 들자, 옆 사람이 '그건 우리 일이 아니니까요'라며 손사래를 칩니다.",
+          "choices": [
+            {
+              "id": "practice",
+              "label": "안전문화 실천"
+            },
+            {
+              "id": "opportunity",
+              "label": "개선 기회"
+            }
+          ],
+          "interpretation": {
+            "primary": "opportunity",
+            "alsoReasonable": []
+          },
+          "attributeRefs": [
+            "WE1",
+            "PA3",
+            "RC1"
+          ],
+          "explanation": "소속이 달라도 같은 일을 하는 사람의 질문은 안전에 중요한 정보일 수 있어요. 손사래를 친 사람을 탓하기보다, 협력사 직원도 편하게 묻고 말할 수 있는 자리를 만드는 방법을 생각해 볼 수 있어요.",
+          "practiceAction": "소속이 다른 동료의 질문에도 '좋은 질문이에요'라고 먼저 답하기",
+          "reflectionPrompt": "협력사나 다른 부서 동료가 질문하기 쉬운 분위기인가요?",
+          "roleScenario": {
+            "tag": "junior",
+            "kind": "fictional-role-scenario",
+            "text": "가상 역할 시나리오: 초급관리자가 회의 시작 때 협력사 직원에게 먼저 걱정되는 점을 묻는 순서를 둡니다."
+          },
+          "basis": "fictional-example",
+          "sourceRef": "fictional:nsc-edu-003-spot-draft-2027-01-02c",
+          "pageRef": null
+        }
+      ]
+    },
+    {
+      "sceneId": "inspection",
+      "version": 1,
+      "title": "가상 점검 준비 자료실",
+      "summary": "점검을 앞두고 자료와 기록을 챙기는 가상의 자료실",
+      "fictional": true,
+      "roleTags": [
+        "employee",
+        "junior",
+        "senior"
+      ],
+      "art": "./assets/inspection.webp",
+      "artAlt": "가상의 점검 준비 자료실. 왼쪽 벽에 붙은 선 그래프 앞에서 두 사람이 비슷한 표시들을 짚어 보고, 가운데 벽에는 수료증 액자가 줄지어 걸려 있고 그 아래 실습용 상자에는 먼지 덮개가 씌워져 있으며, 오른쪽에서는 선배가 신입 직원에게 파일을 펼쳐 설명하고, 아래쪽 탁자에는 확인란이 미리 표시된 점검표와 메모가 놓여 있다.",
+      "reviewStatus": "draft",
+      "regions": [
+        {
+          "id": "inspection-r1",
+          "number": 1,
+          "shape": {
+            "type": "rect",
+            "x": 0.03,
+            "y": 0.16,
+            "w": 0.39,
+            "h": 0.44
+          },
+          "label": "그래프를 짚어 보는 두 사람",
+          "textAlternative": "벽에 붙인 월별 선 그래프에서 작은 점 표시들이 같은 시기마다 반복되고, 두 사람이 그 점들을 짚으며 '원인이 같은지 보자'고 메모합니다.",
+          "choices": [
+            {
+              "id": "practice",
+              "label": "안전문화 실천"
+            },
+            {
+              "id": "opportunity",
+              "label": "개선 기회"
+            }
+          ],
+          "interpretation": {
+            "primary": "practice",
+            "alsoReasonable": []
+          },
+          "attributeRefs": [
+            "PI4",
+            "LA7",
+            "CL2"
+          ],
+          "explanation": "하나하나는 작은 일이라도 모아 보면 같은 흐름이 보일 수 있어요. 반복되는 모양을 찾아 원인을 함께 살펴보는 건 큰 문제를 미리 막는 좋은 습관이에요.",
+          "practiceAction": "작은 문제를 기록할 때 비슷한 일이 전에 있었는지 한 번 찾아보기",
+          "reflectionPrompt": "우리 팀에서 '또 그 일이네' 하고 느끼는 작은 문제가 있나요?",
+          "roleScenario": {
+            "tag": "junior",
+            "kind": "fictional-role-scenario",
+            "text": "가상 역할 시나리오: 초급관리자가 한 달에 한 번 작은 문제 기록을 모아 반복되는 것을 팀과 함께 찾습니다."
+          },
+          "basis": "fictional-example",
+          "sourceRef": "fictional:nsc-edu-003-spot-draft-2027-01-02c",
+          "pageRef": null
+        },
+        {
+          "id": "inspection-r2",
+          "number": 2,
+          "shape": {
+            "type": "rect",
+            "x": 0.44,
+            "y": 0.19,
+            "w": 0.21,
+            "h": 0.36
+          },
+          "label": "수료증 벽과 덮인 실습 상자",
+          "textAlternative": "벽에는 교육 수료증 액자가 가득 걸려 있지만, 그 아래 실습용 상자에는 먼지 덮개가 씌워져 있고 '마지막 사용' 칸이 오래전 날짜입니다.",
+          "choices": [
+            {
+              "id": "practice",
+              "label": "안전문화 실천"
+            },
+            {
+              "id": "opportunity",
+              "label": "개선 기회"
+            }
+          ],
+          "interpretation": {
+            "primary": "opportunity",
+            "alsoReasonable": []
+          },
+          "attributeRefs": [
+            "CL4",
+            "LA1",
+            "LA7"
+          ],
+          "explanation": "수료 기록은 많은데 실제로 손에 익히는 연습은 오래 멈춰 있는 것처럼 보여요. 사람을 탓하기보다, 연습 시간과 장비를 마련하고 교육이 실제 일에 도움이 되는지 살펴볼 수 있어요.",
+          "practiceAction": "배운 것 중 하나를 이번 주에 직접 연습해 보기",
+          "reflectionPrompt": "최근 받은 교육이 실제 일에 얼마나 도움이 됐나요?",
+          "roleScenario": {
+            "tag": "senior",
+            "kind": "fictional-role-scenario",
+            "text": "가상 역할 시나리오: 고급관리자가 교육 시간의 일부를 실습으로 바꾸고, 실습 장비 사용 기록을 분기마다 확인합니다."
+          },
+          "basis": "fictional-example",
+          "sourceRef": "fictional:nsc-edu-003-spot-draft-2027-01-02c",
+          "pageRef": null
+        },
+        {
+          "id": "inspection-r3",
+          "number": 3,
+          "shape": {
+            "type": "rect",
+            "x": 0.66,
+            "y": 0.27,
+            "w": 0.28,
+            "h": 0.45
+          },
+          "label": "이유를 설명하는 선배",
+          "textAlternative": "선배가 신입 직원에게 파일을 펼쳐 보여 주며 '이 단계가 생긴 건 예전에 이런 일이 있었기 때문이야'라고 사례를 들어 설명합니다.",
+          "choices": [
+            {
+              "id": "practice",
+              "label": "안전문화 실천"
+            },
+            {
+              "id": "opportunity",
+              "label": "개선 기회"
+            }
+          ],
+          "interpretation": {
+            "primary": "practice",
+            "alsoReasonable": []
+          },
+          "attributeRefs": [
+            "CL1",
+            "CL4",
+            "QA1"
+          ],
+          "explanation": "절차를 외우게 하는 대신 왜 생겼는지 경험을 나누고 있어요. 이유를 알면 예상과 다른 상황에서도 무엇을 지켜야 하는지 스스로 판단할 수 있어요.",
+          "practiceAction": "절차 하나를 골라 '왜 이 단계가 있는지' 동료와 이야기해 보기",
+          "reflectionPrompt": "이유를 알고 나서 더 잘 지키게 된 규칙이 있나요?",
+          "roleScenario": {
+            "tag": "employee",
+            "kind": "fictional-role-scenario",
+            "text": "가상 역할 시나리오: 종사자가 신입 동료에게 자주 쓰는 절차의 배경 사례를 짧게 정리해 건넵니다."
+          },
+          "basis": "fictional-example",
+          "sourceRef": "fictional:nsc-edu-003-spot-draft-2027-01-02c",
+          "pageRef": null
+        },
+        {
+          "id": "inspection-r4",
+          "number": 4,
+          "shape": {
+            "type": "rect",
+            "x": 0.36,
+            "y": 0.76,
+            "w": 0.35,
+            "h": 0.22
+          },
+          "label": "미리 표시된 점검표",
+          "textAlternative": "탁자 위 점검표의 확인란이 모두 미리 표시돼 있고, 옆에 '지난번에도 괜찮았음' 메모가 붙어 있습니다.",
+          "choices": [
+            {
+              "id": "practice",
+              "label": "안전문화 실천"
+            },
+            {
+              "id": "opportunity",
+              "label": "개선 기회"
+            }
+          ],
+          "interpretation": {
+            "primary": "opportunity",
+            "alsoReasonable": []
+          },
+          "attributeRefs": [
+            "QA4",
+            "WP4",
+            "PA1"
+          ],
+          "explanation": "지난번 결과를 믿고 확인을 건너뛰면 그사이 달라진 점을 놓칠 수 있어요. 바쁜 사정을 탓하기보다, 확인란은 실제로 본 뒤에 표시하는 습관과 그럴 시간을 확보하는 방법을 생각해 볼 수 있어요.",
+          "practiceAction": "점검표는 실제로 확인한 순간에 하나씩 표시하기",
+          "reflectionPrompt": "'늘 괜찮았던' 것을 다시 확인해서 무언가를 발견한 적이 있나요?",
+          "roleScenario": {
+            "tag": "junior",
+            "kind": "fictional-role-scenario",
+            "text": "가상 역할 시나리오: 초급관리자가 점검표를 미리 표시하지 않도록 점검 시간을 일정에 따로 잡아 줍니다."
+          },
+          "basis": "fictional-example",
+          "sourceRef": "fictional:nsc-edu-003-spot-draft-2027-01-02c",
           "pageRef": null
         }
       ]

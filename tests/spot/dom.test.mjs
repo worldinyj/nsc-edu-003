@@ -72,6 +72,7 @@ const revealWords = () => {
   for (const scene of scenes.scenes) for (const region of scene.regions) {
     words.add(region.explanation); words.add(region.practiceAction); words.add(region.reflectionPrompt);
   }
+  for (const principle of framework.principles) for (const attribute of principle.attributes) words.add(attribute.definitionKo);
   return [...words];
 };
 const ATTR_CODE = /\b(PA|QA|CO|LA|DM|WE|CL|PI|RC|WP)[1-8]\b/;
@@ -142,6 +143,10 @@ test("confirming fixes the choice, shows the reveal with attribute codes, and ig
     const text = reveal.textContent;
     for (const code of region.attributeRefs) assert.ok(text.includes(code), `attribute ${code}`);
     assert.ok(text.includes("문서화") && text.includes("작업 프로세스"), "attribute and principle names");
+    for (const code of region.attributeRefs) {
+      const definition = framework.principles.flatMap(principle => principle.attributes).find(attribute => attribute.code === code).definitionKo;
+      assert.ok(text.includes(definition), `official definition of ${code} shown after the choice`);
+    }
     assert.ok(text.includes(region.explanation));
     assert.ok(text.includes(region.practiceAction));
     assert.ok(text.includes(region.reflectionPrompt));
@@ -217,16 +222,16 @@ test("all 12 regions of the set can be explored; scene completion shows celebrat
   } finally { await t.close(); }
 });
 
-test("set picker: three class sets above the scene buttons; switching shows that set's scenes, its own progress, and keeps choices", { skip: !happy && skipReason }, async () => {
+test("set picker: four class sets above the scene buttons; switching shows that set's scenes, its own progress, and keeps choices", { skip: !happy && skipReason }, async () => {
   const t = await setup();
   try {
     const sets = t.$$("#play-sets .set-pick");
     assert.equal(t.$("#play-sets").getAttribute("role"), "group");
     assert.ok(t.$("#play-sets").getAttribute("aria-label"));
     assert.deepEqual(sets.map(button => button.dataset.set), catalog.catalog.map(entry => entry.contentId));
-    assert.deepEqual(sets.map(button => button.querySelector("strong").textContent), ["일상 속 안전문화 찾기", "일터 가까이에서 찾기", "말하기와 듣기에 집중"]);
+    assert.deepEqual(sets.map(button => button.querySelector("strong").textContent), ["일상 속 안전문화 찾기", "일터 가까이에서 찾기", "말하기와 듣기에 집중", "리더와 결정, 배움"]);
     assert.ok(sets.every(button => button.tagName === "BUTTON" && button.getAttribute("type") === "button"));
-    assert.deepEqual(sets.map(button => button.getAttribute("aria-pressed")), ["true", "false", "false"], "first set by default");
+    assert.deepEqual(sets.map(button => button.getAttribute("aria-pressed")), ["true", "false", "false", "false"], "first set by default");
     assert.equal(t.$("#play-title").textContent, "일상 속 안전문화 찾기");
     // explore one region of the shared scene "meeting" in the first set
     t.$('#view-play .scene-pick[data-scene="meeting"]').click();
@@ -358,7 +363,7 @@ test("#teach creates a session, shows the big join code, projector key, phase co
   } finally { await t.close(); }
 });
 
-test("#teach lists all three class sets; a session for spot-field-3 posts that set and offers only its scenes", { skip: !happy && skipReason }, async () => {
+test("#teach lists all four class sets; a session for spot-field-3 posts that set and offers only its scenes", { skip: !happy && skipReason }, async () => {
   const sessionId = "S3ssionField01";
   let posted = null;
   const api = async (method, path, init) => {
@@ -370,7 +375,7 @@ test("#teach lists all three class sets; a session for spot-field-3 posts that s
   const t = await setup({ hash: "#teach", api });
   try {
     const radios = t.$$('#view-teach input[name="teach-content"]');
-    assert.deepEqual(radios.map(radio => radio.value), ["spot-daily-3", "spot-field-3", "spot-voice-3"]);
+    assert.deepEqual(radios.map(radio => radio.value), ["spot-daily-3", "spot-field-3", "spot-voice-3", "spot-lead-3"]);
     assert.equal(radios[0].checked, true);
     assert.match(t.$("#view-teach .content-pick").textContent, /일터 가까이에서 찾기 · 장면 3개/);
     t.$("#teach-token").value = "instructor-token-123456";

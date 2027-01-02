@@ -112,6 +112,19 @@ for (const scene of scenes) {
     out.push(`- 해설 요지: ${region.explanation}`, "");
   }
 }
+out.push("## 부록: 10원칙 40속성과 장면 지도", "", "원칙마다 공식 문장, 속성마다 공식 정의와 그 속성을 다루는 영역이다. 특정 속성을 중심으로 수업할 때 장면을 고르는 데 쓴다.", "");
+const where = new Map();
+for (const scene of content.scenes) for (const region of scene.regions) for (const code of region.attributeRefs) {
+  if (!where.has(code)) where.set(code, []);
+  where.get(code).push(`${scene.title} ${region.number}`);
+}
+for (const principle of framework.principles) {
+  out.push(`### ${principle.code} ${principle.nameKo}`, "", principle.statementKo ? `> ${principle.statementKo}` : "", "");
+  for (const attribute of principle.attributes) {
+    out.push(`- **${attribute.code} ${attribute.nameKo}**${attribute.definitionKo ? `: ${attribute.definitionKo}` : ""} — 영역: ${(where.get(attribute.code) ?? ["없음"]).join(", ")}`);
+  }
+  out.push("");
+}
 out.push(
   "## 마무리",
   "",

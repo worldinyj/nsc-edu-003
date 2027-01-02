@@ -30,13 +30,13 @@ test("10원칙·40속성과 원칙별 속성 수가 고정 색인과 같다", ()
   assert.equal(attributeIndex(framework).get("RC2").principle, "RC");
 });
 
-test("콘텐츠는 6장면×4영역(24영역) 풀, 고유 ID, 0~1 좌표, 알려진 속성, 검토·근거 필드를 갖는다", () => {
+test("콘텐츠는 9장면×4영역(36영역) 풀, 고유 ID, 0~1 좌표, 알려진 속성, 검토·근거 필드를 갖는다", () => {
   assert.deepEqual(validateContent(content, framework), []);
-  assert.equal(content.scenes.length, 6);
-  assert.equal(new Set(content.scenes.map(scene => scene.sceneId)).size, 6);
+  assert.equal(content.scenes.length, 9);
+  assert.equal(new Set(content.scenes.map(scene => scene.sceneId)).size, 9);
   const ids = content.scenes.flatMap(scene => scene.regions.map(region => region.id));
-  assert.equal(ids.length, 24);
-  assert.equal(new Set(ids).size, 24);
+  assert.equal(ids.length, 36);
+  assert.equal(new Set(ids).size, 36);
   const attrs = attributeIndex(framework);
   for (const scene of content.scenes) {
     assert.equal(scene.regions.length, 4);
@@ -116,16 +116,16 @@ test("선택은 고정되고 재시작은 초기화하며 진행률을 센다", 
   assert.equal(choose(progress, content, scene.sceneId, "no-such-region", "practice"), progress);
   assert.equal(choose(progress, content, scene.sceneId, scene.regions[1].id, "answer"), progress);
   assert.deepEqual(sceneProgress(progress, scene), { done: 1, total: 4, complete: false });
-  assert.deepEqual(overallProgress(progress, content), { done: 1, total: 24 }, "whole pool by default");
+  assert.deepEqual(overallProgress(progress, content), { done: 1, total: 36 }, "whole pool by default");
   assert.deepEqual(overallProgress(progress, content, setScenes(content, catalog, "spot-daily-3")), { done: 1, total: 12 });
   assert.deepEqual(overallProgress(progress, content, setScenes(content, catalog, "spot-field-3")), { done: 0, total: 12 });
   const fresh = restart({ ...progress, lastSet: "spot-field-3" });
   assert.deepEqual(fresh, { ...createProgress(content.contentVersion), lastSet: "spot-field-3" }, "restart clears choices, keeps the open set");
 });
 
-test("카탈로그: 세 묶음 모두 있는 장면 정확히 3개, 같은 판본; 묶음 장면은 카탈로그 순서", () => {
+test("카탈로그: 네 묶음 모두 있는 장면 정확히 3개, 같은 판본; 묶음 장면은 카탈로그 순서", () => {
   assert.deepEqual(validateCatalog(catalog, content), []);
-  assert.deepEqual(catalog.catalog.map(entry => entry.contentId), ["spot-daily-3", "spot-field-3", "spot-voice-3"]);
+  assert.deepEqual(catalog.catalog.map(entry => entry.contentId), ["spot-daily-3", "spot-field-3", "spot-voice-3", "spot-lead-3"]);
   for (const entry of catalog.catalog) {
     const scenes = setScenes(content, catalog, entry.contentId);
     assert.equal(scenes.length, SCENES_PER_SET);
@@ -202,4 +202,21 @@ test("hitRegion은 정규화 좌표로 영역을 찾고 빈 곳은 undefined", (
 test("저장값 choices:null도 예외 없이 새 진행으로 복구한다", () => {
   const storage = memoryStorage(JSON.stringify({ contentVersion: content.contentVersion, choices: null }));
   assert.deepEqual(loadProgress(storage, content), createProgress(content.contentVersion));
+});
+
+test("콘텐츠 풀이 10개 원칙 40개 속성을 모두 한 번 이상 다룬다", () => {
+  const used = new Set(content.scenes.flatMap(scene => scene.regions.flatMap(region => region.attributeRefs)));
+  const all = framework.principles.flatMap(principle => principle.attributes.map(attribute => attribute.code));
+  assert.equal(all.length, 40);
+  assert.deepEqual(all.filter(code => !used.has(code)), [], "every attribute appears in at least one region");
+});
+
+test("공식 원칙 문장과 속성 정의가 모두 있고, 공개 해설에 속성 정의가 함께 나온다", () => {
+  for (const principle of framework.principles) {
+    assert.ok(principle.statementKo?.length > 10, principle.code);
+    for (const attribute of principle.attributes) assert.ok(attribute.definitionKo?.length > 10, attribute.code);
+  }
+  const region = content.scenes[0].regions[0];
+  const info = revealRegion(region, region.interpretation.primary, framework);
+  assert.ok(info.attributes.every(attr => attr.definitionKo && attr.nameKo));
 });

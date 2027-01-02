@@ -345,7 +345,7 @@ if (SR) {
   const { context, page } = await open(`${staticBase}#play`, { viewport: { width: 390, height: 844 } });
   await page.waitForSelector("#play-sets .set-pick");
   const titles = await page.locator("#play-sets .set-pick strong").allInnerTexts();
-  check(titles.join("|") === files.catalog.catalog.map(entry => entry.title).join("|"), "[묶음] 혼자 탐색 위에 수업 묶음 3개", titles.join(" / "));
+  check(titles.join("|") === files.catalog.catalog.map(entry => entry.title).join("|"), `[묶음] 혼자 탐색 위에 수업 묶음 ${files.catalog.catalog.length}개`, titles.join(" / "));
   check(await page.locator("#play-set-spot-daily-3").getAttribute("aria-pressed") === "true" && (await page.locator("#play-overall").innerText()).includes("0 / 12"), "[묶음] 첫 묶음이 기본, 전체 0 / 12");
   await page.locator("#play-set-spot-field-3").focus();
   await page.keyboard.press("Enter");

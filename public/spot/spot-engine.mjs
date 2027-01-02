@@ -18,7 +18,7 @@ export function attributeIndex(framework) {
   const index = new Map();
   for (const principle of framework?.principles ?? []) {
     for (const attribute of principle.attributes ?? []) {
-      index.set(attribute.code, { ...attribute, principle: principle.code, principleNameKo: principle.nameKo });
+      index.set(attribute.code, { ...attribute, principle: principle.code, principleNameKo: principle.nameKo, principleStatementKo: principle.statementKo });
     }
   }
   return index;
@@ -146,7 +146,7 @@ export function revealRegion(region, choiceId, framework) {
     choiceId,
     fit,
     primaryLabel: region.choices.find(choice => choice.id === primary).label,
-    attributes: region.attributeRefs.map(code => ({ code, nameKo: attrs.get(code)?.nameKo, principle: attrs.get(code)?.principle, principleNameKo: attrs.get(code)?.principleNameKo })),
+    attributes: region.attributeRefs.map(code => ({ code, nameKo: attrs.get(code)?.nameKo, definitionKo: attrs.get(code)?.definitionKo, principle: attrs.get(code)?.principle, principleNameKo: attrs.get(code)?.principleNameKo })),
     explanation: region.explanation,
     practiceAction: region.practiceAction,
     reflectionPrompt: region.reflectionPrompt,

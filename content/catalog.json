@@ -9,7 +9,7 @@
         "meeting",
         "learning"
       ],
-      "contentVersion": "0.13.0-draft.1",
+      "contentVersion": "0.14.0-draft.1",
       "reviewStatus": "draft",
       "activityMinutes": [
         2,
@@ -25,7 +25,7 @@
         "breakroom",
         "workshop"
       ],
-      "contentVersion": "0.13.0-draft.1",
+      "contentVersion": "0.14.0-draft.1",
       "reviewStatus": "draft",
       "activityMinutes": [
         2,
@@ -41,7 +41,23 @@
         "breakroom",
         "handover"
       ],
-      "contentVersion": "0.13.0-draft.1",
+      "contentVersion": "0.14.0-draft.1",
+      "reviewStatus": "draft",
+      "activityMinutes": [
+        2,
+        3
+      ],
+      "fictional": true
+    },
+    {
+      "contentId": "spot-lead-3",
+      "title": "리더와 결정, 배움",
+      "sceneIds": [
+        "leadership",
+        "designreview",
+        "inspection"
+      ],
+      "contentVersion": "0.14.0-draft.1",
       "reviewStatus": "draft",
       "activityMinutes": [
         2,
