@@ -273,7 +273,7 @@ export async function mount(options = {}) {
       const s = region.shape;
       const cx = s.x + s.w / 2; const cy = s.y + s.h / 2;
       if (cell?.shown) {
-        const size = 0.05 + 0.11 * Math.sqrt((cell.total || 0) / max); // fraction of scene width
+        const size = 0.04 + 0.06 * Math.sqrt((cell.total || 0) / max); // fraction of scene width: max 10% so the scene stays visible
         overlay.append(el("div", { class: "heat-spot", "data-region": region.id, style: { left: pct(cx), top: pct(cy), width: pct(size) } },
           el("span", { class: "heat-circle" }, el("span", { class: "heat-count", text: String(cell.total) })),
           el("span", { class: "heat-line" }, `${region.number} · 실천 ${cell.practice} · 개선 기회 ${cell.opportunity}`)));
