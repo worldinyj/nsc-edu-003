@@ -12,7 +12,7 @@ permissions:
 jobs:
   e2e:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -23,7 +23,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/e2e-deps" && cd "$RUNNER_TEMP/e2e-deps"
           npm init -y >/dev/null
           npm install playwright happy-dom axe-core jsqr
-          npx playwright install --with-deps chromium webkit
+          npx playwright install --with-deps chromium webkit firefox
           ln -s "$RUNNER_TEMP/e2e-deps/node_modules" "$GITHUB_WORKSPACE/node_modules"
       - name: Unit, server and DOM tests
         run: npm test
@@ -36,6 +36,9 @@ jobs:
       - name: Real WebKit E2E + axe
         if: always()
         run: SPOT_E2E_ENGINE=webkit node tests/spot/e2e.mjs
+      - name: Real Firefox E2E + axe
+        if: always()
+        run: SPOT_E2E_ENGINE=firefox node tests/spot/e2e.mjs
       - name: Screenshots
         if: always()
         uses: actions/upload-artifact@v5

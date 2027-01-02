@@ -1,16 +1,18 @@
-// CULTURE SPOT SP · real-browser E2E (Playwright Chromium). Synthetic participants only.
+// CULTURE SPOT SP · real-browser E2E (Playwright Chromium, WebKit or Firefox). Synthetic participants only.
 // Local: npm install --no-save --no-package-lock playwright && npx playwright install chromium && node tests/spot/e2e.mjs
+// Other engines: SPOT_E2E_ENGINE=webkit or SPOT_E2E_ENGINE=firefox (after npx playwright install webkit firefox).
 // CI: .github/workflows/spot-e2e.yml (dev branch only). Failures are printed as ::error:: annotations.
 import { createServer } from "node:http";
 import { mkdir, readFile } from "node:fs/promises";
 import { extname, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { chromium, webkit } from "playwright";
+import { chromium, firefox, webkit } from "playwright";
 import { createRequire } from "node:module";
 import { createSpotServer, loadContentFiles } from "../../server/spot-server.mjs";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
-const ENGINE = process.env.SPOT_E2E_ENGINE === "webkit" ? "webkit" : "chromium";
+const ENGINES = { chromium, webkit, firefox };
+const ENGINE = Object.hasOwn(ENGINES, process.env.SPOT_E2E_ENGINE ?? "") ? process.env.SPOT_E2E_ENGINE : "chromium";
 const SHOTS = resolve(ROOT, `test-results/spot-e2e/${ENGINE}`);
 let axeSource = null;
 try { axeSource = await readFile(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8"); } catch { axeSource = null; }
@@ -41,17 +43,19 @@ await new Promise(r => spot.listen(0, "127.0.0.1", r));
 const spotBase = `http://127.0.0.1:${spot.address().port}/`;
 
 await mkdir(SHOTS, { recursive: true });
-const browser = await (ENGINE === "webkit" ? webkit : chromium).launch();
+const browser = await ENGINES[ENGINE].launch();
 const problems = [];
-const axePages = new Set(); // pages where axe injected its helper stylesheet (WebKit reports it against the page CSP)
+const axePages = new Set(); // pages where axe injected its helper stylesheet (WebKit/Firefox may report it against the page CSP)
 let sessionDeleted = false; // after the instructor deletes the session, open pages' polls get 404 and stop: expected
 async function open(url, options = {}) {
-  const context = await browser.newContext({ locale: "ko-KR", ...options });
+  // Playwright's Firefox has no mobile emulation: it gets the same viewport without isMobile/hasTouch (the only engine-specific option change).
+  const { isMobile, hasTouch, ...desktopOptions } = options;
+  const context = await browser.newContext({ locale: "ko-KR", ...(ENGINE === "firefox" ? desktopOptions : options) });
   const page = await context.newPage();
   page.on("console", msg => {
     const text = msg.text();
     if (msg.type() !== "error" || text.startsWith("Failed to load resource")) return;
-    if (axePages.has(page) && text.startsWith("Refused to apply a stylesheet")) return;
+    if (axePages.has(page) && (text.startsWith("Refused to apply a stylesheet") || (/Content-Security-Policy/.test(text) && /style/i.test(text)))) return;
     problems.push(`${url} console: ${text}`);
   });
   // The static preview has no server: its one probe of /api/spot/config is expected to 404.
@@ -74,6 +78,33 @@ async function axeCheck(page, label) {
   const serious = found.filter(v => v.impact === "serious" || v.impact === "critical");
   for (const v of found.filter(v => !serious.includes(v))) console.log(`NOTE axe ${label}: ${v.id} (${v.impact}, ${v.nodes}) ${v.sample}`);
   check(serious.length === 0, `[접근성] ${label} 심각·치명 위반 없음`, serious.map(v => `${v.id}×${v.nodes} ${v.sample}`).join(" | "));
+}
+
+// Reflow (WCAG 1.4.10) and text resize (WCAG 1.4.4): a 320 CSS px wide screen, then root text at 200% on a 390px phone.
+// At 200% the named buttons must stay on screen (not cut off at the sides) and at least 44×44 px.
+const sideScroll = page => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+async function reflowCheck(page, label, buttons = []) {
+  const original = page.viewportSize();
+  await page.setViewportSize({ width: 320, height: 640 });
+  const narrow = await sideScroll(page);
+  check(narrow <= 1, `[접근성] ${label} 320px 폭 가로 스크롤 없음`, `scrollWidth-clientWidth=${narrow}`);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+  const zoomed = await sideScroll(page);
+  check(zoomed <= 1, `[접근성] ${label} 글자 200%(390px) 가로 스크롤 없음`, `scrollWidth-clientWidth=${zoomed}`);
+  for (const [selector, name] of buttons) {
+    const button = page.locator(selector);
+    const visible = await button.isVisible();
+    if (visible) await button.scrollIntoViewIfNeeded();
+    const box = visible ? await button.evaluate(el => {
+      const r = el.getBoundingClientRect();
+      return { left: Math.round(r.left), right: Math.round(r.right), w: Math.round(r.width), h: Math.round(r.height), vw: document.documentElement.clientWidth };
+    }) : null;
+    check(Boolean(box) && box.w >= 44 && box.h >= 44 && box.left >= -1 && box.right <= box.vw + 1,
+      `[접근성] ${label} 글자 200%에서 ‘${name}’ 버튼 보임·44px 이상`, JSON.stringify(box));
+  }
+  await page.evaluate(() => { document.documentElement.style.fontSize = ""; });
+  if (original) await page.setViewportSize(original);
 }
 
 const office = files.content.scenes[0];
@@ -139,6 +170,23 @@ for (const vp of viewports) {
   await context.close();
 }
 
+// ---- 2b. reflow / text resize on the solo play screen (static preview) ----
+{
+  const { context, page } = await open(`${staticBase}#play`, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  await page.waitForSelector('#view-play .region-item[data-region="office-r1"]');
+  await reflowCheck(page, "혼자 탐색 장면");
+  await page.locator('#view-play .region-item[data-region="office-r1"]').click();
+  await page.locator('#play-panel .choice[data-choice="practice"]').click();
+  await reflowCheck(page, "혼자 탐색 선택", [["#play-confirm", "선택 확정"]]);
+  await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+  await page.locator("#play-confirm").click();
+  await page.waitForSelector('#play-panel [data-reveal="office-r1"]');
+  const revealed = await sideScroll(page);
+  check(revealed <= 1, "[접근성] 혼자 탐색 해설 글자 200%(390px) 가로 스크롤 없음", `scrollWidth-clientWidth=${revealed}`);
+  await page.screenshot({ path: resolve(SHOTS, "play-reveal-text-200.png"), fullPage: true });
+  await context.close();
+}
+
 // ---- 3. classroom on the loopback mock server: instructor, 6 synthetic trainees, projector ----
 {
   const { context: tc, page: teach } = await open(`${spotBase}#teach`, { viewport: { width: 1280, height: 800 } });
@@ -162,6 +210,13 @@ for (const vp of viewports) {
     await lobbyProjector.screenshot({ path: resolve(SHOTS, "projector-lobby.png"), fullPage: true });
     await lc.close();
   }
+  {
+    // The code-entry screen a trainee sees first (no code given, nothing sent to the server).
+    const { context: jc, page: entry } = await open(`${spotBase}#join`, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+    await entry.waitForSelector("#join-code", { timeout: 10000 });
+    await reflowCheck(entry, "참가 코드 화면", [["#view-join form button[type=submit]", "참가하기"]]);
+    await jc.close();
+  }
   for (let i = 0; i < 6; i++) {
     let t;
     if (i === 0) {
@@ -184,6 +239,13 @@ for (const vp of viewports) {
   for (const { page } of trainees) {
     await page.waitForSelector('#view-join .region-item[data-region="office-r1"]', { timeout: 10000 });
     check(!(await page.locator("body").innerText()).includes(explanation), `[교육생 ${n + 1}] 공개 전 해설 없음`);
+    if (n === 0) {
+      // Explore screen with a pick made but not yet sent: the loop below picks again and presses 제출.
+      await reflowCheck(page, "교육생 탐색 장면");
+      await page.locator('#view-join .region-item[data-region="office-r1"]').click();
+      await page.locator('#join-panel .choice[data-choice="practice"]').click();
+      await reflowCheck(page, "교육생 탐색 선택", [["#join-confirm", "제출"]]);
+    }
     for (const rid of ["office-r1", "office-r2", "office-r3", "office-r4"]) {
       await page.locator(`#view-join .region-item[data-region="${rid}"]`).click();
       await page.locator(`#join-panel .choice[data-choice="${n % 3 === 0 && rid !== "office-r3" ? "opportunity" : "practice"}"]`).click();
@@ -223,7 +285,7 @@ for (const vp of viewports) {
   await teach.waitForSelector("#teach-recap", { timeout: 10000 }).catch(() => {});
   const recapText = await teach.locator("#teach-recap").innerText().catch(() => "");
   check(/수업 정리/.test(recapText) && /실천 \d+ · 개선 기회 \d+/.test(recapText), "[강사] 종료 후 익명 수업 정리");
-  if (ENGINE === "chromium") {
+  if (ENGINE !== "webkit") { // WebKit: CSV download not checked (not yet confirmed there); Chromium and Firefox check it.
     const [download] = await Promise.all([teach.waitForEvent("download", { timeout: 10000 }), teach.locator("#teach-recap-csv").click()]);
     const csv = await readFile(await download.path(), "utf8");
     const lines = csv.replace(/^\ufeff/, "").trim().split(/\r?\n/);
