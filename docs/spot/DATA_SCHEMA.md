@@ -3,7 +3,7 @@
 게임 입력은 `content/*.json`, 검토 자료는 Markdown으로 분리한다. 검증은 `validateContent()`(엔진)와 `npm run lint`.
 
 ## framework.json
-`{frameworkId, version, source, officialTextVerified:false, principles[10]{code,nameKo,nameEn,attributes[]{code,nameKo}}, roles[4]{tag,nameKo}, roleGuidanceStatus}` — PA3 QA4 CO4 LA8 DM3 WE4 CL4 PI4 RC2 WP4 = 40. 사용자 제공 요약 색인이며 공식 정의 원문과 대조 전(`officialTextVerified:false`).
+`{frameworkId, version, source, officialTextVerified, officialTextCheck, principles[10]{code,nameKo,nameEn,attributes[]{code,nameKo}}, roles[4]{tag,nameKo}, roleGuidanceStatus}` — PA3 QA4 CO4 LA8 DM3 WE4 CL4 PI4 RC2 WP4 = 40. 사용자 제공 요약 색인. 2027-01-02 사용자가 보낸 공식 원문과 코드·이름·순서·영문명을 대조해 모두 일치(`officialTextVerified:true`). 정의 원문과 직급별 행동규범 전문은 저장소에 넣지 않는다.
 
 ## scenes.json
 ```

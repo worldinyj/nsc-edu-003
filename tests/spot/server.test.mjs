@@ -399,6 +399,7 @@ test("강사는 영역별 제출 인원(선택 내용 없이)을, 프로젝터�
 test("운영(approved) 모드: https origin·강사 로그인 확인 필수, 로컬 토큰 거부, 다른 출처 쓰기 차단, /teacher 연결", async t => {
   assert.throws(() => createSpotServer({ ...files, mode: "approved", approved: true, origin: ORIGIN }), /instructorAuth/);
   assert.throws(() => createSpotServer({ ...files, ...APPROVED, origin: "http://spot.example.test" }), /https/);
+  assert.doesNotThrow(() => createSpotServer({ ...files, ...APPROVED, origin: "http://127.0.0.1:8740" }), "local rehearsal origin");
   assert.throws(() => createSpotServer({ ...files, ...APPROVED, origin: "https://spot.example.test/path" }), /https/);
   const content = structuredClone(files.content);
   content.scenes.forEach(scene => { scene.reviewStatus = "approved"; }); // synthetic approved copy for this test only

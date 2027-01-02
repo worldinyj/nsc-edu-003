@@ -672,7 +672,7 @@ export async function mount(options = {}) {
   // opened the console through another link to the same app.
   function joinOrigin() {
     const configured = S.server?.publicOrigin;
-    return typeof configured === "string" && /^https:\/\/[^/]+$/.test(configured) ? configured : win.location.origin;
+    return typeof configured === "string" && /^(https:\/\/[^/]+|http:\/\/(127\.0\.0\.1|localhost|\[::1\])(:\d+)?)$/.test(configured) ? configured : win.location.origin;
   }
 
   // joinUrl: the address with the code (#join=CODE). The QR is drawn only on an approved classroom server.

@@ -228,6 +228,70 @@ for (const vp of viewports) {
   for (const t of [...trainees, { context: pc }, { context: tc }]) await t.context.close();
 }
 
+// ---- Approved classroom mode, rehearsed on this machine: the join QR that the screens draw must scan. ----
+// Synthetic approved copy of the draft content (test only), fake instructor sign-in, loopback http origin.
+{
+  let jsQR = null;
+  try { jsQR = (await import("jsqr")).default; } catch { jsQR = null; }
+  const probe = createServer(); await new Promise(r => probe.listen(0, "127.0.0.1", r));
+  const port = probe.address().port; await new Promise(r => probe.close(r));
+  const origin = `http://127.0.0.1:${port}`;
+  const content = structuredClone(files.content); content.scenes.forEach(scene => { scene.reviewStatus = "approved"; });
+  const catalog = structuredClone(files.catalog); catalog.catalog.forEach(entry => { entry.reviewStatus = "approved"; });
+  const classroom = createSpotServer({ ...files, content, catalog, mode: "approved", approved: true, origin, instructorAuth: () => true, teacherRoutes: () => false });
+  await new Promise(r => classroom.listen(port, "127.0.0.1", r));
+  // Reads the QR image as the screen shows it (optionally smaller and slightly blurred, like a camera at the back of the room).
+  const readQr = async (page, selector, { size = 0, blur = 0 } = {}) => page.evaluate(async ({ selector, size, blur }) => {
+    const img = document.querySelector(`${selector} img`);
+    if (!img) return null;
+    if (!img.complete) await new Promise(r => { img.onload = r; });
+    const shown = Math.round(size || img.getBoundingClientRect().width);
+    const pad = 24, w = shown + pad * 2;
+    const canvas = document.createElement("canvas"); canvas.width = w; canvas.height = w;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, w, w);
+    if (blur) ctx.filter = `blur(${blur}px)`;
+    ctx.drawImage(img, pad, pad, shown, shown);
+    return { w, shown, data: Array.from(ctx.getImageData(0, 0, w, w).data) };
+  }, { selector, size, blur });
+  const decode = shot => (shot && jsQR ? jsQR(Uint8ClampedArray.from(shot.data), shot.w, shot.w)?.data ?? null : null);
+
+  const { context: ac, page: console2 } = await open(`${origin}/#teach`, { viewport: { width: 1280, height: 900 } });
+  await console2.waitForSelector("#teach-sign-in", { timeout: 10000 });
+  check(await console2.locator("#teach-token").count() === 0, "[운영 리허설] 강사 토큰 칸 대신 로그인 안내");
+  await console2.locator("#teach-create").click();
+  await console2.waitForSelector('#teach-qr[data-qr="drawn"] img', { timeout: 10000 });
+  const code2 = (await console2.locator("#teach-code").innerText()).trim();
+  const expectedLink = `${origin}/#join=${code2}`;
+  check((await console2.locator("#teach-join-link").innerText()).trim() === expectedLink, "[운영 리허설] 강사 화면에 코드가 든 참가 주소");
+  if (jsQR) {
+    const teachShot = await readQr(console2, "#teach-qr");
+    check(decode(teachShot) === expectedLink, "[운영 리허설] 강사 화면 QR이 참가 주소로 읽힘", `${teachShot?.shown}px`);
+    const far = await readQr(console2, "#teach-qr", { size: 132, blur: 0.6 });
+    check(decode(far) === expectedLink, "[운영 리허설] 작게·흐리게 본 QR도 읽힘(먼 자리 흉내, 실물 아님)", "132px blur 0.6");
+  } else check(false, "[운영 리허설] QR 해독기(jsqr) 없음");
+  await axeCheck(console2, "운영 리허설 강사 화면");
+  await console2.screenshot({ path: resolve(SHOTS, "classroom-teach-qr.png"), fullPage: true });
+
+  const projectorKey2 = (await console2.locator("#teach-projector-key").innerText()).trim();
+  const { context: apc, page: proj2 } = await open(`${origin}/#projector=${projectorKey2}`, { viewport: { width: 1280, height: 720 } });
+  await proj2.waitForSelector('#projector-qr[data-qr="drawn"] img', { timeout: 10000 });
+  if (jsQR) {
+    const projShot = await readQr(proj2, "#projector-qr");
+    check(decode(projShot) === expectedLink, "[운영 리허설] 프로젝터 QR이 참가 주소로 읽힘", `${projShot?.shown}px`);
+  }
+  await axeCheck(proj2, "운영 리허설 프로젝터 로비");
+  await proj2.screenshot({ path: resolve(SHOTS, "classroom-projector-qr.png"), fullPage: true });
+
+  // What a phone camera would open: the decoded link joins without typing.
+  const { context: amc, page: phone } = await open(expectedLink, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  await phone.waitForSelector("#join-phase", { timeout: 10000 });
+  await proj2.waitForFunction(() => /참가 1명/.test(document.querySelector("#projector-join")?.textContent ?? ""), null, { timeout: 10000 }).catch(() => {});
+  check(/참가 1명/.test(await proj2.locator("#projector-join").innerText()), "[운영 리허설] QR 주소로 연 휴대폰이 바로 참가, 프로젝터 인원 1명");
+  for (const c of [ac, apc, amc]) await c.close();
+  classroom.close();
+}
+
 check(problems.length === 0, "콘솔 오류·CSP 위반 없음", problems.slice(0, 5).join(" | "));
 await browser.close();
 spot.close();

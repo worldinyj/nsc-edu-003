@@ -2,7 +2,8 @@
   "frameworkId": "khnp-safety-culture-10-40",
   "version": "index-2027-01-02",
   "source": "사용자 제공 KHNP 모델 코드·명칭 요약 색인(지시문 고정 참조). 정의 원문과 직급별 행동규범 판본을 대신하지 않음",
-  "officialTextVerified": false,
+  "officialTextVerified": true,
+  "officialTextCheck": { "checkedOn": "2027-01-02", "scope": "원칙 10개 코드·영문명, 속성 40개 코드·이름·순서가 사용자가 보낸 공식 원문과 일치(정의 원문과 직급별 행동규범은 저장소에 넣지 않음)" },
   "principles": [
     {
       "code": "PA",

@@ -70,7 +70,9 @@ export function createSpotServer({
     // The classroom server signs instructors in; the local token is never accepted here.
     if (typeof instructorAuth !== "function") throw new Error("approved 모드에는 instructorAuth(강사 로그인 확인)가 필요합니다");
     const parsed = origin ? new URL(origin) : null;
-    if (!parsed || parsed.protocol !== "https:" || parsed.origin !== origin) throw new Error("approved 모드에는 https 공개 origin이 필요합니다");
+    // https for the classroom; http only on this machine (local rehearsal), as the v0.11 sign-in also allows.
+    const loopbackHttp = parsed?.protocol === "http:" && ["127.0.0.1", "localhost", "[::1]"].includes(parsed.hostname);
+    if (!parsed || (parsed.protocol !== "https:" && !loopbackHttp) || parsed.origin !== origin) throw new Error("approved 모드에는 https 공개 origin이 필요합니다(로컬 리허설은 http://127.0.0.1만)");
     publicOrigin = parsed.origin;
   }
   const contentErrors = validateContent(content, framework);
