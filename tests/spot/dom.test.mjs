@@ -475,3 +475,34 @@ test("approved classroom server: sign-in link instead of a token, and a real QR 
     assert.match(t.$("#teach-join-link").textContent, /^https:\/\/culture-spot-synthetic\.a\.run\.app\/.*#join=QRT234$/, "join link uses the run.app address");
   } finally { await t.close(); }
 });
+
+test("#teach shows an anonymous end-of-class recap after closing, with a CSV of only the shown numbers", { skip: !happy && skipReason }, async () => {
+  const sessionId = "S3ssionId0003";
+  let phase = "lobby";
+  const shown = { shown: true, total: 7, practice: 5, opportunity: 2 };
+  const api = async (method, path, init) => {
+    if (path === "/config") return { status: 200, body: serverConfig };
+    if (path === "/sessions" && method === "POST") return { status: 201, body: { sessionId, joinCode: "REC234", instructorKey: "instrKey_0123456789abcdef", projectorKey: "projKey_0123456789abcdef", expiresAt: "2027-01-02T10:00:00Z" } };
+    if (path === `/sessions/${sessionId}/state`) return { status: 200, body: { phase, sceneId: "office", participants: 7 } };
+    if (path === `/sessions/${sessionId}/close`) { phase = "closed"; return { status: 200, body: { phase, sceneId: "office", participants: 7 } }; }
+    if (path.startsWith(`/sessions/${sessionId}/aggregate?sceneId=office`)) return { status: 200, body: { participants: 7, suppressed: false, regions: { "office-r1": shown, "office-r2": { shown: false, reason: "rare-cell" }, "office-r3": shown, "office-r4": shown } } };
+    if (path.startsWith(`/sessions/${sessionId}/aggregate`)) return { status: 200, body: { participants: null, suppressed: true, reason: "small-group", regions: {} } };
+    return { status: 404, body: {} };
+  };
+  const t = await setup({ hash: "#teach", api });
+  try {
+    t.$("#teach-token").value = "instructor-token-123456";
+    t.$("#teach-create").click();
+    await flush();
+    assert.equal(t.$("#teach-recap"), null, "no recap before closing");
+    t.$('[data-phase="closed"]').click();
+    await flush(); await flush();
+    const recap = t.$("#teach-recap");
+    assert.ok(recap, "recap after closing");
+    const office = recap.querySelector('[data-scene="office"]');
+    assert.match(office.querySelector('[data-region="office-r1"]').textContent, /실천 5 · 개선 기회 2 \(모두 7\)/);
+    assert.match(office.querySelector('[data-region="office-r2"]').textContent, /숨겼어요/);
+    assert.match(recap.querySelector('[data-scene="meeting"]').textContent, /인원이 적어 숨겼어요/);
+    assert.ok(t.$("#teach-recap-csv"));
+  } finally { await t.close(); }
+});

@@ -220,6 +220,15 @@ for (const vp of viewports) {
   await axeCheck(trainee, "교육생 해설 (390)");
   await trainee.screenshot({ path: resolve(SHOTS, "join-reveal-390.png"), fullPage: true });
   await teach.locator('[data-phase="closed"]').click();
+  await teach.waitForSelector("#teach-recap", { timeout: 10000 }).catch(() => {});
+  const recapText = await teach.locator("#teach-recap").innerText().catch(() => "");
+  check(/수업 정리/.test(recapText) && /실천 \d+ · 개선 기회 \d+/.test(recapText), "[강사] 종료 후 익명 수업 정리");
+  if (ENGINE === "chromium") {
+    const [download] = await Promise.all([teach.waitForEvent("download", { timeout: 10000 }), teach.locator("#teach-recap-csv").click()]);
+    const csv = await readFile(await download.path(), "utf8");
+    const lines = csv.replace(/^\ufeff/, "").trim().split(/\r?\n/);
+    check(lines[0] === "장면,영역,이름,실천,개선 기회,응답 수,비고" && lines.length === 13, "[강사] 수업 정리표 CSV(12개 영역, 개인 정보 없음)", `${lines.length} lines`);
+  }
   await teach.locator("#teach-delete").click();
   sessionDeleted = true;
   await teach.locator("#teach-delete-yes").click();

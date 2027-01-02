@@ -80,7 +80,7 @@ export async function mount(options = {}) {
     view: null,
     play: { progress: null, sceneId: null, regionId: null, pending: null, confirmRestart: false },
     join: { auth: null, phase: null, sceneId: null, submitted: {}, pending: {}, regionId: null, message: "", busy: false, lost: false, sig: "" },
-    teach: { token: "", contentId: null, sess: null, state: null, sceneId: null, agg: null, confirmDelete: false, message: "", busy: false, sig: "" },
+    teach: { token: "", contentId: null, sess: null, state: null, sceneId: null, agg: null, recap: null, confirmDelete: false, message: "", busy: false, sig: "" },
     projector: { key: "", state: null, agg: null, message: "", demo: null, sig: "" },
   };
 
@@ -608,10 +608,19 @@ export async function mount(options = {}) {
         const agg = await api("GET", `${path}/aggregate?sceneId=${encodeURIComponent(data.sceneId ?? "")}`, { bearer: T.sess.instructorKey });
         T.agg = agg.status === 200 ? agg.data : null;
       } else T.agg = null;
-      const sig = JSON.stringify([data.phase, data.sceneId, data.participants, data.progress, data.joinCode, T.agg]);
+      if (data.phase === "closed" && !T.recap) {
+        // End-of-class recap: the same anonymous, suppressed aggregate per scene. Never who chose what.
+        const recap = [];
+        for (const scene of scenesForContent(T.sess.contentId)) {
+          const agg = await api("GET", `${path}/aggregate?sceneId=${encodeURIComponent(scene.sceneId)}`, { bearer: T.sess.instructorKey });
+          recap.push({ scene, agg: agg.status === 200 ? agg.data : null });
+        }
+        T.recap = recap;
+      }
+      const sig = JSON.stringify([data.phase, data.sceneId, data.participants, data.progress, data.joinCode, T.agg, Boolean(T.recap)]);
       if (force || sig !== T.sig) { T.sig = sig; if (S.view === "teach") keepFocus(() => renderTeach()); }
     } else if (status === 401 || status === 403 || status === 404) {
-      session.removeItem(TEACH_KEY); T.sess = null; T.state = null; T.agg = null; T.sig = "";
+      session.removeItem(TEACH_KEY); T.sess = null; T.state = null; T.agg = null; T.recap = null; T.sig = "";
       T.message = "세션을 찾을 수 없어요. 만료됐거나 삭제됐어요.";
       if (S.view === "teach") renderTeach(); return;
     }
@@ -629,7 +638,7 @@ export async function mount(options = {}) {
     const { status, data } = await api("POST", "/sessions", { body: { contentId: T.contentId }, headers: signIn ? {} : { "X-Spot-Instructor": T.token } });
     T.busy = false;
     if ((status === 200 || status === 201) && data?.sessionId) {
-      T.sess = { ...data, contentId: T.contentId };
+      T.sess = { ...data, contentId: T.contentId }; T.recap = null;
       session.setItem(TEACH_KEY, JSON.stringify(T.sess));
       T.sceneId = scenesForContent(T.contentId)[0]?.sceneId ?? null;
       T.message = ""; T.sig = "";
@@ -663,7 +672,7 @@ export async function mount(options = {}) {
     if (!T.sess) return;
     const { status } = await api("DELETE", `/sessions/${encodeURIComponent(T.sess.sessionId)}`, { bearer: T.sess.instructorKey });
     if (status === 204 || status === 200 || status === 404) {
-      session.removeItem(TEACH_KEY); T.sess = null; T.state = null; T.agg = null; T.confirmDelete = false; T.sig = "";
+      session.removeItem(TEACH_KEY); T.sess = null; T.state = null; T.agg = null; T.recap = null; T.confirmDelete = false; T.sig = "";
       T.message = "세션과 응답을 삭제했어요."; clearTimers(); renderTeach("teach-title"); announce(T.message);
     } else { T.message = `삭제하지 못했어요. (${status})`; T.confirmDelete = false; renderTeach(); }
   }
@@ -673,6 +682,44 @@ export async function mount(options = {}) {
   function joinOrigin() {
     const configured = S.server?.publicOrigin;
     return typeof configured === "string" && /^(https:\/\/[^/]+|http:\/\/(127\.0\.0\.1|localhost|\[::1\])(:\d+)?)$/.test(configured) ? configured : win.location.origin;
+  }
+
+  function recapLine(agg, region) {
+    if (!agg || agg.suppressed) return "인원이 적어 숨겼어요";
+    const cell = agg.regions?.[region.id];
+    if (!cell?.shown) return "응답이 적어 숨겼어요";
+    return `실천 ${cell.practice} · 개선 기회 ${cell.opportunity} (모두 ${cell.total})`;
+  }
+
+  // Recap table as CSV (UTF-8 with BOM so spreadsheet apps read Korean). Only numbers the projector could show.
+  function recapCsv(recap) {
+    const rows = [["장면", "영역", "이름", "실천", "개선 기회", "응답 수", "비고"]];
+    for (const { scene, agg } of recap) for (const region of scene.regions) {
+      const cell = agg && !agg.suppressed ? agg.regions?.[region.id] : null;
+      rows.push(cell?.shown ? [scene.title, region.number, region.label, cell.practice, cell.opportunity, cell.total, ""]
+        : [scene.title, region.number, region.label, "", "", "", "숨김(인원 적음)"]);
+    }
+    const esc = value => { const s = String(value); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+    return "\ufeff" + rows.map(row => row.map(esc).join(",")).join("\r\n") + "\r\n";
+  }
+
+  function recapCard(recap) {
+    const download = () => {
+      const blob = new win.Blob([recapCsv(recap)], { type: "text/csv;charset=utf-8" });
+      const url = win.URL.createObjectURL(blob);
+      const a = el("a", { href: url, download: `culture-spot-recap-${new Date().toISOString().slice(0, 10)}.csv` });
+      doc.body.append(a); a.click(); a.remove();
+      win.setTimeout(() => win.URL.revokeObjectURL(url), 1000);
+      announce("수업 정리표를 내려받았어요.");
+    };
+    return el("div", { class: "card", id: "teach-recap" },
+      el("h3", { text: "수업 정리" }),
+      el("p", { class: "muted small", text: "익명 집계만 모았어요. 누가 무엇을 골랐는지는 없어요. 적은 인원은 숨겨요." }),
+      recap.map(({ scene, agg }) => el("section", { class: "recap-scene", "data-scene": scene.sceneId },
+        el("h4", { text: scene.title }),
+        el("ul", { class: "progress-list" }, scene.regions.map(region => el("li", { "data-region": region.id },
+          el("strong", { text: `${region.number}. ${region.label}` }), ` · ${recapLine(agg, region)}`))))),
+      el("button", { type: "button", class: "btn", id: "teach-recap-csv", onclick: download }, "정리표 내려받기 (CSV)"));
   }
 
   // joinUrl: the address with the code (#join=CODE). The QR is drawn only on an approved classroom server.
@@ -766,6 +813,7 @@ export async function mount(options = {}) {
           el("ul", { class: "progress-list" }, scene.regions.map(region => el("li", { "data-region": region.id },
             el("strong", { text: `${region.number}. ${region.label}` }), ` · ${T.state.progress[region.id] ?? 0} / ${total}명 제출`)))));
       }
+      if (phase === "closed" && T.recap) parts.push(recapCard(T.recap));
       if (phase === "reveal") {
         const scene = findScene(S.content, T.state?.sceneId ?? T.sceneId);
         if (scene) parts.push(el("div", { class: "card" }, el("h3", { text: "익명 집계 미리보기" }), heatmapBoard(publicScene(scene), T.agg, { prefix: "teach" })));
