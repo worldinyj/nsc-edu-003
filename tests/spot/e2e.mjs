@@ -193,7 +193,7 @@ for (const vp of viewports) {
     n++;
   }
   check((await trainees[0].page.locator("#view-join").innerText()).includes("4 / 4"), "[교육생] 4영역 명시 제출");
-  await teach.waitForFunction(() => /6 \/ 6명 제출/.test(document.querySelector("#teach-progress")?.textContent ?? ""), null, { timeout: 10000 }).catch(() => {});
+  await teach.waitForFunction(() => /6 \/ 6명 제출/.test(document.querySelector("#teach-progress")?.textContent ?? ""), null, { timeout: 15000 }).catch(() => {});
   const progressText = (await teach.locator("#teach-progress").innerText().catch(() => "")) ?? "";
   check((progressText.match(/6 \/ 6명 제출/g) ?? []).length === 4 && !/실천|개선 기회/.test(progressText), "[강사] 영역별 제출 인원만 표시(선택 내용 없음)", progressText.replace(/\s+/g, " ").slice(0, 160));
   const before = spot.spotStats().responsePosts;

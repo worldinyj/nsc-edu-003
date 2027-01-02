@@ -607,7 +607,7 @@ export async function mount(options = {}) {
         const agg = await api("GET", `${path}/aggregate?sceneId=${encodeURIComponent(data.sceneId ?? "")}`, { bearer: T.sess.instructorKey });
         T.agg = agg.status === 200 ? agg.data : null;
       } else T.agg = null;
-      const sig = JSON.stringify([data.phase, data.sceneId, data.participants, T.agg]);
+      const sig = JSON.stringify([data.phase, data.sceneId, data.participants, data.progress, data.joinCode, T.agg]);
       if (force || sig !== T.sig) { T.sig = sig; if (S.view === "teach") keepFocus(() => renderTeach()); }
     } else if (status === 401 || status === 403 || status === 404) {
       session.removeItem(TEACH_KEY); T.sess = null; T.state = null; T.agg = null; T.sig = "";
