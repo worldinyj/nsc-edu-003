@@ -58,7 +58,7 @@ function isLoopback(address = "") {
 
 export function createSpotServer({
   content, framework, demo = null, catalog = null, mode = "demo", approved = false, instructorToken,
-  now = Date.now, retentionMinutes = 120, joinRateLimit = { max: 20, windowMs: 60_000 },
+  now = Date.now, retentionMinutes = 120, joinRateLimit = { max: 60, windowMs: 60_000 },
   maxSessions = 50, maxParticipants = 300, minGroup = 5, minCell = 3, staticRoots = DEFAULT_STATIC,
 } = {}) {
   if (!["demo", "approved"].includes(mode)) throw new Error(`unknown mode ${mode}`);
@@ -105,13 +105,25 @@ export function createSpotServer({
     throw new HttpError(503, "join-code-exhausted");
   }
 
-  function rateLimitJoin(request) {
-    const key = createHash("sha256").update(addressSalt).update(request.socket.remoteAddress ?? "").digest("hex");
+  // Only wrong codes count. A whole classroom often shares one Wi-Fi address, so successful joins are never limited;
+  // repeated wrong codes from one address (guessing) are stopped for the rest of the window.
+  function joinKey(request) {
+    return createHash("sha256").update(addressSalt).update(request.socket.remoteAddress ?? "").digest("hex");
+  }
+  function joinWindow(key) {
     const t = now();
     let entry = joinAttempts.get(key);
     if (!entry || t - entry.start >= joinRateLimit.windowMs) { entry = { start: t, count: 0 }; joinAttempts.set(key, entry); }
-    entry.count += 1;
-    if (entry.count > joinRateLimit.max) throw new HttpError(429, "too-many-join-attempts", { message: "잠시 후 다시 시도해 주세요." });
+    return entry;
+  }
+  function assertJoinAllowed(request) {
+    const entry = joinAttempts.get(joinKey(request));
+    if (entry && now() - entry.start < joinRateLimit.windowMs && entry.count >= joinRateLimit.max) {
+      throw new HttpError(429, "too-many-join-attempts", { message: "잠시 후 다시 시도해 주세요." });
+    }
+  }
+  function countFailedJoin(request) {
+    joinWindow(joinKey(request)).count += 1;
   }
 
   function bearer(request) {
@@ -213,11 +225,14 @@ export function createSpotServer({
 
     if (path === "/api/spot/join") {
       if (method !== "POST") throw new HttpError(405, "method-not-allowed");
-      rateLimitJoin(request);
+      assertJoinAllowed(request);
       const body = await readJson(request);
       const code = typeof body.joinCode === "string" ? body.joinCode.trim().toUpperCase() : "";
       const session = sessions.get(joinCodes.get(code));
-      if (!session) throw new HttpError(404, "join-code-not-found", { message: "참가 코드를 다시 확인해 주세요." });
+      if (!session) {
+        countFailedJoin(request);
+        throw new HttpError(404, "join-code-not-found", { message: "참가 코드를 다시 확인해 주세요." });
+      }
       if (session.phase === "closed") throw new HttpError(409, "session-closed", { phase: "closed" });
       // Reconnect: an existing participant token of this session keeps its submitted map; nothing is re-sent.
       let token = bearer(request);

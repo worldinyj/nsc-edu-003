@@ -228,11 +228,14 @@ test("보존 시간이 지나면 세션을 삭제한다 (주입 시계)", async 
   assert.equal((await call("POST", "/api/spot/join", { body: { joinCode } })).status, 404);
 });
 
-test("참가 시도는 주소별 분당 20회로 제한하고 창이 지나면 기록을 버린다", async t => {
+test("같은 주소(교실 Wi-Fi)의 정상 참가는 막지 않고, 틀린 코드만 주소별 분당 60회로 제한한다", async t => {
   const app = await start();
   t.after(app.close);
   const { call, clock, server } = app;
-  for (let i = 0; i < 20; i += 1) assert.equal((await call("POST", "/api/spot/join", { body: { joinCode: "ZZZZZZ" } })).status, 404);
+  const { joinCode } = (await createSession(call)).json;
+  for (let i = 0; i < 80; i += 1) assert.equal((await call("POST", "/api/spot/join", { body: { joinCode } })).status, 200, `classroom join ${i + 1}`);
+  assert.equal(server.spotStats().joinWindows, 0, "successful joins are not tracked");
+  for (let i = 0; i < 60; i += 1) assert.equal((await call("POST", "/api/spot/join", { body: { joinCode: "ZZZZZZ" } })).status, 404);
   assert.equal((await call("POST", "/api/spot/join", { body: { joinCode: "ZZZZZZ" } })).status, 429);
   assert.equal(server.spotStats().joinWindows, 1);
   clock.t = START + 61_000;
