@@ -414,6 +414,7 @@ test("운영(approved) 모드: https origin·강사 로그인 확인 필수, 로
   t.after(app.close);
   const config = (await app.call("GET", "/api/spot/config")).json;
   assert.equal(config.instructorSignIn, true);
+  assert.equal(config.publicOrigin, ORIGIN);
   assert.equal(config.qrAllowed, true);
   const noSignIn = await createApproved(app.call);
   assert.equal(noSignIn.status, 401);
@@ -432,7 +433,7 @@ test("운영(approved) 모드: https origin·강사 로그인 확인 필수, 로
   assert.deepEqual(routed, ["/teacher/login"]);
   const back = await fetch(app.base + "/teacher", { redirect: "manual" });
   assert.equal(back.status, 303);
-  assert.equal(back.headers.get("location"), "/spot/#teach");
+  assert.equal(back.headers.get("location"), "/#teach");
 });
 
 test("v0.11 강사 접근(createTeacherAccess)의 isTeacher는 로그인 쿠키가 없으면 false", async () => {

@@ -451,7 +451,7 @@ test("#projector with hash key shows only the anonymous aggregate in reveal; sup
 test("approved classroom server: sign-in link instead of a token, and a real QR of the join link after a session is made", { skip: !happy && skipReason }, async () => {
   const sessionId = "S3ssionId0002";
   const api = async (method, path, init) => {
-    if (path === "/config") return { status: 200, body: { ...serverConfig, mode: "approved", approved: true, qrAllowed: true, instructorSignIn: true } };
+    if (path === "/config") return { status: 200, body: { ...serverConfig, mode: "approved", approved: true, qrAllowed: true, instructorSignIn: true, publicOrigin: "https://culture-spot-synthetic.a.run.app" } };
     if (path === "/sessions" && method === "POST") {
       assert.equal(init.headers?.["X-Spot-Instructor"], undefined);
       return { status: 201, body: { sessionId, joinCode: "QRT234", instructorKey: "instrKey_0123456789abcdef", projectorKey: "projKey_0123456789abcdef", expiresAt: "2027-01-02T10:00:00Z" } };
@@ -472,6 +472,6 @@ test("approved classroom server: sign-in link instead of a token, and a real QR 
     assert.match(img.getAttribute("alt"), /Q R T 2 3 4/);
     const svg = decodeURIComponent(img.getAttribute("src").split(",")[1]);
     assert.match(svg, /<rect width="(\d+)" height="\1" fill="#fff"\/>/);
-    assert.match(t.$("#teach-join-link").textContent, /#join=QRT234$/);
+    assert.match(t.$("#teach-join-link").textContent, /^https:\/\/culture-spot-synthetic\.a\.run\.app\/.*#join=QRT234$/, "join link uses the run.app address");
   } finally { await t.close(); }
 });

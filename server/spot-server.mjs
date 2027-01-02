@@ -202,7 +202,7 @@ export function createSpotServer({
 
     if (path === "/api/spot/config") {
       if (method !== "GET") throw new HttpError(405, "method-not-allowed");
-      return send(200, { mode, approved: approved === true, qrAllowed, instructorSignIn: mode === "approved", contentVersion: content.contentVersion, reviewNotice: content.notice ?? "" });
+      return send(200, { mode, approved: approved === true, qrAllowed, instructorSignIn: mode === "approved", ...(publicOrigin ? { publicOrigin } : {}), contentVersion: content.contentVersion, reviewNotice: content.notice ?? "" });
     }
 
     if (path === "/api/spot/sessions") {
@@ -397,7 +397,7 @@ export function createSpotServer({
         throw new HttpError(403, "cross-origin"); // sign-in uses a cookie, so writes must come from our own pages
       }
       if (mode === "approved" && path === "/teacher" && request.method === "GET") {
-        response.writeHead(303, { ...SECURITY_HEADERS, Location: "/spot/#teach", "Cache-Control": "no-store" }).end();
+        response.writeHead(303, { ...SECURITY_HEADERS, Location: "/#teach", "Cache-Control": "no-store" }).end();
         return;
       }
       if (mode === "approved" && teacherRoutes && path.startsWith("/teacher/") && (await teacherRoutes(request, response, path))) return;

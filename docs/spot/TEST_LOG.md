@@ -123,3 +123,10 @@ curl -X DELETE /api/spot/sessions/<id> → 이후 state
 - v0.11 `scripts/teacher-access.mjs`에 쓰기 없는 `isTeacher` 확인만 더했다. 기존 동작은 그대로다.
 - `startApproved()`는 `SPOT_APPROVED=1`이 없으면 시작을 거부한다. 실제 배포, 계정, 클라우드 자원, 비용은 만들지 않았다.
 - b16d7ec: npm test 63/63, 통합 19/19, lint 통과, v0.11 빌드 OK, **Chromium 73/73, WebKit 73/73**.
+
+## 13. AI Studio 게시용 수업 묶음 (2027-01-02 UTC 10시대)
+
+- 결정(Robert): 세션은 서버 메모리, 호스팅은 AI Studio → Cloud Run 게시 흐름, 교육생 주소는 `…run.app`(짧은 AI Studio 링크도 함께 쓰면 좋음).
+- 새 `server/spot-classroom.mjs`: `SPOT_APPROVED` 없으면 정적 미리보기만, `SPOT_APPROVED=1`이면 운영 수업 서버. 묶음 `culture-spot-sp-classroom.zip`(절차는 `CLASSROOM_PUBLISH.md`).
+- 로컬 실행 확인: 미리보기 `/`→`/spot/#play` 302, `/api` 404. 합성 설정으로 운영 모드: config `instructorSignIn:true`, 로그인 없이 세션 생성 401, `/teacher/login`이 Google 로그인으로 303. Google 설정 없이 `SPOT_APPROVED=1`이면 시작 거부. 가짜 값만 썼고 실제 OAuth·게시는 없다.
+- 고친 점: 운영 서버는 화면을 `/`에서 주므로 로그인 뒤 `/teacher`는 `/#teach`로 보낸다(이전 `/spot/#teach`는 404였다). 참가 링크와 QR은 서버가 알려 준 `publicOrigin`(run.app)으로 만든다.

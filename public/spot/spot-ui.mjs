@@ -668,6 +668,13 @@ export async function mount(options = {}) {
     } else { T.message = `삭제하지 못했어요. (${status})`; T.confirmDelete = false; renderTeach(); }
   }
 
+  // Trainees always get the classroom server's own public address (…run.app), even when the instructor
+  // opened the console through another link to the same app.
+  function joinOrigin() {
+    const configured = S.server?.publicOrigin;
+    return typeof configured === "string" && /^https:\/\/[^/]+$/.test(configured) ? configured : win.location.origin;
+  }
+
   // joinUrl: the address with the code (#join=CODE). The QR is drawn only on an approved classroom server.
   function qrBox(joinUrl, id = "teach-qr") {
     if (S.server?.qrAllowed === true && joinUrl) {
@@ -715,7 +722,7 @@ export async function mount(options = {}) {
       el("div", { class: "card" }, el("h3", { text: "참가 방법" }), qrBox()));
     } else {
       const sess = T.sess;
-      const base = `${win.location.origin}${win.location.pathname}`;
+      const base = `${joinOrigin()}${win.location.pathname}`;
       const projectorCombined = `${sess.sessionId}.${sess.projectorKey}`;
       const projectorUrl = `${base}#projector=${projectorCombined}`;
       const scenes = scenesForContent(sess.contentId);
@@ -831,7 +838,7 @@ export async function mount(options = {}) {
       const phase = R.state.phase;
       const scene = R.state.sceneId ? findScene(S.content, R.state.sceneId) : null;
       parts.push(el("p", { class: "phase-line" }, el("span", { class: "phase-chip", text: PHASE_LABEL[phase] ?? phase })));
-      const joinAddress = `${win.location.origin}${win.location.pathname}#join`;
+      const joinAddress = `${joinOrigin()}${win.location.pathname}#join`;
       if (phase === "lobby") parts.push(el("div", { class: "projector-join", id: "projector-join" },
         dori("welcome", "big-dori"),
         el("div", {}, el("p", { class: "label", text: "참가 코드" }),
