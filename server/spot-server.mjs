@@ -440,6 +440,12 @@ export function createSpotServer({
   }
 
   const gzipCache = new Map(); // etag -> gzipped bytes
+  let notFoundCache = null;
+  async function notFoundPage() {
+    if (notFoundCache) return notFoundCache;
+    try { notFoundCache = await readFile(resolve(staticRoots.spot, "404.html")); } catch { return null; }
+    return notFoundCache;
+  }
   async function serveStatic(request, response, path) {
     const headers = { ...SECURITY_HEADERS, "Cache-Control": "no-cache" };
     if (request.method !== "GET" && request.method !== "HEAD") {
@@ -454,7 +460,15 @@ export function createSpotServer({
       } catch { data = null; }
     }
     if (!data) {
-      response.writeHead(404, { ...headers, "Content-Type": "text/plain; charset=utf-8" }).end("not found");
+      // A person who opens a wrong address gets the friendly Korean page; a missing script, style, image or JSON stays plain text.
+      const page = /^(?:\.html?)?$/i.test(extname(path.split("/").pop() ?? "")) ? await notFoundPage() : null;
+      if (page) {
+        response.writeHead(404, { ...headers, "Content-Type": "text/html; charset=utf-8", "Content-Length": page.length });
+        response.end(request.method === "HEAD" ? undefined : page);
+      } else {
+        response.writeHead(404, { ...headers, "Content-Type": "text/plain; charset=utf-8" });
+        response.end(request.method === "HEAD" ? undefined : "not found");
+      }
       return;
     }
     if (file === resolve(staticRoots.spot, "index.html")) data = Buffer.from(withContentBase(data.toString("utf8")));
@@ -504,6 +518,8 @@ export function createSpotServer({
       }
       else await serveStatic(request, response, path);
     } catch (error) {
+      // The client went away mid-request (closed tab, lost Wi-Fi, server shutdown deadline): nothing to answer or log.
+      if (!(error instanceof HttpError) && (error?.code === "ECONNRESET" || error?.message === "aborted")) { response.destroy(); return; }
       const status = error instanceof HttpError ? error.status : 500;
       const body = error instanceof HttpError ? { error: error.code, ...error.body } : { error: "internal", requestId };
       if (status === 500) console.error(JSON.stringify({ level: "error", rid: requestId, message: String(error?.message ?? error).slice(0, 200) }));
@@ -546,6 +562,50 @@ export function loadContentFiles(dir = DEFAULT_STATIC.content) {
   return { content: read("scenes.json"), framework: read("framework.json"), catalog: read("catalog.json"), demo: read("demo.json") };
 }
 
+// ---- process lifecycle for the CLI entries (never installed by createSpotServer, which tests import) ----
+
+// SIGTERM/SIGINT: stop accepting, let in-flight requests finish (up to timeoutMs, then drop what is left),
+// flush the optional file store, write one JSON line and exit 0. A second signal while stopping is ignored.
+export function installGracefulShutdown(server, {
+  timeoutMs = 8_000, signals = ["SIGTERM", "SIGINT"],
+  log = (line, done) => process.stdout.write(`${line}\n`, done), exit = code => process.exit(code),
+} = {}) {
+  let stopping = false;
+  const stop = signal => {
+    if (stopping) return;
+    stopping = true;
+    const startedAt = Date.now();
+    // Keep-alive sockets that finish their request while we wait are closed as soon as they go idle.
+    const idle = setInterval(() => server.closeIdleConnections?.(), 100);
+    const force = setTimeout(() => server.closeAllConnections?.(), timeoutMs);
+    let finished = false;
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      clearInterval(idle);
+      clearTimeout(force);
+      try { server.spotFlush?.(); } catch { /* the store logs its own write errors */ }
+      const line = JSON.stringify({ level: "info", event: "shutdown", signal, ms: Math.round(Date.now() - startedAt) });
+      try { log(line, () => exit(0)); } catch { exit(0); }
+    };
+    server.close(finish);
+    server.closeIdleConnections?.();
+  };
+  for (const signal of signals) process.on(signal, () => stop(signal));
+  return stop;
+}
+
+// Last resort for the CLI entries: one JSON error line (no request data, no stack) and exit 1,
+// so the host restarts a clean process instead of keeping one in an unknown state.
+export function installFatalHandlers({ log = line => process.stderr.write(`${line}\n`), exit = code => process.exit(code) } = {}) {
+  const fatal = event => error => {
+    try { log(JSON.stringify({ level: "error", event, name: String(error?.name ?? "Error").slice(0, 40), message: String(error?.message ?? error).slice(0, 200) })); }
+    finally { exit(1); }
+  };
+  process.on("unhandledRejection", fatal("unhandledRejection"));
+  process.on("uncaughtException", fatal("uncaughtException"));
+}
+
 function parsePort(argv) {
   const at = argv.indexOf("--port");
   const port = at >= 0 ? Number(argv[at + 1]) : 8740;
@@ -568,9 +628,11 @@ export async function startApproved(env = process.env, files = loadContentFiles(
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href && process.argv.includes("--mode") && process.argv[process.argv.indexOf("--mode") + 1] === "approved") {
+  installFatalHandlers();
   const server = await startApproved().catch(error => { console.error(error.message); process.exit(1); });
   const port = Number(process.env.PORT ?? 8080);
   server.listen(port, "0.0.0.0", () => console.log(`CULTURE SPOT SP 운영 모드: 포트 ${port}, origin ${process.env.CULTURE_SPOT_ORIGIN}`));
+  installGracefulShutdown(server);
 } else if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const files = loadContentFiles();
   const errors = validateContent(files.content, files.framework);
@@ -578,6 +640,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href && process.arg
     console.error("콘텐츠 검증 실패, 서버를 시작하지 않습니다:\n- " + errors.join("\n- "));
     process.exit(1);
   }
+  installFatalHandlers();
   const fromEnv = process.env.SPOT_INSTRUCTOR_TOKEN;
   const instructorToken = fromEnv && fromEnv.length >= 16 ? fromEnv : newToken();
   const server = createSpotServer({ ...files, mode: "demo", approved: false, instructorToken, storeFile: process.env.SPOT_STORE_FILE || null });
@@ -587,7 +650,5 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href && process.arg
     if (!fromEnv) console.log(`강사 생성 토큰(X-Spot-Instructor, 이번 실행 한정): ${instructorToken}`);
     else console.log("강사 생성 토큰: SPOT_INSTRUCTOR_TOKEN 환경변수 값 사용");
   });
-  const stop = () => { server.close(() => process.exit(0)); server.closeAllConnections(); };
-  process.on("SIGINT", stop);
-  process.on("SIGTERM", stop);
+  installGracefulShutdown(server);
 }

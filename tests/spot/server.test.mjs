@@ -631,3 +631,143 @@ test("request ids and the optional access log carry no tokens, codes or addresse
   assert.equal(entry.route, "/api/spot/sessions/:id/state");
   assert.ok(lines.some(line => JSON.parse(line).route === "static"));
 });
+
+test("404 page: unknown screens get the Korean page with the same security headers; HEAD has no body; API stays JSON", async t => {
+  const app = await start();
+  t.after(app.close);
+  const { base, call } = app;
+  for (const path of ["/no-such-screen", "/old/game.html", "/teach/"]) {
+    const res = await call("GET", path);
+    assert.equal(res.status, 404, path);
+    assert.match(res.headers.get("content-type"), /^text\/html/, path);
+    assert.match(res.text, /찾는 화면이 없어요/, path);
+    assert.match(res.text, /href="\/#play"[^>]*>혼자 탐색</, path);
+    assert.match(res.text, /href="\/#join"[^>]*>참가하기</, path);
+    assert.match(res.text, /href="\/spot\.css"/, path);
+    assert.doesNotMatch(res.text, /<script|\sstyle=|\son[a-z]+=/i, "no inline script or style (CSP)");
+    const csp = res.headers.get("content-security-policy");
+    assert.match(csp, /script-src 'self'/);
+    assert.match(csp, /style-src 'self'/);
+    assert.equal(res.headers.get("x-frame-options"), "DENY");
+    assert.equal(res.headers.get("cache-control"), "no-cache");
+  }
+  const { request } = await import("node:http");
+  const head = await new Promise((resolve, reject) => {
+    const req = request(`${base}/no-such-screen`, { method: "HEAD" }, res => {
+      let bytes = 0;
+      res.on("data", chunk => { bytes += chunk.length; });
+      res.on("end", () => resolve({ status: res.statusCode, bytes, type: res.headers["content-type"], length: Number(res.headers["content-length"]) }));
+    });
+    req.on("error", reject);
+    req.end();
+  });
+  assert.equal(head.status, 404);
+  assert.equal(head.bytes, 0);
+  assert.match(head.type, /^text\/html/);
+  assert.ok(head.length > 0, "HEAD reports the page length without sending it");
+  // Missing assets stay small and plain; traversal attempts never see the page's files.
+  const asset = await call("GET", "/missing.mjs");
+  assert.equal(asset.status, 404);
+  assert.match(asset.headers.get("content-type"), /^text\/plain/);
+  const traversal = await rawGet(base, "/../server/spot-server.mjs");
+  assert.equal(traversal.status, 404);
+  assert.doesNotMatch(traversal.body, /createSpotServer/);
+  const api = await call("GET", "/api/spot/no-such-route");
+  assert.equal(api.status, 404);
+  assert.match(api.headers.get("content-type"), /application\/json/);
+  assert.equal(api.json.error, "not-found");
+  const css = await call("GET", "/spot.css");
+  assert.equal(css.status, 200);
+  assert.match(css.text, /\.notfound/);
+});
+
+test("CLI: SIGTERM lets an in-flight request finish, logs one shutdown line and exits 0", { skip: process.platform === "win32" && "POSIX signals only" }, async () => {
+  const { spawn } = await import("node:child_process");
+  const { fileURLToPath } = await import("node:url");
+  const entry = fileURLToPath(new URL("../../server/spot-server.mjs", import.meta.url));
+  const child = spawn(process.execPath, [entry, "--port", "0"], { env: { ...process.env, SPOT_INSTRUCTOR_TOKEN: INSTRUCTOR, SPOT_STORE_FILE: "" }, stdio: ["ignore", "pipe", "pipe"] });
+  let out = "";
+  let err = "";
+  child.stdout.on("data", chunk => { out += chunk; });
+  child.stderr.on("data", chunk => { err += chunk; });
+  const exited = new Promise(resolve => child.on("exit", (code, signal) => resolve({ code, signal })));
+  try {
+    const base = await new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error(`no URL printed: ${out} ${err}`)), 10_000);
+      child.stdout.on("data", () => {
+        const match = /http:\/\/127\.0\.0\.1:(\d+)\//.exec(out);
+        if (match) { clearTimeout(timer); resolve(`http://127.0.0.1:${match[1]}`); }
+      });
+      child.on("exit", () => { clearTimeout(timer); reject(new Error(`exited early: ${err}`)); });
+    });
+    assert.equal((await fetch(`${base}/api/spot/health`)).status, 200);
+    // A slow upload is in flight when the signal arrives: it still gets its answer.
+    const { request } = await import("node:http");
+    const { port } = new URL(base);
+    const inflight = new Promise((resolve, reject) => {
+      const req = request({ host: "127.0.0.1", port, path: "/api/spot/sessions", method: "POST",
+        headers: { "Content-Type": "application/json", "X-Spot-Instructor": INSTRUCTOR } }, res => {
+        let text = "";
+        res.on("data", chunk => { text += chunk; });
+        res.on("end", () => resolve({ status: res.statusCode, text }));
+      });
+      req.on("error", reject);
+      req.write('{"contentId":');
+      setTimeout(() => { child.kill("SIGTERM"); setTimeout(() => req.end('"spot-daily-3"}'), 300); }, 100);
+    });
+    const answered = await inflight;
+    assert.equal(answered.status, 201, answered.text);
+    const result = await Promise.race([exited, new Promise(resolve => setTimeout(() => resolve({ code: "timeout" }), 10_000))]);
+    assert.equal(result.code, 0, `exit ${JSON.stringify(result)} stderr: ${err}`);
+    const lines = out.split("\n").filter(line => line.startsWith("{"));
+    assert.equal(lines.length, 1, out);
+    const shutdown = JSON.parse(lines[0]);
+    assert.equal(shutdown.level, "info");
+    assert.equal(shutdown.event, "shutdown");
+    assert.equal(shutdown.signal, "SIGTERM");
+    assert.ok(shutdown.ms < 9_000);
+    assert.equal(err, "");
+  } finally {
+    if (child.exitCode === null && child.signalCode === null) child.kill("SIGKILL");
+  }
+});
+
+test("shutdown and fatal helpers: drop stuck connections after the deadline, flush the store, exit codes 0 and 1", async t => {
+  const { installGracefulShutdown, installFatalHandlers } = await import("../../server/spot-server.mjs");
+  const app = await start();
+  let flushed = 0;
+  app.server.spotFlush = () => { flushed += 1; };
+  const { request } = await import("node:http");
+  const { port } = new URL(app.base);
+  // A client that never finishes its body: the deadline must cut it.
+  const stuck = new Promise(resolve => {
+    const req = request({ host: "127.0.0.1", port, path: "/api/spot/join", method: "POST", headers: { "Content-Type": "application/json" } }, res => { res.resume(); res.on("end", resolve); });
+    req.on("error", () => resolve("dropped"));
+    req.write("{");
+  });
+  await new Promise(resolve => setTimeout(resolve, 50));
+  const lines = [];
+  const stopped = new Promise(resolve => {
+    const stop = installGracefulShutdown(app.server, { timeoutMs: 200, signals: [], log: (line, done) => { lines.push(line); done(); }, exit: resolve });
+    stop("SIGTERM");
+    stop("SIGTERM"); // second signal while stopping is ignored
+  });
+  const startedAt = Date.now();
+  assert.equal(await stopped, 0);
+  assert.ok(Date.now() - startedAt < 2_000);
+  assert.equal(await stuck, "dropped");
+  assert.equal(flushed, 1);
+  assert.equal(lines.length, 1);
+  assert.deepEqual(Object.keys(JSON.parse(lines[0])), ["level", "event", "signal", "ms"]);
+
+  const before = { rejection: process.listenerCount("unhandledRejection"), exception: process.listenerCount("uncaughtException") };
+  const errors = [];
+  const codes = [];
+  installFatalHandlers({ log: line => errors.push(line), exit: code => codes.push(code) });
+  const added = { rejection: process.listeners("unhandledRejection").at(-1), exception: process.listeners("uncaughtException").at(-1) };
+  t.after(() => { process.off("unhandledRejection", added.rejection); process.off("uncaughtException", added.exception); });
+  assert.equal(process.listenerCount("unhandledRejection"), before.rejection + 1);
+  added.exception(new TypeError("synthetic failure"));
+  assert.deepEqual(codes, [1]);
+  assert.deepEqual(JSON.parse(errors[0]), { level: "error", event: "uncaughtException", name: "TypeError", message: "synthetic failure" });
+});
