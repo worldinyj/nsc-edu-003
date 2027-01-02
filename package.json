@@ -12,7 +12,7 @@
     "build": "node scripts/build.mjs",
     "prestart": "npm run build",
     "start": "node scripts/serve.mjs",
-    "test": "node --test tests/engine.test.mjs tests/spot/engine.test.mjs tests/spot/aggregate.test.mjs tests/spot/server.test.mjs tests/spot/load.test.mjs tests/spot/qr.test.mjs tests/spot/dom.test.mjs tests/spot/guide.test.mjs",
+    "test": "node --test tests/engine.test.mjs tests/spot/engine.test.mjs tests/spot/aggregate.test.mjs tests/spot/server.test.mjs tests/spot/load.test.mjs tests/spot/qr.test.mjs tests/spot/dom.test.mjs tests/spot/guide.test.mjs tests/spot/privacy.test.mjs",
     "release:check": "node scripts/release-gate.mjs",
     "lint": "node scripts/spot-lint.mjs",
     "spot:serve": "node server/spot-server.mjs --port 8740",
