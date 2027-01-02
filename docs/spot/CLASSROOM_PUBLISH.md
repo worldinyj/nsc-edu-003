@@ -18,6 +18,7 @@
    - `CULTURE_SPOT_GOOGLE_CLIENT_ID`, `CULTURE_SPOT_GOOGLE_CLIENT_SECRET`
    - `CULTURE_SPOT_TEACHER_EMAIL` = 허용할 강사 Google 계정 1개
    - `SPOT_APPROVED` = `1` (승인 콘텐츠를 넣은 뒤에만)
+   - (선택) `SPOT_ACCESS_LOG` = `1`이면 요청마다 JSON 한 줄 기록(경로 틀·상태·시간만).
    - (선택) `SPOT_STORE_FILE` = 세션을 적어 둘 파일 경로. 볼륨을 붙인 경우에만 의미가 있다. 없으면 메모리만.
 5. 다시 게시한다. Cloud Run 서비스의 최대 인스턴스를 **1**로 둔다(세션이 서버 메모리에 있어서 여러 대로 나뉘면 참가가 끊긴다).
 6. 5~10명 → 30명 → 100명 파일럿, 최후열 QR 인식, 실제 iOS/Android·스크린리더 점검.

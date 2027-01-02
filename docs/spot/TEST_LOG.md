@@ -161,3 +161,11 @@ curl -X DELETE /api/spot/sessions/<id> → 이후 state
 ## 18. 게시본 해제 (2027-01-02 UTC 11:46)
 
 - Robert의 결정에 따라 AI Studio 앱 "CULTURE SPOT SP 수업"의 게시를 해제했다(Mac mini Chrome, AI Studio 안내 "App unpublished successfully"). 그 뒤 run.app 주소를 열면 오류 응답으로 페이지가 열리지 않는다. 앱과 코드는 AI Studio에 비공개로 남아 있다.
+
+## 19. 운영 품질 마무리 (2027-01-02 UTC 11시 50분대)
+
+- 정적 파일: ETag로 다시 불러올 때 304, 브라우저가 원하면 글 파일만 gzip(그림 제외), 304에도 보안 헤더 유지. 압축본도 선택 전 해설을 담지 않음.
+- 모든 응답에 X-Request-Id. `SPOT_ACCESS_LOG=1`이면 요청마다 JSON 한 줄(경로 틀·상태·시간만, 토큰·참가 코드·세션 번호·주소 없음).
+- API 퍼즈: 잘못되거나 악의적인 요청 1,500건에서 500 없음, 프로토타입 오염 없음, 이후에도 정상 동작.
+- 8ae4caf: npm test 73/73, 통합 19/19, lint 통과, **Chromium 85/85, WebKit 84/84**.
+- 실기기·화면낭독기·파일럿 점검표 `DEVICE_CHECK.md` 작성.
