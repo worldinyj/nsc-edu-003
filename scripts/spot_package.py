@@ -51,7 +51,8 @@ with zipfile.ZipFile(static) as src, zipfile.ZipFile(classroom, "w", zipfile.ZIP
         z.write(f, f"content/{f.name}")
     z.writestr("package.json", json.dumps({"name": "culture-spot-sp-classroom", "version": "0.12.0-draft", "private": True, "type": "module",
         "engines": {"node": ">=22"}, "dependencies": {"google-auth-library": "^10.9.1"},
-        "scripts": {"start": "node server/spot-classroom.mjs", "dev": "node server/spot-classroom.mjs"}}, indent=2) + "\n")
+        "scripts": {"build": "node -e \"console.log('CULTURE SPOT SP: no build step (static files + Node server)')\"",
+                    "start": "node server/spot-classroom.mjs", "dev": "node server/spot-classroom.mjs"}}, indent=2) + "\n")
     z.writestr("metadata.json", json.dumps({"name": "CULTURE SPOT SP 수업", "description": "원자력 안전문화 관찰 수업(3장면 4영역). 승인 전에는 미리보기만 동작", "requestFramePermissions": []}, ensure_ascii=False, indent=2) + "\n")
     z.writestr("README.md", (root / "docs" / "spot" / "CLASSROOM_PUBLISH.md").read_text(encoding="utf-8"))
 
