@@ -12,13 +12,14 @@
     "build": "node scripts/build.mjs",
     "prestart": "npm run build",
     "start": "node scripts/serve.mjs",
-    "test": "node --test tests/engine.test.mjs tests/spot/engine.test.mjs tests/spot/aggregate.test.mjs tests/spot/server.test.mjs tests/spot/load.test.mjs tests/spot/qr.test.mjs tests/spot/dom.test.mjs",
+    "test": "node --test tests/engine.test.mjs tests/spot/engine.test.mjs tests/spot/aggregate.test.mjs tests/spot/server.test.mjs tests/spot/load.test.mjs tests/spot/qr.test.mjs tests/spot/dom.test.mjs tests/spot/guide.test.mjs",
     "release:check": "node scripts/release-gate.mjs",
     "lint": "node scripts/spot-lint.mjs",
     "spot:serve": "node server/spot-server.mjs --port 8740",
     "test:integration": "node tests/spot/ui-server-integration.mjs",
     "test:e2e": "node tests/spot/e2e.mjs",
-    "spot:review-sheet": "node scripts/spot-review-sheet.mjs > docs/spot/REVIEW_SHEET.md"
+    "spot:review-sheet": "node scripts/spot-review-sheet.mjs > docs/spot/REVIEW_SHEET.md",
+    "spot:facilitator-guide": "node scripts/spot-facilitator-guide.mjs > docs/spot/FACILITATOR_GUIDE.md"
   },
   "dependencies": {
     "google-auth-library": "^10.9.1"
