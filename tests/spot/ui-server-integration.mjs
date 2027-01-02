@@ -20,7 +20,7 @@ async function page(hash, sessionStore = {}) {
   return { win, doc: win.document, app, $: s => win.document.querySelector(s), close: async () => { app.destroy(); await win.happyDOM.close(); } };
 }
 const check = (c, m) => { console.log(`${c ? "PASS" : "FAIL"} ${m}`); if (!c) process.exitCode = 1; };
-const assets = await Promise.all(["assets/office.svg", "assets/guide/dori-poses.webp", "spot.css", "spot-ui.mjs", "spot-aggregate.mjs", "content/scenes.json"].map(async p => [p, (await fetch(base + p)).status]));
+const assets = await Promise.all(["assets/office.webp", "assets/guide/dori-poses.webp", "spot.css", "spot-ui.mjs", "spot-aggregate.mjs", "content/scenes.json"].map(async p => [p, (await fetch(base + p)).status]));
 for (const [p, s] of assets) check(s === 200, `static ${p} -> ${s}`);
 const html = await (await fetch(base)).text();
 check(html.includes('data-content-base="/content/"'), "server rewrites content base");
