@@ -50,6 +50,54 @@
     "learning-r4": {
       "practice": 3,
       "opportunity": 18
+    },
+    "handover-r1": {
+      "practice": 16,
+      "opportunity": 8
+    },
+    "handover-r2": {
+      "practice": 5,
+      "opportunity": 19
+    },
+    "handover-r3": {
+      "practice": 19,
+      "opportunity": 5
+    },
+    "handover-r4": {
+      "practice": 8,
+      "opportunity": 16
+    },
+    "breakroom-r1": {
+      "practice": 17,
+      "opportunity": 7
+    },
+    "breakroom-r2": {
+      "practice": 5,
+      "opportunity": 19
+    },
+    "breakroom-r3": {
+      "practice": 18,
+      "opportunity": 6
+    },
+    "breakroom-r4": {
+      "practice": 4,
+      "opportunity": 20
+    },
+    "workshop-r1": {
+      "practice": 19,
+      "opportunity": 5
+    },
+    "workshop-r2": {
+      "practice": 9,
+      "opportunity": 15
+    },
+    "workshop-r3": {
+      "practice": 19,
+      "opportunity": 5
+    },
+    "workshop-r4": {
+      "practice": 9,
+      "opportunity": 15
     }
   },
   "notes": "office-r4(희소 칸), meeting-r4(응답 영역 소수)는 숨김 규칙 확인용 합성 사례"

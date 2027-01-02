@@ -9,7 +9,39 @@
         "meeting",
         "learning"
       ],
-      "contentVersion": "0.12.0-draft.2",
+      "contentVersion": "0.13.0-draft.1",
+      "reviewStatus": "draft",
+      "activityMinutes": [
+        2,
+        3
+      ],
+      "fictional": true
+    },
+    {
+      "contentId": "spot-field-3",
+      "title": "일터 가까이에서 찾기",
+      "sceneIds": [
+        "handover",
+        "breakroom",
+        "workshop"
+      ],
+      "contentVersion": "0.13.0-draft.1",
+      "reviewStatus": "draft",
+      "activityMinutes": [
+        2,
+        3
+      ],
+      "fictional": true
+    },
+    {
+      "contentId": "spot-voice-3",
+      "title": "말하기와 듣기에 집중",
+      "sceneIds": [
+        "meeting",
+        "breakroom",
+        "handover"
+      ],
+      "contentVersion": "0.13.0-draft.1",
       "reviewStatus": "draft",
       "activityMinutes": [
         2,
