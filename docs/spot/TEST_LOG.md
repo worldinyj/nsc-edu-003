@@ -85,3 +85,10 @@ curl -X DELETE /api/spot/sessions/<id> → 이후 state
 - 커밋 677b688: 63/64(세션 삭제 뒤 열린 화면의 정상 404를 오류로 셈 → 시험 수정).
 - 커밋 6f9f008: **64/64 통과, 작업 전체 success**. 화면 코드는 바꾸지 않았다.
 - 범위: 합성 참가자와 루프백 모의 서버. 실기기·스크린리더·교실망·WebKit은 아직이다.
+
+## 8. Google AI Studio 미리보기 (2027-01-02 UTC 08시 40분대)
+
+- 새 앱 "CULTURE SPOT SP 미리보기"에 `culture-spot-sp-aistudio.zip`을 Upload Zip으로 올리고 저장. 서버 로그: `npm run dev` → `node server.mjs`, "static preview on port 3000 (synthetic, no data collection)", 오류 없음.
+- 확인: 혼자 탐색 3장면, 1번 영역 선택·확정 전 해설 없음, 확정 후 해설, 진행 1/12 복구, 프로젝터 합성 데모(합성 데이터 표시, 숨김 영역 문구).
+- 발견·수정: 히트맵 원이 장면을 너무 많이 가려서 최대 크기를 장면 너비 16%→10%로 줄이고 투명도를 높임(ef6b3c3). 다시 올려 확인.
+- Publish, 공유 설정 변경, Gemini 자동 수정 없음.
