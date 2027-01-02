@@ -42,7 +42,9 @@ async function open(url, options = {}) {
   const context = await browser.newContext({ locale: "ko-KR", ...options });
   const page = await context.newPage();
   page.on("console", msg => { if (msg.type() === "error" && !msg.text().startsWith("Failed to load resource")) problems.push(`${url} console: ${msg.text()}`); });
-  page.on("response", response => { if (response.status() >= 400 && !response.url().endsWith("/favicon.ico")) problems.push(`${response.status()} ${new URL(response.url()).pathname}`); });
+  // The static preview has no server: its one probe of /api/spot/config is expected to 404.
+  const expected = path => path === "/favicon.ico" || (url.startsWith(staticBase) && path === "/api/spot/config");
+  page.on("response", response => { const path = new URL(response.url()).pathname; if (response.status() >= 400 && !expected(path)) problems.push(`${response.status()} ${path}`); });
   page.on("pageerror", error => problems.push(`${url} pageerror: ${error.message}`));
   await page.goto(url);
   return { context, page };
@@ -100,6 +102,7 @@ for (const vp of viewports) {
   check(focusVisible, "[키보드] 확정 후 포커스가 본문에 남음");
   const running = await page.evaluate(() => document.getAnimations().filter(a => a.playState === "running").length);
   check(running === 0, "[감소 모션] 실행 중 애니메이션 없음", `running=${running}`);
+  await page.waitForFunction(() => (document.querySelector("#spot-status")?.textContent ?? "").length > 0, null, { timeout: 3000 }).catch(() => {});
   const status = await page.locator("#spot-status").innerText();
   check(status.length > 0, "[상태] role=status 안내 문구", status);
   await page.locator("#play-restart").click();
