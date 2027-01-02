@@ -38,12 +38,13 @@ const spotBase = `http://127.0.0.1:${spot.address().port}/`;
 await mkdir(SHOTS, { recursive: true });
 const browser = await chromium.launch();
 const problems = [];
+let sessionDeleted = false; // after the instructor deletes the session, open pages' polls get 404 and stop: expected
 async function open(url, options = {}) {
   const context = await browser.newContext({ locale: "ko-KR", ...options });
   const page = await context.newPage();
   page.on("console", msg => { if (msg.type() === "error" && !msg.text().startsWith("Failed to load resource")) problems.push(`${url} console: ${msg.text()}`); });
   // The static preview has no server: its one probe of /api/spot/config is expected to 404.
-  const expected = path => path === "/favicon.ico" || (url.startsWith(staticBase) && path === "/api/spot/config");
+  const expected = path => path === "/favicon.ico" || (url.startsWith(staticBase) && path === "/api/spot/config") || (sessionDeleted && path.startsWith("/api/spot/sessions/"));
   page.on("response", response => { const path = new URL(response.url()).pathname; if (response.status() >= 400 && !expected(path)) problems.push(`${response.status()} ${path}`); });
   page.on("pageerror", error => problems.push(`${url} pageerror: ${error.message}`));
   await page.goto(url);
@@ -172,6 +173,7 @@ for (const vp of viewports) {
   await trainee.screenshot({ path: resolve(SHOTS, "join-reveal-390.png"), fullPage: true });
   await teach.locator('[data-phase="closed"]').click();
   await teach.locator("#teach-delete").click();
+  sessionDeleted = true;
   await teach.locator("#teach-delete-yes").click();
   await teach.waitForTimeout(500);
   check(spot.spotStats().sessions === 0, "[강사] 세션 삭제");
