@@ -30,3 +30,8 @@
 - AI Studio 게시는 `npm run build`를 먼저 돌린다. 이 묶음의 build는 할 일이 없어 안내문만 찍는다(없으면 게시가 "Script not found build"로 실패한다).
 - 수업 중 서버가 다시 켜지면 그 세션은 사라진다. 강사가 새 세션을 만들면 된다.
 - 강사 로그인 뒤 `/teacher`는 `/#teach`(강사 화면)로 돌아간다. 쓰기 요청은 같은 주소에서 온 것만 받는다.
+
+
+## 상태 확인
+
+호스트의 상태 확인(health check)은 `/api/spot/health`를 쓴다. Cloud Run은 `/healthz`를 가로챌 수 있어 그 주소는 쓰지 않는다.
