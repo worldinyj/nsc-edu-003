@@ -5,15 +5,20 @@ import { createServer } from "node:http";
 import { mkdir, readFile } from "node:fs/promises";
 import { extname, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { chromium } from "playwright";
+import { chromium, webkit } from "playwright";
+import { createRequire } from "node:module";
 import { createSpotServer, loadContentFiles } from "../../server/spot-server.mjs";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
-const SHOTS = resolve(ROOT, "test-results/spot-e2e");
+const ENGINE = process.env.SPOT_E2E_ENGINE === "webkit" ? "webkit" : "chromium";
+const SHOTS = resolve(ROOT, `test-results/spot-e2e/${ENGINE}`);
+let axeSource = null;
+try { axeSource = await readFile(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8"); } catch { axeSource = null; }
 const CI = Boolean(process.env.GITHUB_ACTIONS);
 const files = loadContentFiles();
 const results = [];
 const check = (ok, name, detail = "") => {
+  name = `[${ENGINE}] ${name}`;
   results.push({ ok, name });
   console.log(`${ok ? "PASS" : "FAIL"} ${name}${detail ? ` — ${detail}` : ""}`);
   if (!ok && CI) console.log(`::error title=spot-e2e::${name}${detail ? ` — ${detail}` : ""}`);
@@ -36,7 +41,7 @@ await new Promise(r => spot.listen(0, "127.0.0.1", r));
 const spotBase = `http://127.0.0.1:${spot.address().port}/`;
 
 await mkdir(SHOTS, { recursive: true });
-const browser = await chromium.launch();
+const browser = await (ENGINE === "webkit" ? webkit : chromium).launch();
 const problems = [];
 let sessionDeleted = false; // after the instructor deletes the session, open pages' polls get 404 and stop: expected
 async function open(url, options = {}) {
@@ -49,6 +54,19 @@ async function open(url, options = {}) {
   page.on("pageerror", error => problems.push(`${url} pageerror: ${error.message}`));
   await page.goto(url);
   return { context, page };
+}
+
+// Automated accessibility scan (axe-core, WCAG 2 A/AA). Runs via evaluate so page CSP does not block it.
+async function axeCheck(page, label) {
+  if (!axeSource) { console.log(`SKIP axe ${label} — axe-core not installed`); return; }
+  const found = await page.evaluate(async source => {
+    if (!window.axe) (0, eval)(source);
+    const result = await window.axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] } });
+    return result.violations.map(v => ({ id: v.id, impact: v.impact, nodes: v.nodes.length, sample: v.nodes[0]?.target?.join(" ") ?? "" }));
+  }, axeSource);
+  const serious = found.filter(v => v.impact === "serious" || v.impact === "critical");
+  for (const v of found.filter(v => !serious.includes(v))) console.log(`NOTE axe ${label}: ${v.id} (${v.impact}, ${v.nodes}) ${v.sample}`);
+  check(serious.length === 0, `[접근성] ${label} 심각·치명 위반 없음`, serious.map(v => `${v.id}×${v.nodes} ${v.sample}`).join(" | "));
 }
 
 const office = files.content.scenes[0];
@@ -83,6 +101,7 @@ for (const vp of viewports) {
   const text = await page.locator("#play-panel").innerText();
   check(text.includes(explanation) && text.includes("WP3"), `[${name}] 확정 후 해설·속성 표시`);
   check(!/정답|오답|점수|순위/.test(await page.locator("body").innerText()), `[${name}] 정답·점수·순위 표현 없음`);
+  if (name.startsWith("390") || name.startsWith("desktop")) await axeCheck(page, `혼자 탐색 해설 (${name})`);
   await page.screenshot({ path: resolve(SHOTS, `play-${name.replace(/[^a-z0-9]+/gi, "-")}.png`), fullPage: true });
   await context.close();
 }
@@ -124,6 +143,7 @@ for (const vp of viewports) {
   const code = (await teach.locator("#teach-code").innerText()).trim();
   check(/^[A-Z2-9]{6}$/.test(code), "[강사] 6자 참가 코드", code);
   const projectorKey = (await teach.locator("#teach-projector-key").innerText()).trim();
+  await axeCheck(teach, "강사 로비");
   await teach.screenshot({ path: resolve(SHOTS, "teach-lobby.png"), fullPage: true });
 
   const trainees = [];
@@ -164,12 +184,14 @@ for (const vp of viewports) {
   const projectorText = await projector.locator("#view-projector").innerText();
   check(await projector.locator("#projector-heatmap .heat-spot").count() === 4, "[프로젝터] 4영역 히트맵");
   check(!projectorText.includes("participantToken") && !/교육생 \d/.test(projectorText), "[프로젝터] 개인 응답 없음");
+  await axeCheck(projector, "프로젝터 결과 공개");
   await projector.screenshot({ path: resolve(SHOTS, "projector-reveal.png"), fullPage: true });
   const trainee = trainees[0].page;
   await trainee.waitForFunction(() => /결과가 공개/.test(document.querySelector("#join-phase")?.textContent ?? ""), null, { timeout: 10000 });
   await trainee.locator('#view-join .region-item[data-region="office-r1"]').click();
   await trainee.waitForSelector('#join-panel [data-reveal="office-r1"]', { timeout: 10000 });
   check((await trainee.locator("#join-panel").innerText()).includes(explanation), "[교육생] 결과 공개 후 해설");
+  await axeCheck(trainee, "교육생 해설 (390)");
   await trainee.screenshot({ path: resolve(SHOTS, "join-reveal-390.png"), fullPage: true });
   await teach.locator('[data-phase="closed"]').click();
   await teach.locator("#teach-delete").click();
@@ -185,7 +207,7 @@ await browser.close();
 spot.close();
 staticServer.close();
 const failed = results.filter(r => !r.ok).length;
-const summary = `spot-e2e: ${results.length} checks, pass ${results.length - failed}, fail ${failed}`;
+const summary = `spot-e2e ${ENGINE}: ${results.length} checks, pass ${results.length - failed}, fail ${failed}`;
 console.log(summary);
 if (CI) console.log(`::notice title=spot-e2e::${summary}`);
 process.exit(failed ? 1 : 0);

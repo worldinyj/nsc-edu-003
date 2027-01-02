@@ -22,8 +22,8 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/e2e-deps" && cd "$RUNNER_TEMP/e2e-deps"
           npm init -y >/dev/null
-          npm install playwright happy-dom
-          npx playwright install --with-deps chromium
+          npm install playwright happy-dom axe-core
+          npx playwright install --with-deps chromium webkit
           ln -s "$RUNNER_TEMP/e2e-deps/node_modules" "$GITHUB_WORKSPACE/node_modules"
       - name: Unit, server and DOM tests
         run: npm test
@@ -31,8 +31,11 @@ jobs:
         run: npm run lint
       - name: UI-server integration
         run: npm run test:integration
-      - name: Real Chromium E2E
+      - name: Real Chromium E2E + axe
         run: node tests/spot/e2e.mjs
+      - name: Real WebKit E2E + axe
+        if: always()
+        run: SPOT_E2E_ENGINE=webkit node tests/spot/e2e.mjs
       - name: Screenshots
         if: always()
         uses: actions/upload-artifact@v5
