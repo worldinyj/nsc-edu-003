@@ -514,3 +514,24 @@ test("선택 파일 저장소: 만료된 세션과 다른 콘텐츠 버전의 �
   t.after(other.close);
   assert.equal(other.server.spotRestored, 0);
 });
+
+test("health answers without details; approved mode adds HSTS; slow clients time out", async t => {
+  const demo = await start();
+  t.after(demo.close);
+  const health = await demo.call("GET", "/api/spot/health");
+  assert.equal(health.status, 200);
+  assert.deepEqual(health.json, { ok: true });
+  assert.equal(health.headers.get("cache-control"), "no-store");
+  assert.equal(health.headers.get("strict-transport-security"), null, "no HSTS on the loopback mock");
+  assert.equal((await demo.call("POST", "/api/spot/health", { body: {} })).status, 405);
+  assert.ok(demo.server.headersTimeout <= 15_000 && demo.server.requestTimeout <= 30_000 && demo.server.keepAliveTimeout <= 5_000);
+
+  const approved = await start(APPROVED);
+  t.after(approved.close);
+  const config = await approved.call("GET", "/api/spot/config");
+  assert.match(config.headers.get("strict-transport-security") ?? "", /max-age=31536000/);
+  const page = await approved.call("GET", "/");
+  assert.match(page.headers.get("strict-transport-security") ?? "", /max-age/);
+  const redirect = await approved.call("GET", "/teacher", { raw: undefined });
+  assert.match(redirect.headers.get("strict-transport-security") ?? "", /max-age/);
+});

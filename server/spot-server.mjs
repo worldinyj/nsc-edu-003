@@ -266,6 +266,11 @@ export function createSpotServer({
       response.writeHead(status, { ...headers, "Content-Type": "application/json; charset=utf-8" }).end(JSON.stringify(body));
     };
 
+    // Liveness for the host's health check. Says nothing about sessions, content or mode.
+    if (path === "/api/spot/health") {
+      if (method !== "GET" && method !== "HEAD") throw new HttpError(405, "method-not-allowed");
+      return send(200, { ok: true });
+    }
     if (path === "/api/spot/config") {
       if (method !== "GET") throw new HttpError(405, "method-not-allowed");
       return send(200, { mode, approved: approved === true, qrAllowed, instructorSignIn: mode === "approved", ...(publicOrigin ? { publicOrigin } : {}), contentVersion: content.contentVersion, reviewNotice: content.notice ?? "" });
@@ -484,6 +489,14 @@ export function createSpotServer({
     }
   });
 
+  // Slow or idle clients cannot hold connections open for minutes.
+  server.headersTimeout = 15_000;
+  server.requestTimeout = 30_000;
+  server.keepAliveTimeout = 5_000;
+  // Approved mode is served over https only, so browsers may remember that.
+  if (mode === "approved" && publicOrigin?.startsWith("https:")) {
+    server.prependListener("request", (request, response) => { if (!response.headersSent) response.setHeader("Strict-Transport-Security", "max-age=31536000"); });
+  }
   const restoredSessions = restore();
   const timer = setInterval(sweep, 30_000);
   timer.unref();

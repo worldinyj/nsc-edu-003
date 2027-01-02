@@ -13,6 +13,9 @@ const PARTICIPANT_KEY = "nsc-edu-003.spot.participant.v1";
 const TEACH_KEY = "nsc-edu-003.spot.teach.v1";
 const PROJECTOR_KEY = "nsc-edu-003.spot.projector.v1";
 const POLL_MS = 3000;
+const POLL_MAX_MS = 15000;
+const API_TIMEOUT_MS = 10000;
+const NET_NOTICE_AFTER = 2;
 const JOIN_CODE_LENGTH = 6;
 
 const BASIS_LABEL = {
@@ -101,7 +104,27 @@ export async function mount(options = {}) {
   let pollTimer = null;
   function schedulePoll(fn) {
     if (pollTimer) { win.clearTimeout(pollTimer); timers.delete(pollTimer); }
-    pollTimer = setTimer(() => { pollTimer = null; fn(); }, POLL_MS);
+    // Back off while the server can't be reached: 3 s, 6 s, 12 s, then every 15 s.
+    const delay = Math.min(POLL_MS * 2 ** Math.max(0, netFails - 1), POLL_MAX_MS);
+    pollTimer = setTimer(() => { pollTimer = null; fn(); }, delay);
+  }
+
+  // ---- connection state: a calm notice after two failed calls in a row, cleared on the next answer ----
+  let netFails = 0;
+  function noteNet(status) {
+    const was = netFails >= NET_NOTICE_AFTER;
+    netFails = status === 0 || status >= 500 ? netFails + 1 : 0;
+    const now = netFails >= NET_NOTICE_AFTER;
+    const banner = $("spot-net");
+    if (banner) banner.hidden = !now;
+    if (now && !was) announce("연결이 잠시 끊겼어요. 자동으로 다시 연결하고 있어요.");
+    if (was && !now) announce("다시 연결됐어요.");
+  }
+  function pollNow() {
+    if (destroyed) return;
+    if (S.view === "join" && S.join.auth) joinPoll();
+    else if (S.view === "teach" && S.teach.sess) teachPoll();
+    else if (S.view === "projector" && S.projector.key) projectorPoll();
   }
 
   // Re-render from a background poll without throwing keyboard focus away.
@@ -131,10 +154,16 @@ export async function mount(options = {}) {
     if (bearer) init.headers.Authorization = `Bearer ${bearer}`;
     if (body !== undefined) { init.headers["Content-Type"] = "application/json"; init.body = JSON.stringify(body); }
     let response;
+    // A hung request must not freeze the screen: give up after 10 s and let the next poll try again.
+    const abort = typeof win.AbortController === "function" ? new win.AbortController() : null;
+    const guard = abort ? win.setTimeout(() => abort.abort(), API_TIMEOUT_MS) : null;
+    if (abort) init.signal = abort.signal;
     try { response = await fetchImpl(`${apiBase}${path}`, init); }
-    catch { return { status: 0, data: null }; }
+    catch { if (guard) win.clearTimeout(guard); noteNet(0); return { status: 0, data: null }; }
     let data = null;
     if (response.status !== 204) { try { data = await response.json(); } catch { data = null; } }
+    if (guard) win.clearTimeout(guard);
+    noteNet(response.status);
     return { status: response.status, data };
   }
 
@@ -994,12 +1023,20 @@ export async function mount(options = {}) {
   }
   const onHash = () => route();
   win.addEventListener("hashchange", onHash);
+  // Back online, or the phone screen turned on again: ask the server straight away instead of waiting.
+  const onOnline = () => pollNow();
+  const onVisible = () => { if (doc.visibilityState === "visible") pollNow(); };
+  win.addEventListener("online", onOnline);
+  doc.addEventListener("visibilitychange", onVisible);
   route();
 
   return {
     state: S,
     rerender: () => show(S.view),
-    destroy() { destroyed = true; clearTimers(); win.removeEventListener("hashchange", onHash); },
+    destroy() {
+      destroyed = true; clearTimers();
+      win.removeEventListener("hashchange", onHash); win.removeEventListener("online", onOnline); doc.removeEventListener("visibilitychange", onVisible);
+    },
   };
 }
 

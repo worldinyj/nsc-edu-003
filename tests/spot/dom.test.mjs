@@ -506,3 +506,36 @@ test("#teach shows an anonymous end-of-class recap after closing, with a CSV of 
     assert.ok(t.$("#teach-recap-csv"));
   } finally { await t.close(); }
 });
+
+test("#join shows a calm connection notice after two failed calls, polls at once when back online, and clears it", { skip: !happy && skipReason }, async () => {
+  const sessionId = "NetSess0001";
+  const token = "partTok_net_0123456789ab";
+  let down = false;
+  const api = async (method, path) => {
+    if (path === "/config") return { status: 200, body: serverConfig };
+    if (path === "/join") return { status: 200, body: { sessionId, participantToken: token, contentId: "spot-daily-3", phase: "explore", submitted: {} } };
+    if (path === `/sessions/${sessionId}/state`) {
+      if (down) throw new TypeError("network down");
+      return { status: 200, body: { phase: "explore", sceneId: "meeting", submitted: {} } };
+    }
+    return { status: 404, body: {} };
+  };
+  const t = await setup({ hash: "#join", api });
+  try {
+    t.$("#join-code").value = "NET234";
+    t.$("#join-code").dispatchEvent(new t.win.Event("input"));
+    t.$("#view-join form").dispatchEvent(new t.win.Event("submit", { cancelable: true }));
+    await flush();
+    assert.equal(t.$("#spot-net").hidden, true, "no notice while connected");
+    down = true;
+    t.win.dispatchEvent(new t.win.Event("online")); await flush();
+    assert.equal(t.$("#spot-net").hidden, true, "one failure is not enough");
+    t.win.dispatchEvent(new t.win.Event("online")); await flush();
+    assert.equal(t.$("#spot-net").hidden, false, "two failures in a row show the notice");
+    assert.match(t.$("#spot-net").textContent, /다시 연결/);
+    assert.equal(t.$$("#view-join .hotspot").length, 4, "the scene stays on screen");
+    down = false;
+    t.win.dispatchEvent(new t.win.Event("online")); await flush();
+    assert.equal(t.$("#spot-net").hidden, true, "cleared on the next answer");
+  } finally { await t.close(); }
+});

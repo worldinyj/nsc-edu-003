@@ -30,7 +30,7 @@ async function start() {
 
 const p95 = values => [...values].sort((a, b) => a - b)[Math.floor(values.length * 0.95)];
 
-for (const size of [10, 30, 100]) {
+for (const size of [10, 30, 100, 300]) {
   test(`합성 ${size}명 교실: 같은 주소에서 참가·제출·중복·재접속·공개·집계`, async t => {
     const app = await start();
     t.after(app.close);
@@ -95,6 +95,38 @@ for (const size of [10, 30, 100]) {
 
     const worst = p95(timings);
     t.diagnostic(`${size}명: 요청 ${timings.length}건, p95 ${worst.toFixed(1)}ms, 최대 ${Math.max(...timings).toFixed(1)}ms`);
-    assert.ok(worst < 1500, `p95 under 1500ms (was ${worst.toFixed(1)}ms)`);
+    // Everyone fires at once here (a worst-case burst), so the largest class gets a wider bound.
+    const bound = size >= 300 ? 4000 : 1500;
+    assert.ok(worst < bound, `p95 under ${bound}ms (was ${worst.toFixed(1)}ms)`);
   });
 }
+
+test("합성 300명 교실: 3초마다 고르게 나눠 오는 상태 확인(실제 수업 리듬)에서 응답이 빠르다", async t => {
+  const app = await start();
+  t.after(app.close);
+  const { call, timings } = app;
+  const created = await call("POST", "/api/spot/sessions", { body: { contentId: "spot-daily-3" }, headers: { "X-Spot-Instructor": INSTRUCTOR } });
+  const { sessionId, joinCode, instructorKey } = created.json;
+  const tokens = [];
+  for (let i = 0; i < 300; i += 30) {
+    const batch = await Promise.all(Array.from({ length: 30 }, () => call("POST", "/api/spot/join", { body: { joinCode } })));
+    tokens.push(...batch.map(r => r.json.participantToken));
+  }
+  await call("POST", `/api/spot/sessions/${sessionId}/phase`, { token: instructorKey, body: { phase: "explore" } });
+  timings.length = 0;
+  const pending = [];
+  const round = 3000;
+  const started = performance.now();
+  for (let i = 0; i < tokens.length * 2; i += 1) {
+    const at = (i % tokens.length) * (round / tokens.length) + Math.floor(i / tokens.length) * round;
+    const wait = at - (performance.now() - started);
+    if (wait > 0) await new Promise(resolve => setTimeout(resolve, wait));
+    pending.push(call("GET", `/api/spot/sessions/${sessionId}/state`, { token: tokens[i % tokens.length] }));
+    if (i % 60 === 0) pending.push(call("GET", `/api/spot/sessions/${sessionId}/state`, { token: instructorKey }));
+  }
+  const results = await Promise.all(pending);
+  assert.ok(results.every(r => r.status === 200));
+  const worst = p95(timings);
+  t.diagnostic(`300명 고르게: 요청 ${timings.length}건(6초), p95 ${worst.toFixed(1)}ms, 최대 ${Math.max(...timings).toFixed(1)}ms`);
+  assert.ok(worst < 300, `steady p95 under 300ms (was ${worst.toFixed(1)}ms)`);
+});
