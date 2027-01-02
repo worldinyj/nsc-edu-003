@@ -712,7 +712,7 @@ export async function mount(options = {}) {
         el("div", { class: "card join-card" },
           el("p", { class: "label", text: "참가 코드" }),
           el("p", { class: "join-code", id: "teach-code", tabindex: "-1", "aria-label": `참가 코드 ${sess.joinCode.split("").join(" ")}`, text: sess.joinCode }),
-          el("p", { class: "muted small", text: `참가 주소: ${base}#join` }),
+          el("p", { class: "muted small join-link" }, "코드가 든 참가 주소: ", el("code", { id: "teach-join-link", text: `${base}#join=${sess.joinCode}` })),
           qrBox(),
           el("p", { class: "count", id: "teach-count" }, `참가 ${T.state?.participants ?? 0}명`)),
         el("div", { class: "card" },
@@ -740,6 +740,14 @@ export async function mount(options = {}) {
           el("p", {}, el("a", { href: projectorUrl, target: "_blank", rel: "noopener", id: "teach-projector-link" }, "프로젝터 화면 열기")),
           el("p", { class: "muted small", text: "링크의 # 뒤가 사라지면 프로젝터 화면에 아래 키를 직접 넣어 주세요." }),
           el("p", { class: "key-text" }, "프로젝터 키: ", el("code", { id: "teach-projector-key", text: projectorCombined })))));
+      if (phase === "explore" && T.state?.progress) {
+        const scene = findScene(S.content, T.state.sceneId);
+        const total = T.state.participants ?? 0;
+        if (scene) parts.push(el("div", { class: "card", id: "teach-progress" }, el("h3", { text: "영역별 제출 인원" }),
+          el("p", { class: "muted small", text: "누가 무엇을 골랐는지는 보이지 않아요. 제출 속도를 보고 토론을 시작할 때를 정해요." }),
+          el("ul", { class: "progress-list" }, scene.regions.map(region => el("li", { "data-region": region.id },
+            el("strong", { text: `${region.number}. ${region.label}` }), ` · ${T.state.progress[region.id] ?? 0} / ${total}명 제출`)))));
+      }
       if (phase === "reveal") {
         const scene = findScene(S.content, T.state?.sceneId ?? T.sceneId);
         if (scene) parts.push(el("div", { class: "card" }, el("h3", { text: "익명 집계 미리보기" }), heatmapBoard(publicScene(scene), T.agg, { prefix: "teach" })));
@@ -812,11 +820,19 @@ export async function mount(options = {}) {
       const phase = R.state.phase;
       const scene = R.state.sceneId ? findScene(S.content, R.state.sceneId) : null;
       parts.push(el("p", { class: "phase-line" }, el("span", { class: "phase-chip", text: PHASE_LABEL[phase] ?? phase })));
-      if (phase === "lobby") parts.push(el("div", { class: "projector-wait" }, dori("welcome", "big-dori"), el("p", { text: "곧 시작해요. 강사가 알려 주는 참가 코드로 들어와 주세요." })));
+      const joinAddress = `${win.location.origin}${win.location.pathname}#join`;
+      if (phase === "lobby") parts.push(el("div", { class: "projector-join", id: "projector-join" },
+        dori("welcome", "big-dori"),
+        el("div", {}, el("p", { class: "label", text: "참가 코드" }),
+          el("p", { class: "join-code", id: "projector-code", "aria-label": R.state.joinCode ? `참가 코드 ${R.state.joinCode.split("").join(" ")}` : undefined, text: R.state.joinCode ?? "" }),
+          el("p", { class: "muted", text: `휴대폰에서 ${joinAddress} 를 열고 코드를 넣어 주세요.` }),
+          el("p", { class: "count", text: `참가 ${R.state.participants ?? 0}명` })),
+        qrBox()));
       else if (phase === "explore" && scene) parts.push(el("div", { class: "projector-stage" }, el("h3", { class: "board-title", text: scene.title }),
         el("div", { class: "scene-figure" }, el("img", { class: "scene-art", src: new URL(scene.art, doc.baseURI).href, alt: scene.artAlt, width: 1200, height: 800 }),
           el("div", { class: "hotspots", "aria-hidden": "true" }, publicScene(scene).regions.map(region => el("span", { class: "hotspot static", style: { left: pct(region.shape.x), top: pct(region.shape.y), width: pct(region.shape.w), height: pct(region.shape.h) } }, el("span", { class: "hotspot-badge" }, el("span", { class: "hotspot-num", text: String(region.number) })))))),
-        el("p", { class: "facilitation", text: FACILITATION.explore })));
+        el("p", { class: "facilitation", text: FACILITATION.explore }),
+        R.state.joinCode ? el("p", { class: "join-strip", id: "projector-join-strip" }, "늦게 왔나요? 참가 코드 ", el("strong", { text: R.state.joinCode })) : null));
       else if (phase === "reveal" && scene) parts.push(el("div", { class: "projector-stage" }, el("h3", { class: "board-title", text: scene.title }), heatmapBoard(publicScene(scene), R.agg, { prefix: "projector" }), el("p", { class: "facilitation", text: FACILITATION.reveal })));
       else if (phase === "closed") parts.push(el("div", { class: "projector-wait" }, dori("welcome", "big-dori"), el("p", { text: "세션이 끝났어요. 함께해 주셔서 고마워요." })));
       parts.push(el("button", { type: "button", class: "btn btn-quiet", onclick: () => { session.removeItem(PROJECTOR_KEY); R.key = ""; R.state = null; R.agg = null; clearTimers(); renderProjector("projector-key"); } }, "다른 키 입력"));
@@ -855,6 +871,10 @@ export async function mount(options = {}) {
     const hash = win.location.hash || "#play";
     const name = hash.slice(1).split("=")[0];
     if (!Object.hasOwn(views, name)) { if (!S.view) show("play"); return; }
+    if (name === "join" && hash.includes("=")) {
+      const code = normalizeCode(decodeURIComponent(hash.split("=")[1] ?? ""));
+      if (code.length === JOIN_CODE_LENGTH && !S.join.auth) S.join.prefill = code;
+    }
     if (name === "projector" && hash.includes("=")) {
       const parsed = parseProjectorKey(hash);
       if (parsed) { S.projector.key = parsed.key; S.projector.sessionId = parsed.sessionId; session.setItem(PROJECTOR_KEY, JSON.stringify(parsed)); }
@@ -871,7 +891,11 @@ export async function mount(options = {}) {
     }
     html.dataset.view = name;
     if (name === "play") renderPlay();
-    if (name === "join") { renderJoin(); if (S.server && S.join.auth) joinPoll(true); }
+    if (name === "join") {
+      renderJoin();
+      if (S.server && S.join.auth) joinPoll(true);
+      else if (S.server && S.join.prefill) { const code = S.join.prefill; S.join.prefill = null; joinSubmitCode(code); } // link with code: one tap to join
+    }
     if (name === "teach") { renderTeach(); if (S.server && S.teach.sess) teachPoll(true); }
     if (name === "projector") { renderProjector(); if (S.server && S.projector.key && !S.projector.demo) projectorPoll(true); }
   }

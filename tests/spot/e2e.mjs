@@ -154,11 +154,27 @@ for (const vp of viewports) {
   await teach.screenshot({ path: resolve(SHOTS, "teach-lobby.png"), fullPage: true });
 
   const trainees = [];
+  {
+    const { context: lc, page: lobbyProjector } = await open(`${spotBase}#projector=${projectorKey}`, { viewport: { width: 1280, height: 720 } });
+    await lobbyProjector.waitForSelector("#projector-code", { timeout: 10000 });
+    check((await lobbyProjector.locator("#projector-code").innerText()).trim() === code, "[프로젝터] 로비에 참가 코드 크게 표시");
+    await axeCheck(lobbyProjector, "프로젝터 로비");
+    await lobbyProjector.screenshot({ path: resolve(SHOTS, "projector-lobby.png"), fullPage: true });
+    await lc.close();
+  }
   for (let i = 0; i < 6; i++) {
-    const t = await open(`${spotBase}#join`, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
-    await t.page.fill("#join-code", code.toLowerCase());
-    await t.page.locator("#view-join form button[type=submit]").click();
-    await t.page.waitForSelector("#join-phase");
+    let t;
+    if (i === 0) {
+      // A link that carries the code (what a QR would open): one tap, no typing.
+      t = await open(`${spotBase}#join=${code}`, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+      await t.page.waitForSelector("#join-phase", { timeout: 10000 });
+      check(true, "[교육생] 코드가 든 링크로 입력 없이 참가");
+    } else {
+      t = await open(`${spotBase}#join`, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+      await t.page.fill("#join-code", code.toLowerCase());
+      await t.page.locator("#view-join form button[type=submit]").click();
+      await t.page.waitForSelector("#join-phase");
+    }
     trainees.push(t);
   }
   await teach.locator('[data-phase="explore"]').click();
@@ -177,6 +193,9 @@ for (const vp of viewports) {
     n++;
   }
   check((await trainees[0].page.locator("#view-join").innerText()).includes("4 / 4"), "[교육생] 4영역 명시 제출");
+  await teach.waitForFunction(() => /6 \/ 6명 제출/.test(document.querySelector("#teach-progress")?.textContent ?? ""), null, { timeout: 10000 }).catch(() => {});
+  const progressText = (await teach.locator("#teach-progress").innerText().catch(() => "")) ?? "";
+  check((progressText.match(/6 \/ 6명 제출/g) ?? []).length === 4 && !/실천|개선 기회/.test(progressText), "[강사] 영역별 제출 인원만 표시(선택 내용 없음)", progressText.replace(/\s+/g, " ").slice(0, 160));
   const before = spot.spotStats().responsePosts;
   await trainees[1].page.reload();
   await trainees[1].page.waitForSelector("#join-phase");

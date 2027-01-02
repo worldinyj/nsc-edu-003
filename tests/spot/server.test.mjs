@@ -83,9 +83,9 @@ test("전체 흐름: 세션 생성→참가→탐색→제출→중복 409→공
   assert.equal(early.json.phase, "lobby");
 
   const instructorState = await call("GET", `/api/spot/sessions/${sessionId}/state`, { token: instructorKey });
-  assert.deepEqual(instructorState.json, { phase: "lobby", sceneId: "office", participants: 8 });
+  assert.deepEqual(instructorState.json, { phase: "lobby", sceneId: "office", participants: 8, joinCode, progress: { "office-r1": 0, "office-r2": 0, "office-r3": 0, "office-r4": 0 } });
   const projectorState = await call("GET", `/api/spot/sessions/${sessionId}/state`, { token: projectorKey });
-  assert.deepEqual(projectorState.json, { phase: "lobby", sceneId: "office" });
+  assert.deepEqual(projectorState.json, { phase: "lobby", sceneId: "office", joinCode, participants: 8 });
 
   const notInstructor = await call("POST", `/api/spot/sessions/${sessionId}/phase`, { token: synthetic[0], body: { phase: "explore" } });
   assert.equal(notInstructor.status, 403);
@@ -368,4 +368,25 @@ test("수업 서버는 정답 없는 scenes.json을 주고, 해설은 결과 공
   assert.equal(opened.json.regions[0].explanation, explanation);
   assert.ok(opened.json.regions.every(region => region.interpretation && region.attributeRefs.length));
   assert.equal((await call("GET", `/api/spot/sessions/${sessionId}/reveal?sceneId=meeting`, { token: trainee.participantToken })).status, 403, "other scene");
+});
+
+test("강사는 영역별 제출 인원(선택 내용 없이)을, 프로젝터는 로비·탐색 동안 참가 코드를 받는다", async t => {
+  const app = await start();
+  t.after(app.close);
+  const { call } = app;
+  const { sessionId, joinCode, instructorKey, projectorKey } = (await createSession(call)).json;
+  const lobby = (await call("GET", `/api/spot/sessions/${sessionId}/state`, { token: projectorKey })).json;
+  assert.equal(lobby.joinCode, joinCode);
+  const a = (await call("POST", "/api/spot/join", { body: { joinCode } })).json;
+  const b = (await call("POST", "/api/spot/join", { body: { joinCode } })).json;
+  await call("POST", `/api/spot/sessions/${sessionId}/phase`, { token: instructorKey, body: { phase: "explore", sceneId: "office" } });
+  await call("POST", `/api/spot/sessions/${sessionId}/responses`, { token: a.participantToken, body: { regionId: "office-r1", choiceId: "practice" } });
+  await call("POST", `/api/spot/sessions/${sessionId}/responses`, { token: b.participantToken, body: { regionId: "office-r1", choiceId: "opportunity" } });
+  const teach = (await call("GET", `/api/spot/sessions/${sessionId}/state`, { token: instructorKey })).json;
+  assert.deepEqual(teach.progress, { "office-r1": 2, "office-r2": 0, "office-r3": 0, "office-r4": 0 });
+  assert.equal(JSON.stringify(teach).includes("practice"), false, "no choices in instructor state");
+  const trainee = (await call("GET", `/api/spot/sessions/${sessionId}/state`, { token: a.participantToken })).json;
+  assert.equal("joinCode" in trainee || "progress" in trainee, false);
+  await call("POST", `/api/spot/sessions/${sessionId}/phase`, { token: instructorKey, body: { phase: "reveal" } });
+  assert.equal("joinCode" in (await call("GET", `/api/spot/sessions/${sessionId}/state`, { token: projectorKey })).json, false);
 });

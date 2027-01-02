@@ -145,7 +145,16 @@ export function createSpotServer({
 
   function stateFor(session, role, hash) {
     const state = { phase: session.phase, sceneId: session.sceneId };
-    if (role === "instructor") state.participants = session.participants.size;
+    const open = session.phase === "lobby" || session.phase === "explore";
+    if (role === "instructor") {
+      state.participants = session.participants.size;
+      // How many trainees have submitted each region of the current scene (counts only, never choices), to pace discussion.
+      const scene = content.scenes.find(item => item.sceneId === session.sceneId);
+      state.progress = Object.fromEntries((scene?.regions ?? []).map(region => [region.id, [...session.participants.values()].filter(map => map.has(region.id)).length]));
+    }
+    // The join code is shown to the whole room anyway; the projector repeats it while late arrivals can still join.
+    if ((role === "instructor" || role === "projector") && open) state.joinCode = session.joinCode;
+    if (role === "projector") state.participants = session.participants.size;
     if (role === "participant") state.submitted = Object.fromEntries(session.participants.get(hash) ?? []);
     return state;
   }
