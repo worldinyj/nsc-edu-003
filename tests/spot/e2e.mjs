@@ -1,0 +1,186 @@
+// CULTURE SPOT SP · real-browser E2E (Playwright Chromium). Synthetic participants only.
+// Local: npm install --no-save --no-package-lock playwright && npx playwright install chromium && node tests/spot/e2e.mjs
+// CI: .github/workflows/spot-e2e.yml (dev branch only). Failures are printed as ::error:: annotations.
+import { createServer } from "node:http";
+import { mkdir, readFile } from "node:fs/promises";
+import { extname, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+import { chromium } from "playwright";
+import { createSpotServer, loadContentFiles } from "../../server/spot-server.mjs";
+
+const ROOT = fileURLToPath(new URL("../..", import.meta.url));
+const SHOTS = resolve(ROOT, "test-results/spot-e2e");
+const CI = Boolean(process.env.GITHUB_ACTIONS);
+const files = loadContentFiles();
+const results = [];
+const check = (ok, name, detail = "") => {
+  results.push({ ok, name });
+  console.log(`${ok ? "PASS" : "FAIL"} ${name}${detail ? ` — ${detail}` : ""}`);
+  if (!ok && CI) console.log(`::error title=spot-e2e::${name}${detail ? ` — ${detail}` : ""}`);
+};
+
+// Static preview: repo root over HTTP, page at /public/spot/index.html (content base ../../content/ → /content/).
+const MIME = { ".html": "text/html; charset=utf-8", ".mjs": "text/javascript", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".webp": "image/webp", ".png": "image/png" };
+const staticServer = createServer(async (req, res) => {
+  const path = decodeURIComponent((req.url ?? "/").split("?")[0]);
+  const file = resolve(ROOT, "." + path);
+  if (!file.startsWith(ROOT) || path.includes("..") || !MIME[extname(file)] || file.includes(`${sep}.`)) { res.writeHead(404).end(); return; }
+  try { const data = await readFile(file); res.writeHead(200, { "Content-Type": MIME[extname(file)] }).end(data); } catch { res.writeHead(404).end(); }
+});
+await new Promise(r => staticServer.listen(0, "127.0.0.1", r));
+const staticBase = `http://127.0.0.1:${staticServer.address().port}/public/spot/index.html`;
+
+const TOKEN = "e2e-instructor-token-synthetic-0001";
+const spot = createSpotServer({ ...files, instructorToken: TOKEN });
+await new Promise(r => spot.listen(0, "127.0.0.1", r));
+const spotBase = `http://127.0.0.1:${spot.address().port}/`;
+
+await mkdir(SHOTS, { recursive: true });
+const browser = await chromium.launch();
+const problems = [];
+async function open(url, options = {}) {
+  const context = await browser.newContext({ locale: "ko-KR", ...options });
+  const page = await context.newPage();
+  page.on("console", msg => { if (msg.type() === "error" && !msg.text().startsWith("Failed to load resource")) problems.push(`${url} console: ${msg.text()}`); });
+  page.on("response", response => { if (response.status() >= 400 && !response.url().endsWith("/favicon.ico")) problems.push(`${response.status()} ${new URL(response.url()).pathname}`); });
+  page.on("pageerror", error => problems.push(`${url} pageerror: ${error.message}`));
+  await page.goto(url);
+  return { context, page };
+}
+
+const office = files.content.scenes[0];
+const explanation = office.regions[0].explanation;
+
+// ---- 1. solo play across viewports (static preview) ----
+const viewports = [
+  { name: "320x640", viewport: { width: 320, height: 640 } },
+  { name: "390x844", viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true },
+  { name: "landscape 844x390", viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true },
+  { name: "200% zoom (640x400 @2x)", viewport: { width: 640, height: 400 }, deviceScaleFactor: 2 },
+  { name: "desktop 1280x800", viewport: { width: 1280, height: 800 } },
+];
+for (const vp of viewports) {
+  const { name, ...options } = vp;
+  const { context, page } = await open(`${staticBase}#play`, options);
+  await page.waitForSelector("#view-play .hotspot");
+  check(await page.locator("#view-play .scene-pick").count() === 3, `[${name}] 장면 3개`);
+  check(await page.locator("#view-play .hotspot").count() === 4 && await page.locator("#view-play .region-item").count() === 4, `[${name}] 핫스폿 4 · 목록 4`);
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  check(overflow <= 1, `[${name}] 가로 넘침 없음`, `scrollWidth-clientWidth=${overflow}`);
+  const small = await page.evaluate(() => [...document.querySelectorAll("#view-play button, #view-play a")]
+    .filter(el => el.offsetParent !== null)
+    .map(el => { const r = el.getBoundingClientRect(); return { t: (el.textContent || el.getAttribute("aria-label") || "").trim().slice(0, 20), w: Math.round(r.width), h: Math.round(r.height) }; })
+    .filter(r => r.w < 44 || r.h < 44));
+  check(small.length === 0, `[${name}] 터치 대상 44px 이상`, JSON.stringify(small.slice(0, 5)));
+  check(!(await page.locator("body").innerText()).includes(explanation), `[${name}] 확정 전 해설 없음`);
+  await page.locator('#view-play .hotspot[data-region="office-r1"]').click();
+  await page.locator('#play-panel .choice[data-choice="practice"]').click();
+  check(!(await page.locator("body").innerText()).includes(explanation), `[${name}] 고르기만 하면 해설 없음`);
+  await page.locator("#play-confirm").click();
+  const text = await page.locator("#play-panel").innerText();
+  check(text.includes(explanation) && text.includes("WP3"), `[${name}] 확정 후 해설·속성 표시`);
+  check(!/정답|오답|점수|순위/.test(await page.locator("body").innerText()), `[${name}] 정답·점수·순위 표현 없음`);
+  await page.screenshot({ path: resolve(SHOTS, `play-${name.replace(/[^a-z0-9]+/gi, "-")}.png`), fullPage: true });
+  await context.close();
+}
+
+// ---- 2. keyboard only + reduced motion ----
+{
+  const { context, page } = await open(`${staticBase}#play`, { viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
+  await page.waitForSelector("#view-play .region-item");
+  await page.locator('#view-play .region-item[data-region="office-r2"]').focus();
+  await page.keyboard.press("Enter");
+  await page.locator('#play-panel .choice[data-choice="opportunity"]').focus();
+  await page.keyboard.press("Space");
+  check(await page.locator('#play-panel .choice[data-choice="opportunity"]').getAttribute("aria-pressed") === "true", "[키보드] 선택 aria-pressed=true");
+  await page.locator("#play-confirm").focus();
+  await page.keyboard.press("Enter");
+  check((await page.locator("#play-panel").innerText()).includes(office.regions[1].practiceAction), "[키보드] 목록→선택→확정으로 해설 열림");
+  const focusVisible = await page.evaluate(() => { const el = document.activeElement; return el && el !== document.body; });
+  check(focusVisible, "[키보드] 확정 후 포커스가 본문에 남음");
+  const running = await page.evaluate(() => document.getAnimations().filter(a => a.playState === "running").length);
+  check(running === 0, "[감소 모션] 실행 중 애니메이션 없음", `running=${running}`);
+  const status = await page.locator("#spot-status").innerText();
+  check(status.length > 0, "[상태] role=status 안내 문구", status);
+  await page.locator("#play-restart").click();
+  check(await page.locator("#play-restart-confirm").count() === 1, "[다시 시작] 화면 안 확인 단계");
+  await page.locator("#play-restart-yes").click();
+  check((await page.locator("#view-play").innerText()).includes("0 / 4"), "[다시 시작] 진행 초기화");
+  await context.close();
+}
+
+// ---- 3. classroom on the loopback mock server: instructor, 6 synthetic trainees, projector ----
+{
+  const { context: tc, page: teach } = await open(`${spotBase}#teach`, { viewport: { width: 1280, height: 800 } });
+  await teach.waitForSelector("#teach-token");
+  check(await teach.locator('#teach-qr[data-qr="placeholder"]').count() === 1, "[강사] 모의 환경 QR 자리 표시만");
+  await teach.fill("#teach-token", TOKEN);
+  await teach.click("#teach-create");
+  await teach.waitForSelector("#teach-code");
+  const code = (await teach.locator("#teach-code").innerText()).trim();
+  check(/^[A-Z2-9]{6}$/.test(code), "[강사] 6자 참가 코드", code);
+  const projectorKey = (await teach.locator("#teach-projector-key").innerText()).trim();
+  await teach.screenshot({ path: resolve(SHOTS, "teach-lobby.png"), fullPage: true });
+
+  const trainees = [];
+  for (let i = 0; i < 6; i++) {
+    const t = await open(`${spotBase}#join`, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+    await t.page.fill("#join-code", code.toLowerCase());
+    await t.page.locator("#view-join form button[type=submit]").click();
+    await t.page.waitForSelector("#join-phase");
+    trainees.push(t);
+  }
+  await teach.locator('[data-phase="explore"]').click();
+  await teach.waitForFunction(() => /참가 6명/.test(document.querySelector("#teach-count")?.textContent ?? ""), null, { timeout: 10000 });
+  check(true, "[강사] 참가 6명 표시");
+  let n = 0;
+  for (const { page } of trainees) {
+    await page.waitForSelector('#view-join .region-item[data-region="office-r1"]', { timeout: 10000 });
+    check(!(await page.locator("body").innerText()).includes(explanation), `[교육생 ${n + 1}] 공개 전 해설 없음`);
+    for (const rid of ["office-r1", "office-r2", "office-r3", "office-r4"]) {
+      await page.locator(`#view-join .region-item[data-region="${rid}"]`).click();
+      await page.locator(`#join-panel .choice[data-choice="${n % 3 === 0 && rid !== "office-r3" ? "opportunity" : "practice"}"]`).click();
+      await page.locator("#join-confirm").click();
+      await page.waitForFunction(r => document.querySelector(`#view-join .region-item[data-region="${r}"]`)?.classList.contains("is-looked"), rid);
+    }
+    n++;
+  }
+  check((await trainees[0].page.locator("#view-join").innerText()).includes("4 / 4"), "[교육생] 4영역 명시 제출");
+  const before = spot.spotStats().responsePosts;
+  await trainees[1].page.reload();
+  await trainees[1].page.waitForSelector("#join-phase");
+  await trainees[1].page.waitForTimeout(1500);
+  check((await trainees[1].page.locator("#view-join").innerText()).includes("4 / 4") && spot.spotStats().responsePosts === before, "[재접속] 복구, 자동 재송신 0건");
+  const scenesBody = await (await fetch(`${spotBase}content/scenes.json`)).text();
+  check(!scenesBody.includes(explanation), "[서버] 공개 전 scenes.json에 해설 없음");
+
+  await teach.locator('[data-phase="reveal"]').click();
+  const { context: pc, page: projector } = await open(`${spotBase}#projector=${projectorKey}`, { viewport: { width: 1280, height: 720 } });
+  await projector.waitForSelector("#projector-heatmap .heat-spot", { timeout: 10000 });
+  const projectorText = await projector.locator("#view-projector").innerText();
+  check(await projector.locator("#projector-heatmap .heat-spot").count() === 4, "[프로젝터] 4영역 히트맵");
+  check(!projectorText.includes("participantToken") && !/교육생 \d/.test(projectorText), "[프로젝터] 개인 응답 없음");
+  await projector.screenshot({ path: resolve(SHOTS, "projector-reveal.png"), fullPage: true });
+  const trainee = trainees[0].page;
+  await trainee.waitForFunction(() => /결과가 공개/.test(document.querySelector("#join-phase")?.textContent ?? ""), null, { timeout: 10000 });
+  await trainee.locator('#view-join .region-item[data-region="office-r1"]').click();
+  await trainee.waitForSelector('#join-panel [data-reveal="office-r1"]', { timeout: 10000 });
+  check((await trainee.locator("#join-panel").innerText()).includes(explanation), "[교육생] 결과 공개 후 해설");
+  await trainee.screenshot({ path: resolve(SHOTS, "join-reveal-390.png"), fullPage: true });
+  await teach.locator('[data-phase="closed"]').click();
+  await teach.locator("#teach-delete").click();
+  await teach.locator("#teach-delete-yes").click();
+  await teach.waitForTimeout(500);
+  check(spot.spotStats().sessions === 0, "[강사] 세션 삭제");
+  for (const t of [...trainees, { context: pc }, { context: tc }]) await t.context.close();
+}
+
+check(problems.length === 0, "콘솔 오류·CSP 위반 없음", problems.slice(0, 5).join(" | "));
+await browser.close();
+spot.close();
+staticServer.close();
+const failed = results.filter(r => !r.ok).length;
+const summary = `spot-e2e: ${results.length} checks, pass ${results.length - failed}, fail ${failed}`;
+console.log(summary);
+if (CI) console.log(`::notice title=spot-e2e::${summary}`);
+process.exit(failed ? 1 : 0);
