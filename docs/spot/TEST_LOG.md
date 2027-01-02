@@ -92,3 +92,10 @@ curl -X DELETE /api/spot/sessions/<id> → 이후 state
 - 확인: 혼자 탐색 3장면, 1번 영역 선택·확정 전 해설 없음, 확정 후 해설, 진행 1/12 복구, 프로젝터 합성 데모(합성 데이터 표시, 숨김 영역 문구).
 - 발견·수정: 히트맵 원이 장면을 너무 많이 가려서 최대 크기를 장면 너비 16%→10%로 줄이고 투명도를 높임(ef6b3c3). 다시 올려 확인.
 - Publish, 공유 설정 변경, Gemini 자동 수정 없음.
+
+## 9. WebKit E2E와 axe 접근성 점검 (2027-01-02 UTC 09시대)
+
+- CI에 WebKit 실행과 axe-core(WCAG 2.1 A/AA) 점검 5개 화면을 더했다.
+- be736e6: axe가 번호 핫스폿의 `label-content-name-mismatch`(보이는 번호가 접근 이름 앞에 없음)를 찾음 → d5ed588에서 번호를 접근 이름 첫머리에 두고 나머지를 화면낭독기 글로 바꿔 고침.
+- WebKit의 "Refused to apply a stylesheet" 콘솔 오류는 axe가 넣는 도구용 스타일이 페이지 CSP에 걸린 것이라, axe를 돌린 화면에서만 그 문구를 제외했다(e7342b5). 앱 자체 CSP 위반은 계속 오류로 센다.
+- e7342b5: **Chromium 69/69, WebKit 69/69, 작업 success**.

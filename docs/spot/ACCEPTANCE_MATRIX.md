@@ -17,6 +17,7 @@
 | 이전 응답 자동 재송신 0건 | server.test.mjs, 통합 스크립트 | 통과(0건) |
 | 실제 QR 프리뷰 차단 | server(qrAllowed false), dom(#teach 자리 표시) | 통과 |
 | 기존 v0.11 회귀 | tests/engine.test.mjs | 통과 12/12 |
-| 실제 브라우저 E2E(Chromium) | tests/spot/e2e.mjs, GitHub Actions spot-e2e(개발 브랜치 전용) | 통과 64/64: 320·390·가로·200% 확대 상당·데스크톱, 44px, 가로 넘침 없음, 키보드, 감소 모션, 강사·교육생 6명·프로젝터, 콘솔·CSP 오류 0 |
-| 실제 브라우저 E2E(WebKit) | – | 미실행 |
+| 실제 브라우저 E2E(Chromium) | tests/spot/e2e.mjs, GitHub Actions spot-e2e(개발 브랜치 전용) | 통과 69/69: 320·390·가로·200% 확대 상당·데스크톱, 44px, 가로 넘침 없음, 키보드, 감소 모션, 강사·교육생 6명·프로젝터, 콘솔·CSP 오류 0 |
+| 실제 브라우저 E2E(WebKit) | tests/spot/e2e.mjs(SPOT_E2E_ENGINE=webkit), GitHub Actions | 통과 69/69 |
+| 자동 접근성 점검(axe-core, WCAG 2.1 A/AA) | e2e.mjs 안 5개 화면, Chromium·WebKit | 심각·치명 위반 0 (번호 핫스폿 이름 불일치를 찾아 고침) |
 | iOS/Android·스크린리더·최후열 QR·5~10→30→100명 | – | 승인 후 별도 |
