@@ -157,3 +157,7 @@ curl -X DELETE /api/spot/sessions/<id> → 이후 state
 - 합성 300명 교실: 한꺼번에 몰리는 최악 경우 p95 약 1.2초(로컬), 실제 수업처럼 3초마다 고르게 확인하면 p95 1ms 미만.
 - 실제 브라우저: 운영 리허설에서 휴대폰을 오프라인으로 만들면 안내가 보이고, 복구하면 사라지고 그대로 이어짐.
 - 974b86b: npm test 70/70, 통합 19/19, lint 통과, **Chromium 85/85, WebKit 84/84**.
+
+## 18. 게시본 해제 (2027-01-02 UTC 11:46)
+
+- Robert의 결정에 따라 AI Studio 앱 "CULTURE SPOT SP 수업"의 게시를 해제했다(Mac mini Chrome, AI Studio 안내 "App unpublished successfully"). 그 뒤 run.app 주소를 열면 오류 응답으로 페이지가 열리지 않는다. 앱과 코드는 AI Studio에 비공개로 남아 있다.
