@@ -169,3 +169,9 @@ curl -X DELETE /api/spot/sessions/<id> → 이후 state
 - API 퍼즈: 잘못되거나 악의적인 요청 1,500건에서 500 없음, 프로토타입 오염 없음, 이후에도 정상 동작.
 - 8ae4caf: npm test 73/73, 통합 19/19, lint 통과, **Chromium 85/85, WebKit 84/84**.
 - 실기기·화면낭독기·파일럿 점검표 `DEVICE_CHECK.md` 작성.
+
+## 20. 병렬 작업과 장면 그림 교체 (2027-01-02 UTC 12시대)
+
+- 세 갈래를 따로 작업해 합침: Firefox E2E와 320px 폭·글자 200% 점검, 강사 진행 안내서 자동 생성(FACILITATOR_GUIDE.md, 콘텐츠와 어긋나면 시험 실패), 한국어 404 화면과 SIGTERM 때 진행 중 요청을 마친 뒤 종료. 작업 중 정적 미리보기 서버가 잘못된 % 주소에 멈추던 문제를 찾아 400으로 고쳤다.
+- cf3dfa9: npm test 79/79, **Chromium 99/99, WebKit 98/98, Firefox 99/99**.
+- 장면 그림: Robert 요청(1월 2일)으로 임시 SVG를 AI Studio Nano Banana 3 그림 초안으로 바꿨다(무료 화면에서 생성, 승인 전). 한글 단서는 그림 위에 따로 얹고, 영역 사각형과 그림 설명을 새 그림에 맞췄다. 2b3edd3: 세 브라우저 CI 통과.
