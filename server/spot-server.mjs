@@ -3,6 +3,7 @@
 // CLI: node server/spot-server.mjs --port 8740   (binds 127.0.0.1 only)
 
 import { createServer } from "node:http";
+import { gzipSync } from "node:zlib";
 import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 import { readFile, stat } from "node:fs/promises";
 import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
@@ -64,6 +65,8 @@ export function createSpotServer({
   maxSessions = 50, maxParticipants = 300, minGroup = 5, minCell = 3, staticRoots = DEFAULT_STATIC,
   // Optional: a file that keeps live sessions across a restart (hashes and counts only, never tokens). null = memory only.
   storeFile = null,
+  // Optional: a function that receives one line per request (JSON text). No tokens, addresses or body content.
+  accessLog = null,
 } = {}) {
   if (!["demo", "approved"].includes(mode)) throw new Error(`unknown mode ${mode}`);
   if (mode === "demo" && (typeof instructorToken !== "string" || instructorToken.length < 16)) throw new Error("instructorToken (16자 이상) 필요");
@@ -436,6 +439,7 @@ export function createSpotServer({
     return file;
   }
 
+  const gzipCache = new Map(); // etag -> gzipped bytes
   async function serveStatic(request, response, path) {
     const headers = { ...SECURITY_HEADERS, "Cache-Control": "no-cache" };
     if (request.method !== "GET" && request.method !== "HEAD") {
@@ -455,11 +459,33 @@ export function createSpotServer({
     }
     if (file === resolve(staticRoots.spot, "index.html")) data = Buffer.from(withContentBase(data.toString("utf8")));
     if (file === resolve(staticRoots.content, "scenes.json")) data = Buffer.from(JSON.stringify(publicContent(content)));
-    response.writeHead(200, { ...headers, "Content-Type": MIME[extname(file)], "Content-Length": data.length });
+    // Revalidate cheaply (a classroom of phones reloading costs one small 304 each) and compress text.
+    const etag = `"${createHash("sha256").update(data).digest("base64url").slice(0, 27)}"`;
+    const vary = { Vary: "Accept-Encoding", ETag: etag };
+    const match = (request.headers["if-none-match"] ?? "").split(",").map(value => value.trim().replace(/^W\//, ""));
+    if (match.includes(etag)) { response.writeHead(304, { ...headers, ...vary }).end(); return; }
+    const type = MIME[extname(file)];
+    let encoding = null;
+    if (data.length > 1024 && /^(text\/|application\/(javascript|json)|image\/svg)/.test(type) && /\bgzip\b/.test(request.headers["accept-encoding"] ?? "")) {
+      const cached = gzipCache.get(etag);
+      const zipped = cached ?? gzipSync(data);
+      if (!cached) { if (gzipCache.size > 64) gzipCache.clear(); gzipCache.set(etag, zipped); }
+      if (zipped.length < data.length) { data = zipped; encoding = "gzip"; }
+    }
+    response.writeHead(200, { ...headers, ...vary, "Content-Type": type, "Content-Length": data.length, ...(encoding ? { "Content-Encoding": encoding } : {}) });
     response.end(request.method === "HEAD" ? undefined : data);
   }
 
   const server = createServer(async (request, response) => {
+    // Short id to match a user's report with the host log. Sent back as X-Request-Id.
+    const requestId = randomBytes(6).toString("base64url");
+    const startedAt = performance.now();
+    response.setHeader("X-Request-Id", requestId);
+    if (accessLog) response.on("finish", () => {
+      const route = (request.url ?? "/").split("?")[0].replace(/^\/api\/spot\/sessions\/[^/]+/, "/api/spot/sessions/:id");
+      try { accessLog(JSON.stringify({ t: new Date(now()).toISOString(), rid: requestId, method: request.method, route: route.startsWith("/api/") ? route : "static", status: response.statusCode, ms: Math.round(performance.now() - startedAt) })); }
+      catch { /* logging never breaks a request */ }
+    });
     try {
       sweep();
       if (mode === "demo" && !isLoopback(request.socket.remoteAddress)) throw new HttpError(403, "loopback-only");
@@ -479,8 +505,8 @@ export function createSpotServer({
       else await serveStatic(request, response, path);
     } catch (error) {
       const status = error instanceof HttpError ? error.status : 500;
-      const body = error instanceof HttpError ? { error: error.code, ...error.body } : { error: "internal" };
-      if (status === 500) console.error("spot-server error:", error?.message);
+      const body = error instanceof HttpError ? { error: error.code, ...error.body } : { error: "internal", requestId };
+      if (status === 500) console.error(JSON.stringify({ level: "error", rid: requestId, message: String(error?.message ?? error).slice(0, 200) }));
       if (!response.headersSent) {
         response.writeHead(status, { ...SECURITY_HEADERS, "Cache-Control": "no-store", "Content-Type": "application/json; charset=utf-8", Connection: "close" });
         response.end(JSON.stringify(body));
@@ -536,6 +562,7 @@ export async function startApproved(env = process.env, files = loadContentFiles(
   if (typeof access.isTeacher !== "function" || !env.CULTURE_SPOT_ORIGIN) throw new Error("Google 강사 로그인 설정이 필요합니다");
   return createSpotServer({
     ...files, mode: "approved", approved: true, origin: env.CULTURE_SPOT_ORIGIN, storeFile: env.SPOT_STORE_FILE || null,
+    accessLog: env.SPOT_ACCESS_LOG === "1" ? line => console.log(line) : null,
     instructorAuth: request => access.isTeacher(request), teacherRoutes: (request, response, path) => access.handle(request, response, path),
   });
 }

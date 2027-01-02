@@ -535,3 +535,99 @@ test("health answers without details; approved mode adds HSTS; slow clients time
   const redirect = await approved.call("GET", "/teacher", { raw: undefined });
   assert.match(redirect.headers.get("strict-transport-security") ?? "", /max-age/);
 });
+
+test("static files: ETag gives 304 on reload, text is gzipped when asked, images are not", async t => {
+  const { request } = await import("node:http");
+  const { gunzipSync } = await import("node:zlib");
+  const app = await start();
+  t.after(app.close);
+  const get = (path, headers = {}) => new Promise((resolve, reject) => {
+    const { port } = new URL(app.base);
+    const req = request({ host: "127.0.0.1", port, path, headers }, res => {
+      const chunks = [];
+      res.on("data", chunk => chunks.push(chunk));
+      res.on("end", () => resolve({ status: res.statusCode, headers: res.headers, body: Buffer.concat(chunks) }));
+    });
+    req.on("error", reject); req.end();
+  });
+  const first = await get("/spot-ui.mjs");
+  assert.equal(first.status, 200);
+  assert.ok(first.headers.etag);
+  assert.equal(first.headers["content-encoding"], undefined, "no gzip unless asked");
+  const again = await get("/spot-ui.mjs", { "If-None-Match": first.headers.etag });
+  assert.equal(again.status, 304);
+  assert.equal(again.body.length, 0);
+  assert.match(again.headers["content-security-policy"], /default-src 'self'/, "security headers on 304 too");
+  const zipped = await get("/spot-ui.mjs", { "Accept-Encoding": "gzip, br" });
+  assert.equal(zipped.headers["content-encoding"], "gzip");
+  assert.match(zipped.headers.vary, /Accept-Encoding/);
+  assert.ok(zipped.body.length < first.body.length / 2);
+  assert.deepEqual(gunzipSync(zipped.body), first.body);
+  const image = await get("/assets/guide/dori-poses.webp", { "Accept-Encoding": "gzip" });
+  assert.equal(image.status, 200);
+  assert.equal(image.headers["content-encoding"], undefined, "images already compressed");
+  const scenes = await get("/content/scenes.json", { "Accept-Encoding": "gzip" });
+  const publicText = gunzipSync(scenes.body).toString("utf8");
+  assert.ok(!/"interpretation"|"attributeRefs"/.test(publicText), "compressed scenes still hide answers");
+});
+
+test("API fuzz: 1,500 malformed or hostile requests never cause a 500, and the server keeps working", async t => {
+  const app = await start({ joinRateLimit: { max: 100000, windowMs: 60_000 } });
+  t.after(app.close);
+  const { call } = app;
+  const { sessionId, joinCode, instructorKey } = (await createSession(call)).json;
+  const participant = (await call("POST", "/api/spot/join", { body: { joinCode } })).json.participantToken;
+  let seed = 20270102;
+  const rnd = n => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed % n; };
+  const junk = [null, true, 0, -1, 1e309, "", "x".repeat(300), [], {}, { __proto__: { polluted: 1 } }, "__proto__", "constructor", "office-r1", "practice", "explore", "closed", "spot-daily-3", joinCode, ["office-r1"], { regionId: "office-r1" }];
+  const pick = () => junk[rnd(junk.length)];
+  const paths = ["/api/spot/sessions", "/api/spot/join", `/api/spot/sessions/${sessionId}`, `/api/spot/sessions/${sessionId}/state`, `/api/spot/sessions/${sessionId}/phase`,
+    `/api/spot/sessions/${sessionId}/responses`, `/api/spot/sessions/${sessionId}/aggregate?sceneId=%00`, `/api/spot/sessions/${sessionId}/reveal?sceneId=constructor`,
+    `/api/spot/sessions/${sessionId}/close`, "/api/spot/sessions/..%2f..%2fetc", "/api/spot/config", "/api/spot/health", "/api/spot/nope", "/api/", "/content/../server/spot-server.mjs", "/%E0%A4%A"];
+  const methods = ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS", "HEAD"];
+  const tokens = [undefined, instructorKey, participant, "A".repeat(16), "bad token!", "x".repeat(64)];
+  let count = 0;
+  for (let i = 0; i < 1500; i += 1) {
+    const method = methods[rnd(methods.length)];
+    const path = paths[rnd(paths.length)];
+    const token = tokens[rnd(tokens.length)];
+    const shape = rnd(5);
+    const options = { token, headers: {} };
+    if (method !== "GET" && method !== "HEAD") {
+      if (shape === 0) { options.body = {}; options.raw = "{not json"; }
+      else if (shape === 1) { options.body = {}; options.raw = JSON.stringify(pick()); }
+      else if (shape === 2) { options.body = { contentId: pick(), joinCode: pick(), phase: pick(), sceneId: pick(), regionId: pick(), choiceId: pick() }; }
+      else if (shape === 3) { options.body = {}; options.raw = "x".repeat(5000); }
+      else { options.body = { regionId: pick(), choiceId: pick() }; options.headers["Content-Type"] = "text/plain"; }
+    }
+    if (rnd(4) === 0) options.headers["X-Spot-Instructor"] = rnd(2) ? INSTRUCTOR : "wrong";
+    const result = await call(method, path, options);
+    assert.ok(result.status < 500, `${method} ${path} shape ${shape} → ${result.status} ${result.text.slice(0, 80)}`);
+    count += 1;
+  }
+  assert.equal(count, 1500);
+  assert.equal(Object.prototype.polluted, undefined, "no prototype pollution");
+  const health = await call("GET", "/api/spot/health");
+  assert.equal(health.status, 200);
+  const fresh = await createSession(call);
+  assert.equal(fresh.status, 201, "server still creates sessions after the fuzz run");
+});
+
+test("request ids and the optional access log carry no tokens, codes or addresses", async t => {
+  const lines = [];
+  const app = await start({ accessLog: line => lines.push(line) });
+  t.after(app.close);
+  const { sessionId, joinCode, instructorKey } = (await createSession(app.call)).json;
+  const join = await app.call("POST", "/api/spot/join", { body: { joinCode } });
+  assert.match(join.headers.get("x-request-id") ?? "", /^[A-Za-z0-9_-]{8}$/);
+  await app.call("GET", `/api/spot/sessions/${sessionId}/state`, { token: instructorKey });
+  await app.call("GET", "/");
+  await new Promise(resolve => setTimeout(resolve, 20));
+  assert.ok(lines.length >= 4);
+  const all = lines.join("\n");
+  for (const secret of [instructorKey, join.json.participantToken, joinCode, sessionId, "127.0.0.1"]) assert.equal(all.includes(secret), false, `log must not contain ${secret.slice(0, 4)}…`);
+  const entry = JSON.parse(lines.find(line => line.includes("/state")));
+  assert.deepEqual(Object.keys(entry).sort(), ["method", "ms", "rid", "route", "status", "t"]);
+  assert.equal(entry.route, "/api/spot/sessions/:id/state");
+  assert.ok(lines.some(line => JSON.parse(line).route === "static"));
+});
