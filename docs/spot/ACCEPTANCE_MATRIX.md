@@ -1,0 +1,20 @@
+# CULTURE SPOT SP 수용 시험 매트릭스
+
+결과는 2027-01-02 클라우드 작업 공간의 로컬·합성 검증이다. 운영 승인 아님.
+
+| 기준 | 시험 | 결과 |
+| --- | --- | --- |
+| JSON 10원칙/40속성, 역할 4 | tests/spot/engine.test.mjs | 통과 |
+| 3×4 영역, 고유 ID, 좌표 경계, 참조, 판본·검토 필드 | engine.test.mjs, `npm run lint` | 통과 |
+| 미승인 콘텐츠 발행 거부 | engine(requireApproved), server(approved 모드 409) | 통과 |
+| 선택 전 정답 비노출(화면) | dom.test.mjs | 통과 |
+| 선택 전 정답 비노출(데이터) | 정적 scenes.json 직접 열람 | **미충족**(다음 작업) |
+| 12영역 선택·분류·해설·진행·재방문·초기화 | dom.test.mjs | 통과 |
+| 좌표/텍스트 목록 동등 | dom.test.mjs | 통과 |
+| 합성 히트맵 소수·희소·보완 숨김, 원시 선택 비노출 | aggregate.test.mjs, dom.test.mjs | 통과 |
+| 역할·만료·중복·재접속·종료·타인 접근 금지 | server.test.mjs | 통과(모의) |
+| 이전 응답 자동 재송신 0건 | server.test.mjs, 통합 스크립트 | 통과(0건) |
+| 실제 QR 프리뷰 차단 | server(qrAllowed false), dom(#teach 자리 표시) | 통과 |
+| 기존 v0.11 회귀 | tests/engine.test.mjs | 통과 12/12 |
+| 실제 브라우저 E2E(Chrome·WebKit) | – | 건너뜀: 이 환경에서 Chromium 내려받기 차단 |
+| iOS/Android·스크린리더·최후열 QR·5~10→30→100명 | – | 승인 후 별도 |

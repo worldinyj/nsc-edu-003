@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 임시 무장식 배치 — 사용자 승인 그림 전 -->
+<!-- CULTURE SPOT SP · meeting: 가상 장면 자리표시 그림. 실제 시설·설비·로고·인물 없음. 각 영역의 사물은 content/scenes.json 영역 사각형 안에 그림. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" width="1200" height="800" role="img" aria-labelledby="t" font-family="-apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif">
+<title id="t">가상의 회의실. 왼쪽 화이트보드 앞에 진행자가 서 있고, 가운데 탁자 뒤쪽에 손을 반쯤 든 사람이 있고, 오른쪽에 노트북으로 기록하는 사람이 있으며, 탁자 앞쪽에 포스트잇이 붙은 일정표가 있다.</title>
+<rect width="1200" height="800" fill="#f3f0e4"/><rect y="540" width="1200" height="260" fill="#e2d7bd"/><rect y="534" width="1200" height="6" fill="#dccfb1"/>
+<rect x="330" y="420" width="540" height="40" rx="12" fill="#c49a68"/>
+<g id="meeting-r1">
+<rect x="64" y="100" width="236" height="200" rx="8" fill="#ffffff" stroke="#9aa3ab" stroke-width="5"/>
+<line x1="143" y1="110" x2="143" y2="292" stroke="#c7ccd1" stroke-width="3"/>
+<line x1="222" y1="110" x2="222" y2="292" stroke="#c7ccd1" stroke-width="3"/>
+<text x="104" y="138" font-size="20" text-anchor="middle" fill="#1b2e2b" font-weight="700">결정</text>
+<text x="183" y="138" font-size="20" text-anchor="middle" fill="#0b6e69" font-weight="700">근거</text>
+<text x="261" y="132" font-size="16" text-anchor="middle" fill="#1b2e2b" font-weight="700">남은</text>
+<text x="261" y="152" font-size="16" text-anchor="middle" fill="#1b2e2b" font-weight="700">질문</text>
+<rect x="156" y="170" width="54" height="8" fill="#0b6e69"/>
+<rect x="156" y="190" width="44" height="8" fill="#0b6e69"/>
+<rect x="156" y="210" width="50" height="8" fill="#0b6e69"/>
+<g transform="translate(332 428) scale(0.95)">
+<rect x="-20" y="-70" width="16" height="70" rx="7" fill="#4b5563"/>
+<rect x="4" y="-70" width="16" height="70" rx="7" fill="#4b5563"/>
+<rect x="-30" y="-160" width="60" height="100" rx="24" fill="#d99a86"/>
+<circle cx="0" cy="-185" r="26" fill="#c99a74"/>
+<rect x="-80" y="-140" width="60" height="14" rx="7" fill="#d99a86"/>
+<circle cx="-84" cy="-133" r="8" fill="#c99a74"/>
+</g>
+</g>
+<g id="meeting-r2">
+<rect x="470" y="80" width="150" height="90" rx="6" fill="#374151"/>
+<rect x="478" y="88" width="134" height="74" rx="3" fill="#e7f1f4"/>
+<text x="545" y="132" font-size="20" text-anchor="middle" fill="#1b2e2b">다음 안건 ▶</text>
+<g transform="translate(640 380) scale(0.82)">
+<rect x="-20" y="-70" width="16" height="70" rx="7" fill="#4b5563"/>
+<rect x="4" y="-70" width="16" height="70" rx="7" fill="#4b5563"/>
+<rect x="-30" y="-160" width="60" height="100" rx="24" fill="#7fb7c9"/>
+<circle cx="0" cy="-185" r="26" fill="#f1d7bd"/>
+<rect x="22" y="-220" width="14" height="70" rx="7" fill="#7fb7c9" transform="rotate(25 29 -150)"/>
+<circle cx="55" cy="-212" r="9" fill="#f1d7bd"/>
+</g>
+</g>
+<g id="meeting-r3">
+<rect x="830" y="330" width="230" height="16" rx="4" fill="#b08a5e"/>
+<rect x="842" y="346" width="12" height="80" fill="#9a7650"/>
+<rect x="1036" y="346" width="12" height="80" fill="#9a7650"/>
+<rect x="846" y="210" width="190" height="118" rx="8" fill="#374151"/>
+<rect x="856" y="220" width="170" height="98" rx="3" fill="#ffffff"/>
+<text x="941" y="242" font-size="15" text-anchor="middle" fill="#1b2e2b" font-weight="700">미결 사항 · 담당 · 확인 날짜</text>
+<line x1="862" y1="252" x2="1020" y2="252" stroke="#9aa3ab" stroke-width="2"/>
+<line x1="862" y1="276" x2="1020" y2="276" stroke="#d1d5db" stroke-width="2"/>
+<line x1="862" y1="300" x2="1020" y2="300" stroke="#d1d5db" stroke-width="2"/>
+<line x1="925" y1="252" x2="925" y2="314" stroke="#d1d5db" stroke-width="2"/>
+<line x1="975" y1="252" x2="975" y2="314" stroke="#d1d5db" stroke-width="2"/>
+<rect x="868" y="260" width="44" height="8" fill="#0b6e69"/>
+<rect x="934" y="260" width="30" height="8" fill="#0b6e69"/>
+<rect x="820" y="320" width="236" height="12" rx="3" fill="#4b5563"/>
+<g transform="translate(1100 426) scale(0.72)">
+<rect x="-22" y="-12" width="52" height="16" rx="7" fill="#4b5563"/>
+<rect x="-30" y="-108" width="60" height="100" rx="24" fill="#8fa3c9"/>
+<circle cx="0" cy="-133" r="26" fill="#e9c9a8"/>
+</g>
+</g>
+<g id="meeting-r4">
+<rect x="360" y="500" width="480" height="236" rx="14" fill="#c49a68"/>
+<rect x="392" y="520" width="416" height="196" rx="6" fill="#ffffff" stroke="#9aa3ab" stroke-width="3"/>
+<text x="600" y="552" font-size="20" text-anchor="middle" fill="#1b2e2b" font-weight="700">주간 일정표</text>
+<line x1="475" y1="566" x2="475" y2="716" stroke="#d1d5db" stroke-width="2"/><line x1="558" y1="566" x2="558" y2="716" stroke="#d1d5db" stroke-width="2"/><line x1="641" y1="566" x2="641" y2="716" stroke="#d1d5db" stroke-width="2"/><line x1="724" y1="566" x2="724" y2="716" stroke="#d1d5db" stroke-width="2"/>
+<line x1="392" y1="566" x2="808" y2="566" stroke="#9aa3ab" stroke-width="2"/>
+<line x1="392" y1="640" x2="808" y2="640" stroke="#d1d5db" stroke-width="2"/>
+<rect x="404" y="580" width="60" height="10" fill="#9fd3bd"/>
+<rect x="486" y="650" width="60" height="10" fill="#9fd3bd"/>
+<rect x="736" y="582" width="60" height="10" fill="#9fd3bd"/>
+<g transform="rotate(-2 648.0 634.0)">
+<rect x="566" y="586" width="164" height="96" rx="4" fill="#fff3a8" stroke="#d9c76a" stroke-width="2"/>
+<text x="648.0" y="617" font-size="21" text-anchor="middle" fill="#3b3b2f">이번엔</text>
+<text x="648.0" y="644" font-size="21" text-anchor="middle" fill="#3b3b2f">검토 생략?</text>
+</g>
+<circle cx="703" cy="658" r="17" fill="none" stroke="#c2410c" stroke-width="4"/>
+</g>
+</svg>

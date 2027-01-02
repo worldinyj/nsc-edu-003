@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "catalog": [
+    {
+      "contentId": "spot-daily-3",
+      "title": "일상 속 안전문화 찾기",
+      "sceneIds": [
+        "office",
+        "meeting",
+        "learning"
+      ],
+      "contentVersion": "0.12.0-draft.2",
+      "reviewStatus": "draft",
+      "activityMinutes": [
+        2,
+        3
+      ],
+      "fictional": true
+    }
+  ]
+}

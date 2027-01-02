@@ -1,0 +1,28 @@
+# CULTURE SPOT SP 콘텐츠 스키마
+
+게임 입력은 `content/*.json`, 검토 자료는 Markdown으로 분리한다. 검증은 `validateContent()`(엔진)와 `npm run lint`.
+
+## framework.json
+`{frameworkId, version, source, officialTextVerified:false, principles[10]{code,nameKo,nameEn,attributes[]{code,nameKo}}, roles[4]{tag,nameKo}, roleGuidanceStatus}` — PA3 QA4 CO4 LA8 DM3 WE4 CL4 PI4 RC2 WP4 = 40. 사용자 제공 요약 색인이며 공식 정의 원문과 대조 전(`officialTextVerified:false`).
+
+## scenes.json
+```
+{ schemaVersion:1, contentVersion:"0.12.0-draft.2", frameworkRef, notice,
+  scenes[3]: { sceneId, version, title, summary, fictional:true, roleTags[], art, artAlt,
+               reviewStatus: draft|review|approved|retired,
+    regions[4]: { id, number(1..4), shape:{type:"rect", x,y,w,h ∈ [0,1], x+w≤1, y+h≤1},
+                  label, textAlternative,                 ← 선택 전 공개
+                  choices:[practice(안전문화 실천), opportunity(개선 기회)],
+                  interpretation:{primary, alsoReasonable[]}, attributeRefs[],
+                  explanation, practiceAction, reflectionPrompt,
+                  roleScenario:{tag∈roleTags, kind:"fictional-role-scenario", text},
+                  basis: source-fact|educational-inference|fictional-example,
+                  sourceRef, pageRef(원문 사실이면 필수) } } }
+```
+검증 규칙: 3장면·4영역, 장면·영역 ID 고유, 좌표 경계, 속성 참조 존재, 선택지 순서, 해석 값, 역할 태그, 공개 필드(label·textAlternative)에 분류·정답 표현 금지, `requireApproved`이면 approved 아닌 장면 거부.
+
+## catalog.json
+`{schemaVersion, catalog[]{contentId, title, sceneIds, contentVersion, reviewStatus, activityMinutes, fictional}}`
+
+## demo.json
+`{synthetic:true, notice, participants, responses{regionId:{practice,opportunity}}, notes}` — 합성 데이터. 숨김 규칙 확인용 사례(office-r4 희소 칸, meeting-r4 소수 응답) 포함.

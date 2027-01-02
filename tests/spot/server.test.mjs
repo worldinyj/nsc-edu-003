@@ -1,0 +1,336 @@
+// CULTURE SPOT SP · loopback session server (track C).
+// Every participant here is synthetic (test-made tokens on 127.0.0.1). This is a local mock check,
+// not device, classroom or production verification.
+import assert from "node:assert/strict";
+import { request as httpRequest } from "node:http";
+import test from "node:test";
+import { JOIN_ALPHABET, createSpotServer, loadContentFiles, withContentBase } from "../../server/spot-server.mjs";
+
+const files = loadContentFiles();
+const INSTRUCTOR = "test-instructor-token-synthetic-0001";
+const START = Date.parse("2027-01-02T09:00:00Z");
+
+async function start(options = {}) {
+  const clock = { t: START };
+  const server = createSpotServer({ ...files, instructorToken: INSTRUCTOR, now: () => clock.t, ...options });
+  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const call = async (method, path, { body, token, headers = {}, raw } = {}) => {
+    const init = { method, headers: { ...headers } };
+    if (token) init.headers.Authorization = `Bearer ${token}`;
+    if (body !== undefined) {
+      init.body = raw ?? JSON.stringify(body);
+      init.headers["Content-Type"] ??= "application/json";
+    }
+    const response = await fetch(base + path, init);
+    const text = await response.text();
+    let json = null;
+    try { json = text ? JSON.parse(text) : null; } catch { json = null; }
+    return { status: response.status, headers: response.headers, json, text };
+  };
+  const close = () => new Promise(resolve => { server.closeAllConnections(); server.close(resolve); });
+  return { server, clock, base, call, close };
+}
+
+// Raw request so "../" is not normalised away by fetch.
+function rawGet(base, path) {
+  const { port } = new URL(base);
+  return new Promise((resolve, reject) => {
+    const req = httpRequest({ host: "127.0.0.1", port, path, method: "GET" }, res => {
+      const chunks = [];
+      res.on("data", chunk => chunks.push(chunk));
+      res.on("end", () => resolve({ status: res.statusCode, body: Buffer.concat(chunks).toString("utf8"), headers: res.headers }));
+    });
+    req.on("error", reject);
+    req.end();
+  });
+}
+
+async function createSession(call, contentId = "spot-daily-3") {
+  return call("POST", "/api/spot/sessions", { body: { contentId }, headers: { "X-Spot-Instructor": INSTRUCTOR } });
+}
+
+test("전체 흐름: 세션 생성→참가→탐색→제출→중복 409→공개→프로젝터 집계 (합성 참가자 8명)", async t => {
+  const app = await start();
+  t.after(app.close);
+  const { call } = app;
+
+  const denied = await call("POST", "/api/spot/sessions", { body: { contentId: "spot-daily-3" }, headers: { "X-Spot-Instructor": "wrong-token-wrong-token" } });
+  assert.equal(denied.status, 401);
+
+  const created = await createSession(call);
+  assert.equal(created.status, 201);
+  const { sessionId, joinCode, instructorKey, projectorKey, expiresAt } = created.json;
+  assert.match(joinCode, new RegExp(`^[${JOIN_ALPHABET}]{6}$`));
+  assert.doesNotMatch(joinCode, /[0O1IL]/);
+  assert.equal(Buffer.from(instructorKey, "base64url").length, 16);
+  assert.equal(Buffer.from(projectorKey, "base64url").length, 16);
+  assert.equal(expiresAt, new Date(START + 120 * 60_000).toISOString());
+
+  const synthetic = [];
+  for (let i = 0; i < 8; i += 1) {
+    const joined = await call("POST", "/api/spot/join", { body: { joinCode: joinCode.toLowerCase() } });
+    assert.equal(joined.status, 200);
+    assert.deepEqual(joined.json.submitted, {});
+    assert.equal(joined.json.phase, "lobby");
+    assert.equal(joined.json.contentId, "spot-daily-3");
+    synthetic.push(joined.json.participantToken);
+  }
+  assert.equal(new Set(synthetic).size, 8);
+
+  const early = await call("POST", `/api/spot/sessions/${sessionId}/responses`, { token: synthetic[0], body: { regionId: "office-r1", choiceId: "practice" } });
+  assert.equal(early.status, 409);
+  assert.equal(early.json.phase, "lobby");
+
+  const instructorState = await call("GET", `/api/spot/sessions/${sessionId}/state`, { token: instructorKey });
+  assert.deepEqual(instructorState.json, { phase: "lobby", sceneId: "office", participants: 8 });
+  const projectorState = await call("GET", `/api/spot/sessions/${sessionId}/state`, { token: projectorKey });
+  assert.deepEqual(projectorState.json, { phase: "lobby", sceneId: "office" });
+
+  const notInstructor = await call("POST", `/api/spot/sessions/${sessionId}/phase`, { token: synthetic[0], body: { phase: "explore" } });
+  assert.equal(notInstructor.status, 403);
+  const explore = await call("POST", `/api/spot/sessions/${sessionId}/phase`, { token: instructorKey, body: { phase: "explore", sceneId: "office" } });
+  assert.equal(explore.status, 200);
+  assert.equal(explore.json.phase, "explore");
+
+  // Synthetic pattern: office-r1 7 practice / 1 opportunity (rare cell), office-r4 5/3 (shown), office-r2 only 6 answer.
+  const plan = { "office-r1": i => (i === 0 ? "opportunity" : "practice"), "office-r4": i => (i < 5 ? "practice" : "opportunity"), "office-r2": i => (i < 6 ? "opportunity" : null) };
+  for (const [regionId, pick] of Object.entries(plan)) {
+    for (let i = 0; i < synthetic.length; i += 1) {
+      const choiceId = pick(i);
+      if (!choiceId) continue;
+      const posted = await call("POST", `/api/spot/sessions/${sessionId}/responses`, { token: synthetic[i], body: { regionId, choiceId } });
+      assert.equal(posted.status, 201);
+      assert.deepEqual(posted.json, { regionId, choiceId });
+    }
+  }
+  const duplicate = await call("POST", `/api/spot/sessions/${sessionId}/responses`, { token: synthetic[0], body: { regionId: "office-r1", choiceId: "practice" } });
+  assert.equal(duplicate.status, 409);
+  assert.deepEqual({ regionId: duplicate.json.regionId, choiceId: duplicate.json.choiceId }, { regionId: "office-r1", choiceId: "opportunity" });
+
+  const badRegion = await call("POST", `/api/spot/sessions/${sessionId}/responses`, { token: synthetic[1], body: { regionId: "elsewhere-r1", choiceId: "practice" } });
+  assert.equal(badRegion.status, 400);
+  const badChoice = await call("POST", `/api/spot/sessions/${sessionId}/responses`, { token: synthetic[1], body: { regionId: "meeting-r1", choiceId: "correct" } });
+  assert.equal(badChoice.status, 400);
+
+  const before = await call("GET", `/api/spot/sessions/${sessionId}/aggregate`, { token: projectorKey });
+  assert.equal(before.status, 403);
+  const participantAggregate = await call("GET", `/api/spot/sessions/${sessionId}/aggregate`, { token: synthetic[2] });
+  assert.equal(participantAggregate.status, 403);
+
+  const instructorView = await call("GET", `/api/spot/sessions/${sessionId}/aggregate`, { token: instructorKey });
+  assert.equal(instructorView.status, 200);
+  assert.equal(Object.keys(instructorView.json.regions).length, 12);
+
+  await call("POST", `/api/spot/sessions/${sessionId}/phase`, { token: instructorKey, body: { phase: "reveal" } });
+  const projector = await call("GET", `/api/spot/sessions/${sessionId}/aggregate`, { token: projectorKey });
+  assert.equal(projector.status, 200);
+  assert.equal(projector.json.participants, 8);
+  assert.deepEqual(Object.keys(projector.json.regions), ["office-r1", "office-r2", "office-r3", "office-r4"]);
+  assert.deepEqual(projector.json.regions["office-r4"], { shown: true, total: 8, practice: 5, opportunity: 3 });
+  assert.deepEqual(projector.json.regions["office-r1"], { shown: false, reason: "rare-cell" });
+  assert.deepEqual(projector.json.regions["office-r2"], { shown: false, reason: "complement" });
+  assert.deepEqual(projector.json.regions["office-r3"], { shown: false, reason: "sparse-region" });
+  assert.equal(JSON.stringify(projector.json).includes(synthetic[0]), false);
+
+  const afterReveal = await call("POST", `/api/spot/sessions/${sessionId}/responses`, { token: synthetic[7], body: { regionId: "office-r3", choiceId: "practice" } });
+  assert.equal(afterReveal.status, 409);
+
+  const unknownScene = await call("POST", `/api/spot/sessions/${sessionId}/phase`, { token: instructorKey, body: { phase: "explore", sceneId: "plant-floor" } });
+  assert.equal(unknownScene.status, 400);
+});
+
+test("재접속: join/state가 제출 내역을 돌려주고 서버는 추가 응답 POST를 0건 받는다", async t => {
+  const app = await start();
+  t.after(app.close);
+  const { call, server } = app;
+  const { sessionId, joinCode, instructorKey } = (await createSession(call)).json;
+  const first = (await call("POST", "/api/spot/join", { body: { joinCode } })).json;
+  await call("POST", `/api/spot/sessions/${sessionId}/phase`, { token: instructorKey, body: { phase: "explore" } });
+  await call("POST", `/api/spot/sessions/${sessionId}/responses`, { token: first.participantToken, body: { regionId: "office-r2", choiceId: "opportunity" } });
+  const postsBefore = server.spotStats().responsePosts;
+
+  const rejoined = await call("POST", "/api/spot/join", { token: first.participantToken, body: { joinCode } });
+  assert.equal(rejoined.status, 200);
+  assert.equal(rejoined.json.participantToken, first.participantToken);
+  assert.deepEqual(rejoined.json.submitted, { "office-r2": "opportunity" });
+  assert.equal(rejoined.json.phase, "explore");
+  const state = await call("GET", `/api/spot/sessions/${sessionId}/state`, { token: first.participantToken });
+  assert.deepEqual(state.json, { phase: "explore", sceneId: "office", submitted: { "office-r2": "opportunity" } });
+  assert.equal("participants" in state.json, false);
+
+  assert.equal(server.spotStats().responsePosts - postsBefore, 0, "reconnect must not re-send responses");
+  assert.equal((await call("GET", `/api/spot/sessions/${sessionId}/state`, { token: instructorKey })).json.participants, 1);
+});
+
+test("다른 세션 토큰은 403, 토큰 없음·위조는 401", async t => {
+  const app = await start();
+  t.after(app.close);
+  const { call } = app;
+  const a = (await createSession(call)).json;
+  const b = (await createSession(call)).json;
+  assert.notEqual(a.joinCode, b.joinCode);
+  const inA = (await call("POST", "/api/spot/join", { body: { joinCode: a.joinCode } })).json;
+  await call("POST", `/api/spot/sessions/${b.sessionId}/phase`, { token: b.instructorKey, body: { phase: "explore" } });
+  const cross = await call("POST", `/api/spot/sessions/${b.sessionId}/responses`, { token: inA.participantToken, body: { regionId: "office-r1", choiceId: "practice" } });
+  assert.equal(cross.status, 403);
+  assert.equal((await call("GET", `/api/spot/sessions/${b.sessionId}/state`, { token: a.instructorKey })).status, 403);
+  assert.equal((await call("GET", `/api/spot/sessions/${b.sessionId}/aggregate`, { token: a.projectorKey })).status, 403);
+  assert.equal((await call("DELETE", `/api/spot/sessions/${b.sessionId}`, { token: a.instructorKey })).status, 403);
+  assert.equal((await call("GET", `/api/spot/sessions/${b.sessionId}/state`)).status, 401);
+  assert.equal((await call("GET", `/api/spot/sessions/${b.sessionId}/state`, { token: "AAAAAAAAAAAAAAAAAAAAAA" })).status, 401);
+  // Cross-session rejoin with a foreign token issues a fresh token instead of adopting the other session's one.
+  const rejoin = await call("POST", "/api/spot/join", { token: inA.participantToken, body: { joinCode: b.joinCode } });
+  assert.notEqual(rejoin.json.participantToken, inA.participantToken);
+  assert.equal((await call("GET", "/api/spot/join")).status, 405);
+  assert.equal((await call("POST", "/api/spot/join", { body: { joinCode: "ZZZZZZ" } })).status, 404);
+});
+
+test("종료는 제출과 참가를 막고, 삭제 후 세션은 404", async t => {
+  const app = await start();
+  t.after(app.close);
+  const { call } = app;
+  const { sessionId, joinCode, instructorKey, projectorKey } = (await createSession(call)).json;
+  const p = (await call("POST", "/api/spot/join", { body: { joinCode } })).json;
+  await call("POST", `/api/spot/sessions/${sessionId}/phase`, { token: instructorKey, body: { phase: "explore" } });
+  const closed = await call("POST", `/api/spot/sessions/${sessionId}/close`, { token: instructorKey });
+  assert.equal(closed.status, 200);
+  assert.equal(closed.json.phase, "closed");
+  const blocked = await call("POST", `/api/spot/sessions/${sessionId}/responses`, { token: p.participantToken, body: { regionId: "office-r1", choiceId: "practice" } });
+  assert.equal(blocked.status, 409);
+  assert.equal(blocked.json.phase, "closed");
+  assert.equal((await call("POST", "/api/spot/join", { body: { joinCode } })).status, 409);
+  assert.equal((await call("POST", `/api/spot/sessions/${sessionId}/phase`, { token: instructorKey, body: { phase: "explore" } })).status, 409);
+  assert.equal((await call("GET", `/api/spot/sessions/${sessionId}/aggregate`, { token: projectorKey })).status, 403);
+
+  assert.equal((await call("DELETE", `/api/spot/sessions/${sessionId}`, { token: p.participantToken })).status, 403);
+  const removed = await call("DELETE", `/api/spot/sessions/${sessionId}`, { token: instructorKey });
+  assert.equal(removed.status, 204);
+  for (const token of [instructorKey, projectorKey, p.participantToken]) {
+    assert.equal((await call("GET", `/api/spot/sessions/${sessionId}/state`, { token })).status, 404);
+  }
+  assert.equal((await call("GET", `/api/spot/sessions/${sessionId}/aggregate`, { token: instructorKey })).status, 404);
+  assert.equal((await call("POST", "/api/spot/join", { body: { joinCode } })).status, 404);
+  assert.equal(app.server.spotStats().sessions, 0);
+});
+
+test("보존 시간이 지나면 세션을 삭제한다 (주입 시계)", async t => {
+  const app = await start({ retentionMinutes: 30 });
+  t.after(app.close);
+  const { call, clock, server } = app;
+  const { sessionId, joinCode, instructorKey } = (await createSession(call)).json;
+  clock.t = START + 29 * 60_000;
+  assert.equal((await call("GET", `/api/spot/sessions/${sessionId}/state`, { token: instructorKey })).status, 200);
+  clock.t = START + 30 * 60_000;
+  server.spotSweep();
+  assert.equal(server.spotStats().sessions, 0);
+  assert.equal((await call("GET", `/api/spot/sessions/${sessionId}/state`, { token: instructorKey })).status, 404);
+  assert.equal((await call("POST", "/api/spot/join", { body: { joinCode } })).status, 404);
+});
+
+test("참가 시도는 주소별 분당 20회로 제한하고 창이 지나면 기록을 버린다", async t => {
+  const app = await start();
+  t.after(app.close);
+  const { call, clock, server } = app;
+  for (let i = 0; i < 20; i += 1) assert.equal((await call("POST", "/api/spot/join", { body: { joinCode: "ZZZZZZ" } })).status, 404);
+  assert.equal((await call("POST", "/api/spot/join", { body: { joinCode: "ZZZZZZ" } })).status, 429);
+  assert.equal(server.spotStats().joinWindows, 1);
+  clock.t = START + 61_000;
+  server.spotSweep();
+  assert.equal(server.spotStats().joinWindows, 0);
+  assert.equal((await call("POST", "/api/spot/join", { body: { joinCode: "ZZZZZZ" } })).status, 404);
+});
+
+test("모의 모드 설정은 qrAllowed=false, 승인 모드는 draft 콘텐츠로 세션을 만들 수 없다(409)", async t => {
+  const demo = await start();
+  t.after(demo.close);
+  const config = await demo.call("GET", "/api/spot/config");
+  assert.equal(config.status, 200);
+  assert.deepEqual(config.json, { mode: "demo", approved: false, qrAllowed: false, contentVersion: files.content.contentVersion, reviewNotice: files.content.notice });
+
+  const approvedFlagOnly = await start({ mode: "demo", approved: true });
+  t.after(approvedFlagOnly.close);
+  assert.equal((await approvedFlagOnly.call("GET", "/api/spot/config")).json.qrAllowed, false);
+
+  const approvedDraft = await start({ mode: "approved", approved: true });
+  t.after(approvedDraft.close);
+  assert.equal((await approvedDraft.call("GET", "/api/spot/config")).json.qrAllowed, true);
+  assert.equal((await createSession(approvedDraft.call)).status, 409);
+
+  const unapprovedEnv = await start({ mode: "approved", approved: false });
+  t.after(unapprovedEnv.close);
+  assert.equal((await unapprovedEnv.call("GET", "/api/spot/config")).json.qrAllowed, false);
+  assert.equal((await createSession(unapprovedEnv.call)).status, 409);
+
+  // Synthetic fully-approved copy: only then may an approved-mode session be created.
+  const content = structuredClone(files.content);
+  content.scenes.forEach(scene => { scene.reviewStatus = "approved"; });
+  const catalog = structuredClone(files.catalog);
+  catalog.catalog.forEach(entry => { entry.reviewStatus = "approved"; });
+  const approvedCopy = await start({ mode: "approved", approved: true, content, catalog });
+  t.after(approvedCopy.close);
+  assert.equal((await createSession(approvedCopy.call)).status, 201);
+  assert.equal((await createSession(approvedCopy.call, "unknown-content")).status, 400);
+});
+
+test("본문 4KB 초과·JSON 아님·배열 본문은 거부한다", async t => {
+  const app = await start();
+  t.after(app.close);
+  const { call } = app;
+  const big = await call("POST", "/api/spot/join", { body: {}, raw: JSON.stringify({ joinCode: "A".repeat(5000) }) });
+  assert.equal(big.status, 413);
+  const text = await call("POST", "/api/spot/join", { body: {}, raw: "joinCode=ABCDEF", headers: { "Content-Type": "text/plain" } });
+  assert.equal(text.status, 415);
+  const broken = await call("POST", "/api/spot/join", { body: {}, raw: "{joinCode:" });
+  assert.equal(broken.status, 400);
+  const array = await call("POST", "/api/spot/join", { body: {}, raw: "[]" });
+  assert.equal(array.status, 400);
+  assert.throws(() => createSpotServer({ ...files, instructorToken: "short" }));
+  const faulty = structuredClone(files.content);
+  faulty.scenes[0].regions[0].attributeRefs = ["XX1"];
+  assert.throws(() => createSpotServer({ ...files, content: faulty, instructorToken: INSTRUCTOR }), /콘텐츠 검증 실패/);
+});
+
+test("정적 제공은 경로 이탈을 막고 content JSON과 안내 그림만 허용한다", async t => {
+  const app = await start();
+  t.after(app.close);
+  const { base, call } = app;
+  for (const path of ["/../server/spot-server.mjs", "/%2e%2e/%2e%2e/package.json", "/content/../package.json", "/content/%2e%2e%2fpackage.json",
+    "/assets/guide/../../../server/spot-server.mjs", "/..%5c..%5cpackage.json", "/.git/HEAD", "/content/sub/x.json", "/%00index.html", "/spot-engine.mjs%00.html"]) {
+    const res = await rawGet(base, path);
+    assert.equal(res.status, 404, path);
+    assert.doesNotMatch(res.body, /createSpotServer|"name": "culture-spot"/);
+  }
+  const engine = await call("GET", "/spot-engine.mjs");
+  assert.equal(engine.status, 200);
+  assert.match(engine.headers.get("content-type"), /text\/javascript/);
+  const scenes = await call("GET", "/content/scenes.json");
+  assert.equal(scenes.status, 200);
+  assert.equal(scenes.json.contentVersion, files.content.contentVersion);
+  assert.equal((await call("GET", "/content/demo.json")).json.synthetic, true);
+  const guide = await call("GET", "/assets/guide/dori-poses.webp");
+  assert.equal(guide.status, 200);
+  assert.equal(guide.headers.get("content-type"), "image/webp");
+  assert.equal((await call("POST", "/spot-engine.mjs", { body: {} })).status, 405);
+  const index = await call("GET", "/");
+  if (index.status === 200) assert.match(index.text, /data-content-base="\/content\/"/);
+  else assert.equal(index.status, 404); // track B's index.html not present yet
+  assert.equal(withContentBase('<html lang="ko">'), '<html data-content-base="/content/" lang="ko">');
+  assert.equal(withContentBase('<body data-content-base="../../content/">'), '<body data-content-base="/content/">');
+});
+
+test("모든 응답에 보안 헤더, API는 no-store", async t => {
+  const app = await start();
+  t.after(app.close);
+  const { call } = app;
+  for (const path of ["/api/spot/config", "/spot-engine.mjs", "/nope", "/api/spot/sessions/nope/state"]) {
+    const res = await call("GET", path);
+    const csp = res.headers.get("content-security-policy");
+    assert.match(csp, /default-src 'self'/, path);
+    assert.match(csp, /img-src 'self' data:/, path);
+    assert.doesNotMatch(csp, /unsafe-inline|unsafe-eval/, path);
+    assert.equal(res.headers.get("x-content-type-options"), "nosniff", path);
+    assert.equal(res.headers.get("referrer-policy"), "no-referrer", path);
+    if (path.startsWith("/api/")) assert.equal(res.headers.get("cache-control"), "no-store", path);
+  }
+});

@@ -1,0 +1,71 @@
+# CULTURE SPOT SP 트랙 테스트 로그 (트랙 C)
+
+> 이 기록은 **로컬 루프백(127.0.0.1)에서 합성 데이터로 실행한 모의 검증**이다. 실제 iOS/Android 기기, 스크린리더, 교실망, QR 실물 인식, 파일럿 인원, 운영 환경 검증이 아니며 운영 승인을 뜻하지 않는다. 테스트의 모든 참가자·응답은 테스트가 만든 합성 토큰이다. 운영 배포: NO-GO.
+
+- 환경: Linux 클라우드 작업 공간, Node v22.24.0, 외부 의존성 설치 없음(Node 내장 모듈만)
+- 브랜치: `develop/culture-spot-sp` (커밋 전 작업 트리, 커밋은 리드 담당)
+- 콘텐츠: `content/scenes.json` contentVersion `0.12.0-draft.1`, 3장면 모두 `reviewStatus: draft`
+
+## 1. SP 단위·통합 테스트
+
+명령: `node --test tests/spot/engine.test.mjs tests/spot/aggregate.test.mjs tests/spot/server.test.mjs`
+시각(UTC): 2027-01-02T07:53:21Z · 종료 코드 0
+
+| 파일 | 테스트 | 통과 | 실패 | 건너뜀 | todo |
+| --- | --- | --- | --- | --- | --- |
+| engine.test.mjs | 10 | 9 | 0 | 0 | 1 |
+| aggregate.test.mjs | 8 | 8 | 0 | 0 | 0 |
+| server.test.mjs | 10 | 10 | 0 | 0 | 0 |
+| 합계 | 28 | 27 | 0 | 0 | 1 |
+
+todo 1건: 저장값 `{"choices": null}`이면 `loadProgress`가 TypeError를 던진다(`typeof null === "object"` 검사 통과 후 `Object.entries(null)`). 엔진은 리드 소유라 수정하지 않고 todo로 남겨 보고했다.
+
+검증 내용 요약:
+- 엔진: 10원칙·40속성(PA3 QA4 CO4 LA8 DM3 WE4 CL4 PI4 RC2 WP4), 역할 태그 4개, 3장면×4영역·고유 ID 12개·0~1 좌표·알려진 속성·basis/sourceRef/pageRef 필드, requireApproved가 draft 거부, publicScene 비노출 필드, 주입 결함 9종 검출, 선택 고정·재시작·진행률, fit 문구에 정답/점수 표현 없음, 저장·복구 시 미등록 영역·다른 판본 제거, hitRegion.
+- 집계: small-group 전체 숨김(`participants:null`, 숫자 없음), sparse-region, rare-cell, complement, 경계값, 참가자보다 많은 응답 비공개, 숨김 영역 수치 필드 없음, `content/demo.json` 합성 집계(공개 3, 숨김 9: complement 7·rare-cell 2).
+- 서버: 포트 0·주입 시계로 기동. 합성 참가자 8명 전체 흐름(생성→참가→탐색→제출 201→중복 409(기존 선택 반환)→공개→프로젝터 집계), lobby·reveal·closed 제출 거부, 미등록 영역·선택 400, 다른 세션 토큰 403, 토큰 없음/위조 401, 프로젝터 공개 전 403, 교육생 집계 403, 재접속(join·state) 시 제출 내역 복구와 **서버 측 응답 POST 증가 0건**, 종료 후 제출·참가·단계 변경 차단, 삭제 204 후 모든 키 404, 보존 시간 경과 삭제, 참가 시도 분당 20회 제한(429)과 창 경과 후 기록 삭제, demo 모드 `qrAllowed:false`, approved 모드 draft 콘텐츠 세션 409, 합성 승인 사본에서만 201, 4KB 초과 413·JSON 아님 415·깨진 JSON/배열 400, 정적 경로 이탈 10종 404, 보안 헤더(CSP·nosniff·no-referrer)와 API `no-store`.
+
+## 2. SP 린트
+
+명령: `node scripts/spot-lint.mjs`
+시각(UTC): 2027-01-02T07:53:21Z · 종료 코드 0 · 출력 `모듈 8개 구문 검사, JSON 4개, 스타일 검사 8개` → 통과 (실패 0)
+
+## 3. 기존 v0.11 테스트 회귀
+
+명령: `npm test` (`node --test tests/engine.test.mjs`)
+시각(UTC): 2027-01-02T07:53:22Z · 종료 코드 0 · 12 테스트, 통과 12, 실패 0, 건너뜀 0
+
+## 4. CLI 실제 루프백 HTTP 확인
+
+시각(UTC): 2027-01-02T07:52~07:53Z
+
+```
+node server/spot-server.mjs --port <빈 포트>   # 127.0.0.1 고정 바인딩, 강사 토큰은 콘솔에만 출력
+curl -s --noproxy 127.0.0.1 http://127.0.0.1:<포트>/api/spot/config
+curl -s --noproxy 127.0.0.1 -D - http://127.0.0.1:<포트>/
+curl ... -X POST -H "X-Spot-Instructor: <토큰>" -d '{"contentId":"spot-daily-3"}' /api/spot/sessions
+curl ... -X POST -d '{"joinCode":"<코드>"}' /api/spot/join
+curl ... -H "Authorization: Bearer <instructorKey>" /api/spot/sessions/<id>/state
+curl --path-as-is /../package.json, /content/%2e%2e/package.json
+curl /content/scenes.json, /assets/guide/dori-poses.webp
+curl -X DELETE /api/spot/sessions/<id> → 이후 state
+```
+
+결과: config `{"mode":"demo","approved":false,"qrAllowed":false,...}` · `/` 200, CSP·nosniff·no-referrer 헤더, index.html에 `data-content-base="/content/"` 주입 확인 · 세션 생성(참가 코드 6자) · 참가 200(`submitted:{}`) · 강사 state `{"phase":"lobby","sceneId":"office","participants":1}` · 경로 이탈 404/404 · scenes.json 200 JSON, dori-poses.webp 200 image/webp · 삭제 204 후 404. 시작한 서버 프로세스는 PID로 SIGTERM 종료 확인.
+
+## 5. 실행하지 않은 것 (skip / 별도 승인 필요)
+
+- 실제 브라우저 E2E(트랙 B 화면 `spot-ui.mjs`가 이 시점에 없음), Happy DOM 테스트(트랙 B 소유)
+- CLI의 콘텐츠 오류 시 기동 거부: CLI는 고정 경로만 읽으므로 실파일을 바꾸지 않았다. 같은 검증 함수를 쓰는 `createSpotServer`의 거부는 server.test.mjs에서 확인.
+- 비루프백 접속 차단(demo 모드 403): 루프백만 쓰는 환경이라 실측하지 않음.
+- 실제 기기·스크린리더·교실망·QR 실물·5~10→30→100명 물리 파일럿·운영 계정/클라우드: 승인 후 별도 시험.
+
+## 5. 리드 통합 후 재실행 (2027-01-02 UTC 08시대)
+
+- 엔진 `loadProgress`의 `choices:null` 예외 수정, todo 시험을 일반 시험으로 전환. 역할 태그 일치 검증 추가.
+- 콘텐츠 `0.12.0-draft.2`: 독립 검토 반영(속성 조정, 복수 해석 설명, office-r4 문구·역할, 답을 암시하던 "좋은 사례" 표현 제거). 합성 demo.json 조정: 공개 10 · 숨김 2(rare-cell 1, sparse-region 1).
+- `npm test`(v0.11 12개 + SP 엔진·집계·서버·DOM): **52 시험, 통과 52, 실패 0, 건너뜀 0, todo 0**. DOM 시험은 `npm install --no-save --no-package-lock happy-dom`(21.0.4) 설치 상태에서 실행. 미설치 시 DOM 12개는 건너뜀으로 표시된다.
+- `npm run lint`: 모듈 9개, JSON 4개, 스타일 14개 검사 통과.
+- `npm run build`: 기존 운영판 빌드 정상.
+- 실제 루프백 HTTP: `SPOT_INSTRUCTOR_TOKEN=… node server/spot-server.mjs --port 8741` → config(`qrAllowed:false`, draft.2), `/` 200, 세션 생성·6자 코드 발급 확인 후 시작한 프로세스만 종료.
+- 실제 브라우저 E2E: 건너뜀(Chromium 없음·내려받기 차단).

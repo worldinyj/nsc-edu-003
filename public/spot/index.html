@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ko" data-content-base="../../content/" data-api-base="/api/spot">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="일상 장면에서 안전문화 실천과 개선 기회를 찾아보는 그림 탐색 교육 (가상 교육용 초안)">
+  <meta name="theme-color" content="#fbf7ec">
+  <meta name="referrer" content="no-referrer">
+  <title>CULTURE SPOT · 일상 속 안전문화 찾기</title>
+  <link rel="stylesheet" href="./spot.css">
+  <script type="module" src="./spot-ui.mjs"></script>
+</head>
+<body>
+  <a class="skip" href="#spot-main">본문으로 건너뛰기</a>
+  <header class="top">
+    <div class="top-inner">
+      <p class="brand"><span class="brand-dot" aria-hidden="true"></span>CULTURE <span>SPOT</span></p>
+      <nav aria-label="화면 선택">
+        <ul class="nav">
+          <li><a href="#play" data-nav="play">혼자 탐색</a></li>
+          <li><a href="#join" data-nav="join">참가하기</a></li>
+          <li><a href="#teach" data-nav="teach">강사</a></li>
+          <li><a href="#projector" data-nav="projector">프로젝터</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="spot-main" tabindex="-1">
+    <p class="notice" id="spot-notice" hidden></p>
+    <p class="loading" id="spot-loading">장면을 불러오고 있어요.</p>
+
+    <section id="view-play" class="view" aria-labelledby="play-title" hidden></section>
+    <section id="view-join" class="view" aria-labelledby="join-title" hidden></section>
+    <section id="view-teach" class="view" aria-labelledby="teach-title" hidden></section>
+    <section id="view-projector" class="view" aria-labelledby="projector-title" hidden></section>
+
+    <p class="sr-only" id="spot-status" role="status" aria-live="polite"></p>
+  </main>
+
+  <footer class="foot">
+    <p>가상 장면으로 만든 성찰·대화용 교육이에요. 개인 평가나 운영 절차 훈련이 아니에요.</p>
+  </footer>
+</body>
+</html>

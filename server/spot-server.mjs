@@ -1,0 +1,402 @@
+// CULTURE SPOT · SP track loopback session server (track C). Node 22 built-ins only.
+// Mock verification server: in-memory sessions, per-region counts, no device IDs, IPs, names or free text.
+// CLI: node server/spot-server.mjs --port 8740   (binds 127.0.0.1 only)
+
+import { createServer } from "node:http";
+import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
+import { readFile, stat } from "node:fs/promises";
+import { readFileSync } from "node:fs";
+import { extname, resolve, sep } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { CHOICE_IDS, validateContent } from "../public/spot/spot-engine.mjs";
+import { aggregate, regionCountsFromSubmissions } from "../public/spot/spot-aggregate.mjs";
+
+export const JOIN_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // no 0/O/1/I/L
+export const JOIN_CODE_LENGTH = 6;
+export const MAX_BODY_BYTES = 4096;
+export const PHASES = ["lobby", "explore", "reveal", "closed"];
+
+const ROOT = fileURLToPath(new URL("..", import.meta.url));
+const DEFAULT_STATIC = { spot: resolve(ROOT, "public/spot"), guide: resolve(ROOT, "public/assets/guide"), content: resolve(ROOT, "content") };
+const MIME = {
+  ".html": "text/html; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".mjs": "text/javascript; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".svg": "image/svg+xml",
+  ".webp": "image/webp",
+  ".png": "image/png",
+};
+const SECURITY_HEADERS = {
+  "Content-Security-Policy": "default-src 'self'; img-src 'self' data:; script-src 'self'; style-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "no-referrer",
+  "X-Frame-Options": "DENY",
+  "Cross-Origin-Opener-Policy": "same-origin",
+  "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+};
+
+const digest = value => createHash("sha256").update(String(value)).digest();
+const digestHex = value => digest(value).toString("hex");
+const sameSecret = (a, b) => typeof a === "string" && typeof b === "string" && timingSafeEqual(digest(a), digest(b));
+const newToken = () => randomBytes(16).toString("base64url"); // 128-bit
+
+class HttpError extends Error {
+  constructor(status, code, body = {}) { super(code); this.status = status; this.code = code; this.body = body; }
+}
+
+function isLoopback(address = "") {
+  return address === "::1" || address.startsWith("127.") || address.startsWith("::ffff:127.");
+}
+
+export function createSpotServer({
+  content, framework, demo = null, catalog = null, mode = "demo", approved = false, instructorToken,
+  now = Date.now, retentionMinutes = 120, joinRateLimit = { max: 20, windowMs: 60_000 },
+  maxSessions = 50, maxParticipants = 300, minGroup = 5, minCell = 3, staticRoots = DEFAULT_STATIC,
+} = {}) {
+  if (!["demo", "approved"].includes(mode)) throw new Error(`unknown mode ${mode}`);
+  if (typeof instructorToken !== "string" || instructorToken.length < 16) throw new Error("instructorToken (16자 이상) 필요");
+  const contentErrors = validateContent(content, framework);
+  if (contentErrors.length) throw new Error(`콘텐츠 검증 실패: ${contentErrors.join("; ")}`);
+  const approvedErrors = validateContent(content, framework, { requireApproved: true });
+  const contentApproved = approvedErrors.length === 0;
+  const qrAllowed = approved === true && mode === "approved";
+
+  const allSceneIds = content.scenes.map(scene => scene.sceneId);
+  const catalogEntries = (catalog?.catalog ?? [{ contentId: "spot-daily-3", sceneIds: allSceneIds, contentVersion: content.contentVersion }])
+    .filter(entry => entry.contentVersion === content.contentVersion && entry.sceneIds.every(id => allSceneIds.includes(id)));
+
+  const sessions = new Map();     // sessionId -> session
+  const tokens = new Map();       // sha256(token) hex -> { sessionId, role }
+  const joinCodes = new Map();    // joinCode -> sessionId
+  const joinAttempts = new Map(); // salted address hash -> { start, count } (dropped after the window)
+  const addressSalt = randomBytes(16);
+  const stats = { responsePosts: 0, acceptedResponses: 0 };
+  const retentionMs = retentionMinutes * 60_000;
+
+  function removeSession(session) {
+    sessions.delete(session.id);
+    joinCodes.delete(session.joinCode);
+    tokens.delete(session.instructorHash);
+    tokens.delete(session.projectorHash);
+    for (const hash of session.participants.keys()) tokens.delete(hash);
+    session.participants.clear();
+  }
+
+  function sweep() {
+    const t = now();
+    for (const session of sessions.values()) if (t >= session.expiresAt) removeSession(session);
+    for (const [key, entry] of joinAttempts) if (t - entry.start >= joinRateLimit.windowMs) joinAttempts.delete(key);
+  }
+
+  function newJoinCode() {
+    for (let attempt = 0; attempt < 100; attempt += 1) {
+      let code = "";
+      for (let i = 0; i < JOIN_CODE_LENGTH; i += 1) code += JOIN_ALPHABET[randomInt(JOIN_ALPHABET.length)];
+      if (!joinCodes.has(code)) return code;
+    }
+    throw new HttpError(503, "join-code-exhausted");
+  }
+
+  function rateLimitJoin(request) {
+    const key = createHash("sha256").update(addressSalt).update(request.socket.remoteAddress ?? "").digest("hex");
+    const t = now();
+    let entry = joinAttempts.get(key);
+    if (!entry || t - entry.start >= joinRateLimit.windowMs) { entry = { start: t, count: 0 }; joinAttempts.set(key, entry); }
+    entry.count += 1;
+    if (entry.count > joinRateLimit.max) throw new HttpError(429, "too-many-join-attempts", { message: "잠시 후 다시 시도해 주세요." });
+  }
+
+  function bearer(request) {
+    const match = /^Bearer ([A-Za-z0-9_-]{16,64})$/.exec(request.headers.authorization ?? "");
+    return match ? match[1] : null;
+  }
+
+  // Resolves the caller for a session route. 404 when the session is gone, 401 without a known token, 403 across sessions.
+  function authorize(request, sessionId, roles) {
+    const session = sessions.get(sessionId);
+    if (!session) throw new HttpError(404, "session-not-found");
+    const token = bearer(request);
+    const entry = token ? tokens.get(digestHex(token)) : null;
+    if (!entry) throw new HttpError(401, "unauthorized");
+    if (entry.sessionId !== session.id) throw new HttpError(403, "other-session");
+    if (!roles.includes(entry.role)) throw new HttpError(403, "role-not-allowed");
+    return { session, role: entry.role, hash: digestHex(token) };
+  }
+
+  function stateFor(session, role, hash) {
+    const state = { phase: session.phase, sceneId: session.sceneId };
+    if (role === "instructor") state.participants = session.participants.size;
+    if (role === "participant") state.submitted = Object.fromEntries(session.participants.get(hash) ?? []);
+    return state;
+  }
+
+  function sessionAggregate(session, regionIds) {
+    const responses = Object.fromEntries(regionIds.map(id => [id, { ...session.counts[id] }]));
+    return aggregate({ participants: session.participants.size, responses }, { minGroup, minCell });
+  }
+
+  async function readJson(request) {
+    const type = (request.headers["content-type"] ?? "").split(";")[0].trim().toLowerCase();
+    if (type !== "application/json") throw new HttpError(415, "json-required");
+    const declared = Number(request.headers["content-length"] ?? 0);
+    if (declared > MAX_BODY_BYTES) throw new HttpError(413, "body-too-large");
+    const chunks = [];
+    let size = 0;
+    for await (const chunk of request) {
+      size += chunk.length;
+      if (size > MAX_BODY_BYTES) throw new HttpError(413, "body-too-large");
+      chunks.push(chunk);
+    }
+    let body;
+    try { body = JSON.parse(Buffer.concat(chunks).toString("utf8")); } catch { throw new HttpError(400, "invalid-json"); }
+    if (!body || typeof body !== "object" || Array.isArray(body)) throw new HttpError(400, "invalid-json");
+    return body;
+  }
+
+  async function api(request, response, path) {
+    const method = request.method;
+    const send = (status, body) => {
+      const headers = { ...SECURITY_HEADERS, "Cache-Control": "no-store" };
+      if (body === undefined) { response.writeHead(status, headers).end(); return; }
+      response.writeHead(status, { ...headers, "Content-Type": "application/json; charset=utf-8" }).end(JSON.stringify(body));
+    };
+
+    if (path === "/api/spot/config") {
+      if (method !== "GET") throw new HttpError(405, "method-not-allowed");
+      return send(200, { mode, approved: approved === true, qrAllowed, contentVersion: content.contentVersion, reviewNotice: content.notice ?? "" });
+    }
+
+    if (path === "/api/spot/sessions") {
+      if (method !== "POST") throw new HttpError(405, "method-not-allowed");
+      if (!sameSecret(request.headers["x-spot-instructor"], instructorToken)) throw new HttpError(401, "instructor-required");
+      const body = await readJson(request);
+      const entry = catalogEntries.find(item => item.contentId === body.contentId);
+      if (!entry) throw new HttpError(400, "unknown-content");
+      if (mode === "approved" && !(approved === true && contentApproved && entry.reviewStatus !== "draft" && entry.reviewStatus !== "review")) {
+        throw new HttpError(409, "content-not-approved", { message: "승인(approved)된 콘텐츠와 승인 환경에서만 운영 세션을 만들 수 있습니다." });
+      }
+      if (sessions.size >= maxSessions) throw new HttpError(503, "too-many-sessions");
+      const instructorKey = newToken();
+      const projectorKey = newToken();
+      const createdAt = now();
+      const sceneIds = [...entry.sceneIds];
+      const regionIds = content.scenes.filter(scene => sceneIds.includes(scene.sceneId)).flatMap(scene => scene.regions.map(region => region.id));
+      const session = {
+        id: randomBytes(12).toString("base64url"),
+        joinCode: newJoinCode(),
+        contentId: entry.contentId,
+        sceneIds,
+        regionIds: new Set(regionIds),
+        phase: "lobby",
+        sceneId: sceneIds[0],
+        createdAt,
+        expiresAt: createdAt + retentionMs,
+        instructorHash: digestHex(instructorKey),
+        projectorHash: digestHex(projectorKey),
+        participants: new Map(), // sha256(token) -> Map(regionId -> choiceId)
+        counts: regionCountsFromSubmissions([], regionIds),
+      };
+      sessions.set(session.id, session);
+      joinCodes.set(session.joinCode, session.id);
+      tokens.set(session.instructorHash, { sessionId: session.id, role: "instructor" });
+      tokens.set(session.projectorHash, { sessionId: session.id, role: "projector" });
+      return send(201, { sessionId: session.id, joinCode: session.joinCode, instructorKey, projectorKey, expiresAt: new Date(session.expiresAt).toISOString() });
+    }
+
+    if (path === "/api/spot/join") {
+      if (method !== "POST") throw new HttpError(405, "method-not-allowed");
+      rateLimitJoin(request);
+      const body = await readJson(request);
+      const code = typeof body.joinCode === "string" ? body.joinCode.trim().toUpperCase() : "";
+      const session = sessions.get(joinCodes.get(code));
+      if (!session) throw new HttpError(404, "join-code-not-found", { message: "참가 코드를 다시 확인해 주세요." });
+      if (session.phase === "closed") throw new HttpError(409, "session-closed", { phase: "closed" });
+      // Reconnect: an existing participant token of this session keeps its submitted map; nothing is re-sent.
+      let token = bearer(request);
+      let hash = token ? digestHex(token) : null;
+      const known = hash ? tokens.get(hash) : null;
+      if (!(known && known.sessionId === session.id && known.role === "participant")) {
+        if (session.participants.size >= maxParticipants) throw new HttpError(409, "session-full");
+        token = newToken();
+        hash = digestHex(token);
+        session.participants.set(hash, new Map());
+        tokens.set(hash, { sessionId: session.id, role: "participant" });
+      }
+      return send(200, { sessionId: session.id, participantToken: token, contentId: session.contentId, phase: session.phase, submitted: Object.fromEntries(session.participants.get(hash)) });
+    }
+
+    const match = /^\/api\/spot\/sessions\/([A-Za-z0-9_-]{1,64})(?:\/(state|phase|responses|aggregate|close))?$/.exec(path);
+    if (!match) throw new HttpError(404, "not-found");
+    const [, sessionId, action] = match;
+
+    if (!action) {
+      if (method !== "DELETE") throw new HttpError(405, "method-not-allowed");
+      const { session } = authorize(request, sessionId, ["instructor"]);
+      removeSession(session);
+      return send(204);
+    }
+    if (action === "state") {
+      if (method !== "GET") throw new HttpError(405, "method-not-allowed");
+      const { session, role, hash } = authorize(request, sessionId, ["instructor", "participant", "projector"]);
+      return send(200, stateFor(session, role, hash));
+    }
+    if (action === "phase") {
+      if (method !== "POST") throw new HttpError(405, "method-not-allowed");
+      const { session, role, hash } = authorize(request, sessionId, ["instructor"]);
+      const body = await readJson(request);
+      if (session.phase === "closed") throw new HttpError(409, "session-closed", { phase: "closed" });
+      if (!["lobby", "explore", "reveal"].includes(body.phase)) throw new HttpError(400, "invalid-phase");
+      if (body.sceneId !== undefined && !session.sceneIds.includes(body.sceneId)) throw new HttpError(400, "unknown-scene");
+      session.phase = body.phase;
+      if (body.sceneId !== undefined) session.sceneId = body.sceneId;
+      return send(200, stateFor(session, role, hash));
+    }
+    if (action === "responses") {
+      if (method !== "POST") throw new HttpError(405, "method-not-allowed");
+      stats.responsePosts += 1;
+      const { session, hash } = authorize(request, sessionId, ["participant"]);
+      const body = await readJson(request);
+      if (typeof body.regionId !== "string" || !session.regionIds.has(body.regionId)) throw new HttpError(400, "unknown-region");
+      if (!CHOICE_IDS.includes(body.choiceId)) throw new HttpError(400, "invalid-choice");
+      const submitted = session.participants.get(hash);
+      if (submitted.has(body.regionId)) throw new HttpError(409, "already-submitted", { regionId: body.regionId, choiceId: submitted.get(body.regionId) });
+      if (session.phase !== "explore") throw new HttpError(409, "not-accepting", { phase: session.phase });
+      submitted.set(body.regionId, body.choiceId);
+      session.counts[body.regionId][body.choiceId] += 1;
+      stats.acceptedResponses += 1;
+      return send(201, { regionId: body.regionId, choiceId: body.choiceId });
+    }
+    if (action === "aggregate") {
+      if (method !== "GET") throw new HttpError(405, "method-not-allowed");
+      const { session, role } = authorize(request, sessionId, ["instructor", "projector"]);
+      if (role === "projector") {
+        if (session.phase !== "reveal") throw new HttpError(403, "projector-before-reveal");
+        const scene = content.scenes.find(item => item.sceneId === session.sceneId);
+        return send(200, sessionAggregate(session, scene.regions.map(region => region.id)));
+      }
+      const sceneFilter = new URL(request.url, "http://local").searchParams.get("sceneId");
+      const scene = sceneFilter ? content.scenes.find(item => item.sceneId === sceneFilter && session.sceneIds.includes(item.sceneId)) : null;
+      if (sceneFilter && !scene) throw new HttpError(400, "unknown-scene");
+      return send(200, sessionAggregate(session, scene ? scene.regions.map(region => region.id) : [...session.regionIds]));
+    }
+    if (action === "close") {
+      if (method !== "POST") throw new HttpError(405, "method-not-allowed");
+      const { session, role, hash } = authorize(request, sessionId, ["instructor"]);
+      session.phase = "closed";
+      return send(200, stateFor(session, role, hash));
+    }
+    throw new HttpError(404, "not-found");
+  }
+
+  // ---- static files: public/spot at /, guide art at /assets/guide/, content JSON at /content/ ----
+  function staticTarget(path) {
+    let decoded;
+    try { decoded = decodeURIComponent(path); } catch { return null; }
+    if (decoded.includes("\0") || decoded.includes("\\")) return null;
+    const parts = decoded.split("/").filter(Boolean);
+    if (parts.some(part => part === ".." || part === "." || part.startsWith("."))) return null;
+    let root = staticRoots.spot;
+    let rest = parts;
+    if (parts[0] === "content") {
+      if (parts.length !== 2 || extname(parts[1]) !== ".json") return null;
+      root = staticRoots.content; rest = parts.slice(1);
+    } else if (parts[0] === "assets" && parts[1] === "guide") {
+      root = staticRoots.guide; rest = parts.slice(2);
+    }
+    if (!rest.length) rest = ["index.html"];
+    const file = resolve(root, ...rest);
+    if (!file.startsWith(root + sep)) return null;
+    if (!MIME[extname(file)]) return null;
+    return file;
+  }
+
+  async function serveStatic(request, response, path) {
+    const headers = { ...SECURITY_HEADERS, "Cache-Control": "no-cache" };
+    if (request.method !== "GET" && request.method !== "HEAD") {
+      response.writeHead(405, { ...headers, Allow: "GET, HEAD" }).end();
+      return;
+    }
+    const file = staticTarget(path);
+    let data = null;
+    if (file) {
+      try {
+        if ((await stat(file)).isFile()) data = await readFile(file);
+      } catch { data = null; }
+    }
+    if (!data) {
+      response.writeHead(404, { ...headers, "Content-Type": "text/plain; charset=utf-8" }).end("not found");
+      return;
+    }
+    if (file === resolve(staticRoots.spot, "index.html")) data = Buffer.from(withContentBase(data.toString("utf8")));
+    response.writeHead(200, { ...headers, "Content-Type": MIME[extname(file)], "Content-Length": data.length });
+    response.end(request.method === "HEAD" ? undefined : data);
+  }
+
+  const server = createServer(async (request, response) => {
+    try {
+      sweep();
+      if (mode === "demo" && !isLoopback(request.socket.remoteAddress)) throw new HttpError(403, "loopback-only");
+      const path = (request.url ?? "/").split("?")[0];
+      if (path.startsWith("/api/")) await api(request, response, path);
+      else await serveStatic(request, response, path);
+    } catch (error) {
+      const status = error instanceof HttpError ? error.status : 500;
+      const body = error instanceof HttpError ? { error: error.code, ...error.body } : { error: "internal" };
+      if (status === 500) console.error("spot-server error:", error?.message);
+      if (!response.headersSent) {
+        response.writeHead(status, { ...SECURITY_HEADERS, "Cache-Control": "no-store", "Content-Type": "application/json; charset=utf-8", Connection: "close" });
+        response.end(JSON.stringify(body));
+      } else response.destroy();
+      if (status === 413) request.resume();
+    }
+  });
+
+  const timer = setInterval(sweep, 30_000);
+  timer.unref();
+  server.on("close", () => clearInterval(timer));
+  // In-process hooks for tests: counts only, never tokens or choices.
+  server.spotSweep = sweep;
+  server.spotStats = () => ({ ...stats, sessions: sessions.size, joinWindows: joinAttempts.size });
+  return server;
+}
+
+// Serves index.html with data-content-base="/content/" so the UI reads content from this server.
+export function withContentBase(html) {
+  if (/data-content-base="[^"]*"/.test(html)) return html.replace(/data-content-base="[^"]*"/, 'data-content-base="/content/"');
+  return html.replace(/<html\b/i, '<html data-content-base="/content/"');
+}
+
+export function loadContentFiles(dir = DEFAULT_STATIC.content) {
+  const read = name => JSON.parse(readFileSync(resolve(dir, name), "utf8"));
+  return { content: read("scenes.json"), framework: read("framework.json"), catalog: read("catalog.json"), demo: read("demo.json") };
+}
+
+function parsePort(argv) {
+  const at = argv.indexOf("--port");
+  const port = at >= 0 ? Number(argv[at + 1]) : 8740;
+  if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error("--port 값 오류");
+  return port;
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
+  const files = loadContentFiles();
+  const errors = validateContent(files.content, files.framework);
+  if (errors.length) {
+    console.error("콘텐츠 검증 실패, 서버를 시작하지 않습니다:\n- " + errors.join("\n- "));
+    process.exit(1);
+  }
+  const fromEnv = process.env.SPOT_INSTRUCTOR_TOKEN;
+  const instructorToken = fromEnv && fromEnv.length >= 16 ? fromEnv : newToken();
+  const server = createSpotServer({ ...files, mode: "demo", approved: false, instructorToken });
+  server.listen(parsePort(process.argv), "127.0.0.1", () => {
+    const { port } = server.address();
+    console.log(`CULTURE SPOT SP 모의 서버: http://127.0.0.1:${port}/ (루프백 전용, 합성·모의 검증용, 운영 아님)`);
+    if (!fromEnv) console.log(`강사 생성 토큰(X-Spot-Instructor, 이번 실행 한정): ${instructorToken}`);
+    else console.log("강사 생성 토큰: SPOT_INSTRUCTOR_TOKEN 환경변수 값 사용");
+  });
+  const stop = () => { server.close(() => process.exit(0)); server.closeAllConnections(); };
+  process.on("SIGINT", stop);
+  process.on("SIGTERM", stop);
+}

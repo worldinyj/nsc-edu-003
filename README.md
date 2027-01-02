@@ -64,3 +64,17 @@ node scripts/verify-release.mjs http://127.0.0.1:8733/ dist
 ```
 
 교사용 자동 검증은 로컬 테스트 계정 응답으로 실행합니다. 실제 Google 계정의 승인 화면과 리디렉션은 등록된 OAuth 설정으로 별도 확인합니다.
+
+## SP 트랙 개발판 (v0.12 초안, 브랜치 `develop/culture-spot-sp`)
+
+가상 사무·회의·학습 3장면 × 4영역에서 안전문화 실천과 개선 기회를 고르고 10원칙·40속성으로 성찰하는 개발판입니다. 운영판 v0.11 파일은 바꾸지 않았습니다. 콘텐츠는 전부 **가상 교육용 초안(draft)** 이고 운영 배포는 **NO-GO**입니다.
+
+```sh
+npm install --no-save --no-package-lock happy-dom   # DOM 시험용(선택)
+npm test
+npm run lint
+SPOT_INSTRUCTOR_TOKEN=local-only npm run spot:serve  # http://127.0.0.1:8740/ 루프백 모의 서버
+python3 scripts/spot_package.py                        # release/spot/ ZIP과 SHA256
+```
+
+화면: `#play` 혼자 탐색 · `#join` 참가 코드 · `#teach` 강사 · `#projector` 프로젝터. 문서: [PRD](docs/spot/PRD.md) · [TRD](docs/spot/TRD.md) · [UX](docs/spot/UX.md) · [Task List](docs/spot/TASK_LIST.md) · [수용 시험](docs/spot/ACCEPTANCE_MATRIX.md) · [스키마](docs/spot/DATA_SCHEMA.md) · [인터페이스](docs/spot/INTERFACES.md) · [AI Studio 인계](docs/spot/AI_STUDIO_HANDOFF.md) · [시험 로그](docs/spot/TEST_LOG.md)

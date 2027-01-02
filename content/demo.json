@@ -1,0 +1,56 @@
+{
+  "synthetic": true,
+  "notice": "합성 데모 데이터. 실제 교육생 응답이 아닙니다.",
+  "participants": 24,
+  "responses": {
+    "office-r1": {
+      "practice": 18,
+      "opportunity": 6
+    },
+    "office-r2": {
+      "practice": 4,
+      "opportunity": 20
+    },
+    "office-r3": {
+      "practice": 0,
+      "opportunity": 24
+    },
+    "office-r4": {
+      "practice": 1,
+      "opportunity": 19
+    },
+    "meeting-r1": {
+      "practice": 18,
+      "opportunity": 6
+    },
+    "meeting-r2": {
+      "practice": 9,
+      "opportunity": 15
+    },
+    "meeting-r3": {
+      "practice": 21,
+      "opportunity": 0
+    },
+    "meeting-r4": {
+      "practice": 3,
+      "opportunity": 1
+    },
+    "learning-r1": {
+      "practice": 20,
+      "opportunity": 4
+    },
+    "learning-r2": {
+      "practice": 14,
+      "opportunity": 10
+    },
+    "learning-r3": {
+      "practice": 5,
+      "opportunity": 19
+    },
+    "learning-r4": {
+      "practice": 3,
+      "opportunity": 18
+    }
+  },
+  "notes": "office-r4(희소 칸), meeting-r4(응답 영역 소수)는 숨김 규칙 확인용 합성 사례"
+}

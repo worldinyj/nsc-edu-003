@@ -1,0 +1,257 @@
+{
+  "frameworkId": "khnp-safety-culture-10-40",
+  "version": "index-2027-01-02",
+  "source": "사용자 제공 KHNP 모델 코드·명칭 요약 색인(지시문 고정 참조). 정의 원문과 직급별 행동규범 판본을 대신하지 않음",
+  "officialTextVerified": false,
+  "principles": [
+    {
+      "code": "PA",
+      "nameKo": "개인 책임",
+      "nameEn": "Personal Accountability",
+      "attributes": [
+        {
+          "code": "PA1",
+          "nameKo": "규정"
+        },
+        {
+          "code": "PA2",
+          "nameKo": "업무 책임의식"
+        },
+        {
+          "code": "PA3",
+          "nameKo": "팀워크"
+        }
+      ]
+    },
+    {
+      "code": "QA",
+      "nameKo": "의문 제기",
+      "nameEn": "Questioning Attitude",
+      "attributes": [
+        {
+          "code": "QA1",
+          "nameKo": "원자력의 특수성"
+        },
+        {
+          "code": "QA2",
+          "nameKo": "불확실성 확인"
+        },
+        {
+          "code": "QA3",
+          "nameKo": "가정상황 확인"
+        },
+        {
+          "code": "QA4",
+          "nameKo": "자만 방지"
+        }
+      ]
+    },
+    {
+      "code": "CO",
+      "nameKo": "안전 중심 의사소통",
+      "nameEn": "Safety Communication",
+      "attributes": [
+        {
+          "code": "CO1",
+          "nameKo": "업무 소통"
+        },
+        {
+          "code": "CO2",
+          "nameKo": "의사결정 근거"
+        },
+        {
+          "code": "CO3",
+          "nameKo": "투명한 정보 공유"
+        },
+        {
+          "code": "CO4",
+          "nameKo": "방침"
+        }
+      ]
+    },
+    {
+      "code": "LA",
+      "nameKo": "리더의 책임",
+      "nameEn": "Leadership Accountability",
+      "attributes": [
+        {
+          "code": "LA1",
+          "nameKo": "자원"
+        },
+        {
+          "code": "LA2",
+          "nameKo": "현장 순시"
+        },
+        {
+          "code": "LA3",
+          "nameKo": "인센티브, 보상 및 징벌"
+        },
+        {
+          "code": "LA4",
+          "nameKo": "전략적 안전방침"
+        },
+        {
+          "code": "LA5",
+          "nameKo": "변화 관리"
+        },
+        {
+          "code": "LA6",
+          "nameKo": "역할, 책임 및 권한"
+        },
+        {
+          "code": "LA7",
+          "nameKo": "지속적 진단"
+        },
+        {
+          "code": "LA8",
+          "nameKo": "리더의 솔선수범"
+        }
+      ]
+    },
+    {
+      "code": "DM",
+      "nameKo": "의사결정",
+      "nameEn": "Decision Making",
+      "attributes": [
+        {
+          "code": "DM1",
+          "nameKo": "일관적 프로세스"
+        },
+        {
+          "code": "DM2",
+          "nameKo": "보수적 성향"
+        },
+        {
+          "code": "DM3",
+          "nameKo": "의사결정 책임"
+        }
+      ]
+    },
+    {
+      "code": "WE",
+      "nameKo": "신뢰와 존중",
+      "nameEn": "Respectful Work Environment",
+      "attributes": [
+        {
+          "code": "WE1",
+          "nameKo": "분명한 존중"
+        },
+        {
+          "code": "WE2",
+          "nameKo": "의견 존중"
+        },
+        {
+          "code": "WE3",
+          "nameKo": "높은 신뢰"
+        },
+        {
+          "code": "WE4",
+          "nameKo": "갈등 해소"
+        }
+      ]
+    },
+    {
+      "code": "CL",
+      "nameKo": "지속 학습",
+      "nameEn": "Continuous Learning",
+      "attributes": [
+        {
+          "code": "CL1",
+          "nameKo": "운전 경험"
+        },
+        {
+          "code": "CL2",
+          "nameKo": "자체 진단"
+        },
+        {
+          "code": "CL3",
+          "nameKo": "벤치마킹"
+        },
+        {
+          "code": "CL4",
+          "nameKo": "교육 훈련"
+        }
+      ]
+    },
+    {
+      "code": "PI",
+      "nameKo": "문제 확인 및 해결",
+      "nameEn": "Problem Identification and Resolution",
+      "attributes": [
+        {
+          "code": "PI1",
+          "nameKo": "문제 파악"
+        },
+        {
+          "code": "PI2",
+          "nameKo": "문제 평가"
+        },
+        {
+          "code": "PI3",
+          "nameKo": "문제 해결"
+        },
+        {
+          "code": "PI4",
+          "nameKo": "경향 분석"
+        }
+      ]
+    },
+    {
+      "code": "RC",
+      "nameKo": "안전 우려 제기 환경",
+      "nameEn": "Environment for Raising Concerns",
+      "attributes": [
+        {
+          "code": "RC1",
+          "nameKo": "안전중시 업무환경 정책"
+        },
+        {
+          "code": "RC2",
+          "nameKo": "안전건의 프로세스"
+        }
+      ]
+    },
+    {
+      "code": "WP",
+      "nameKo": "작업 프로세스",
+      "nameEn": "Work Processes",
+      "attributes": [
+        {
+          "code": "WP1",
+          "nameKo": "작업 관리"
+        },
+        {
+          "code": "WP2",
+          "nameKo": "설계 여유도"
+        },
+        {
+          "code": "WP3",
+          "nameKo": "문서화"
+        },
+        {
+          "code": "WP4",
+          "nameKo": "절차 준수"
+        }
+      ]
+    }
+  ],
+  "roles": [
+    {
+      "tag": "senior",
+      "nameKo": "고급관리자"
+    },
+    {
+      "tag": "middle",
+      "nameKo": "중간관리자"
+    },
+    {
+      "tag": "junior",
+      "nameKo": "초급관리자"
+    },
+    {
+      "tag": "employee",
+      "nameKo": "종사자"
+    }
+  ],
+  "roleGuidanceStatus": "official-text-not-provided: 역할별 문구는 가상 교육용 역할 시나리오"
+}

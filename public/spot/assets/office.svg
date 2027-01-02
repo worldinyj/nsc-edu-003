@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 임시 무장식 배치 — 사용자 승인 그림 전 -->
+<!-- CULTURE SPOT SP · office: 가상 장면 자리표시 그림. 실제 시설·설비·로고·인물 없음. 각 영역의 사물은 content/scenes.json 영역 사각형 안에 그림. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" width="1200" height="800" role="img" aria-labelledby="t" font-family="-apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif">
+<title id="t">가상의 사무실. 왼쪽 복사기 옆에서 두 사람이 문서를 보고, 가운데 책상에서 한 사람이 모니터 앞에 메모를 붙였고, 오른쪽 벽에는 게시판이 있으며, 아래쪽에는 선 사람과 앉은 사람이 대화한다.</title>
+<rect width="1200" height="800" fill="#f6efdf"/><rect y="560" width="1200" height="240" fill="#e8dcc2"/><rect y="554" width="1200" height="6" fill="#dccfb1"/>
+<g id="office-r1">
+<rect x="64" y="300" width="120" height="128" rx="8" fill="#d4d8dc"/>
+<rect x="64" y="284" width="120" height="22" rx="6" fill="#b9bfc5"/>
+<rect x="84" y="262" width="36" height="26" fill="#fff" stroke="#9aa3ab" stroke-width="2"/>
+<rect x="126" y="262" width="36" height="26" fill="#fff" stroke="#9aa3ab" stroke-width="2"/>
+<rect x="88" y="266" width="12" height="5" fill="#e2a72e"/>
+<rect x="130" y="266" width="12" height="5" fill="#e2a72e"/>
+<g transform="rotate(-3 139.0 158.0)">
+<rect x="64" y="126" width="150" height="64" rx="4" fill="#fff3a8" stroke="#d9c76a" stroke-width="2"/>
+<text x="139.0" y="156" font-size="20" text-anchor="middle" fill="#3b3b2f">개정본</text>
+<text x="139.0" y="182" font-size="20" text-anchor="middle" fill="#3b3b2f">확인 중</text>
+</g>
+<g transform="translate(236 428) scale(0.92)">
+<rect x="-20" y="-70" width="16" height="70" rx="7" fill="#4b5563"/>
+<rect x="4" y="-70" width="16" height="70" rx="7" fill="#4b5563"/>
+<rect x="-30" y="-160" width="60" height="100" rx="24" fill="#7fb7c9"/>
+<circle cx="0" cy="-185" r="26" fill="#e9c9a8"/>
+<rect x="-80" y="-140" width="60" height="14" rx="7" fill="#7fb7c9"/>
+<circle cx="-84" cy="-133" r="8" fill="#e9c9a8"/>
+</g>
+<g transform="translate(318 428) scale(0.92)">
+<rect x="-20" y="-70" width="16" height="70" rx="7" fill="#4b5563"/>
+<rect x="4" y="-70" width="16" height="70" rx="7" fill="#4b5563"/>
+<rect x="-30" y="-160" width="60" height="100" rx="24" fill="#e7b75a"/>
+<circle cx="0" cy="-185" r="26" fill="#c99a74"/>
+</g>
+</g>
+<g id="office-r2">
+<circle cx="492" cy="128" r="30" fill="#fff" stroke="#6b7280" stroke-width="4"/>
+<line x1="492" y1="128" x2="492" y2="108" stroke="#374151" stroke-width="4" stroke-linecap="round"/>
+<line x1="492" y1="128" x2="506" y2="136" stroke="#374151" stroke-width="4" stroke-linecap="round"/>
+<rect x="520" y="150" width="170" height="112" rx="8" fill="#374151"/>
+<rect x="530" y="160" width="150" height="92" rx="4" fill="#cfe7f0"/>
+<rect x="595" y="262" width="20" height="40" fill="#6b7280"/>
+<rect x="460" y="300" width="286" height="18" rx="4" fill="#b08a5e"/>
+<rect x="470" y="318" width="14" height="78" fill="#9a7650"/>
+<rect x="722" y="318" width="14" height="78" fill="#9a7650"/>
+<g transform="rotate(4 666.0 177.0)">
+<rect x="590" y="140" width="152" height="74" rx="4" fill="#fff3a8" stroke="#d9c76a" stroke-width="2"/>
+<text x="666.0" y="168" font-size="18" text-anchor="middle" fill="#3b3b2f">아마 괜찮겠지,</text>
+<text x="666.0" y="192" font-size="18" text-anchor="middle" fill="#3b3b2f">일단 제출</text>
+</g>
+<g transform="translate(660 392) scale(0.62)">
+<rect x="-22" y="-12" width="52" height="16" rx="7" fill="#4b5563"/>
+<rect x="-30" y="-108" width="60" height="100" rx="24" fill="#8fa3c9"/>
+<circle cx="0" cy="-133" r="26" fill="#f1d7bd"/>
+</g>
+</g>
+<g id="office-r3">
+<rect x="860" y="116" width="272" height="230" rx="10" fill="#c9a06a" stroke="#a97f4c" stroke-width="6"/>
+<rect x="882" y="142" width="160" height="130" fill="#fffdf4"/>
+<text x="962" y="176" font-size="22" text-anchor="middle" fill="#1b2e2b" font-weight="700">안전 건의</text>
+<text x="962" y="206" font-size="22" text-anchor="middle" fill="#1b2e2b" font-weight="700">창구</text>
+<rect x="900" y="222" width="120" height="8" fill="#d9d4c4"/>
+<rect x="900" y="240" width="96" height="8" fill="#d9d4c4"/>
+<rect x="1060" y="150" width="56" height="44" fill="#e7f1f4"/>
+<rect x="950" y="200" width="170" height="226" rx="6" fill="#b88a55"/>
+<rect x="950" y="200" width="170" height="30" fill="#a57744"/>
+<rect x="1020" y="200" width="30" height="226" fill="#d8c29c" opacity=".7"/>
+<text x="1035" y="330" font-size="20" text-anchor="middle" fill="#5b3f1f">택배</text>
+</g>
+<g id="office-r4">
+<rect x="396" y="640" width="90" height="16" rx="6" fill="#6b7280"/>
+<rect x="396" y="560" width="16" height="90" rx="6" fill="#6b7280"/>
+<rect x="434" y="656" width="10" height="80" fill="#6b7280"/>
+<g transform="translate(540 744) scale(1.0)">
+<rect x="-20" y="-70" width="16" height="70" rx="7" fill="#4b5563"/>
+<rect x="4" y="-70" width="16" height="70" rx="7" fill="#4b5563"/>
+<rect x="-30" y="-160" width="60" height="100" rx="24" fill="#9cc79a"/>
+<circle cx="0" cy="-185" r="26" fill="#a97b5a"/>
+<rect x="20" y="-140" width="60" height="14" rx="7" fill="#9cc79a"/>
+<circle cx="84" cy="-133" r="8" fill="#a97b5a"/>
+</g>
+<g transform="translate(720 744) scale(0.95)">
+<rect x="-20" y="-70" width="16" height="70" rx="7" fill="#4b5563"/>
+<rect x="4" y="-70" width="16" height="70" rx="7" fill="#4b5563"/>
+<rect x="-30" y="-160" width="60" height="100" rx="24" fill="#c7a2c9"/>
+<circle cx="0" cy="-185" r="26" fill="#e9c9a8"/>
+<rect x="-80" y="-140" width="60" height="14" rx="7" fill="#c7a2c9"/>
+<circle cx="-84" cy="-133" r="8" fill="#e9c9a8"/>
+</g>
+<g transform="rotate(0 630.0 576.0)">
+<rect x="592" y="546" width="76" height="60" rx="4" fill="#ffffff" stroke="#d9c76a" stroke-width="2"/>
+<text x="630.0" y="574" font-size="18" text-anchor="middle" fill="#3b3b2f">메모</text>
+</g>
+</g>
+</svg>

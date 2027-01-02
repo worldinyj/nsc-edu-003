@@ -12,8 +12,10 @@
     "build": "node scripts/build.mjs",
     "prestart": "npm run build",
     "start": "node scripts/serve.mjs",
-    "test": "node --test tests/engine.test.mjs",
-    "release:check": "node scripts/release-gate.mjs"
+    "test": "node --test tests/engine.test.mjs tests/spot/engine.test.mjs tests/spot/aggregate.test.mjs tests/spot/server.test.mjs tests/spot/dom.test.mjs",
+    "release:check": "node scripts/release-gate.mjs",
+    "lint": "node scripts/spot-lint.mjs",
+    "spot:serve": "node server/spot-server.mjs --port 8740"
   },
   "dependencies": {
     "google-auth-library": "^10.9.1"
