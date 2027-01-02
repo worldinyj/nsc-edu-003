@@ -21,6 +21,12 @@
 3. QR: 순백 배경, 4모듈 여백, 장식·글자 겹침 없음, 큰 참가 코드와 함께 표시. 프로젝터에도 표시해 늦게 온 교육생이 들어오게 한다.
 4. 운영 점검: 5~10명 → 30명 → 100명 파일럿, 교실망 측정, 최후열 QR 인식, 실제 iOS/Android·스크린리더.
 
+## 기본안 연결부 (1월 2일 구현, 배포 없음)
+- QR은 새 의존성 없이 `public/spot/spot-qr.mjs`로 그린다. 그래서 표의 "QR 생성기 의존성" 결정은 필요 없어졌다.
+- 서버 `mode:"approved"`는 https origin과 `instructorAuth`가 없으면 시작하지 않고, 로컬 토큰을 받지 않으며, 쓰기는 같은 origin만 받는다.
+- 시작: `SPOT_APPROVED=1 CULTURE_SPOT_ORIGIN=https://… CULTURE_SPOT_GOOGLE_CLIENT_ID=… CULTURE_SPOT_GOOGLE_CLIENT_SECRET=… CULTURE_SPOT_TEACHER_EMAIL=… node server/spot-server.mjs --mode approved` (승인 콘텐츠 필요, 값은 승인 뒤 비밀 설정으로만).
+- 남은 결정: 세션 저장(안 A 메모리 유지 여부), 호스팅 주소와 접근 범위, OAuth 클라이언트와 허용 강사 계정.
+
 ## 지금 상태
 - 로컬 모의 서버와 시험으로 익명 세션·중복 방지·재접속·집계 숨김·종료·삭제·보존을 확인했다.
 - 새 AI Studio 앱에는 정적 미리보기만 올라가 있어 세션·수집·QR이 없다.

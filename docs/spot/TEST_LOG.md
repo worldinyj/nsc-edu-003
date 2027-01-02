@@ -114,3 +114,12 @@ curl -X DELETE /api/spot/sessions/<id> → 이후 state
 - 강사 상태에 현재 장면의 영역별 제출 인원만 더했다. 누가 무엇을 골랐는지는 보내지 않는다(서버 시험으로 확인).
 - 08ccb9c CI: 두 브라우저 72/73. 강사 화면이 제출 인원 변화에 다시 그려지지 않던 문제를 E2E가 찾았고, cd01477에서 고침.
 - cd01477: npm test 57/57, 통합 19/19, lint 통과, **Chromium 73/73, WebKit 73/73**, axe 심각·치명 0(프로젝터 로비 화면 추가).
+
+## 12. 운영 전환 기본안 연결부 (2027-01-02 UTC 10시대)
+
+- QR: `public/spot/spot-qr.mjs`를 새로 짰다(바이트 모드, 오류 정정 M, 버전 1~10, 의존성 없음). 순백 바탕·4모듈 여백·검은 모듈만 그린다. 시험용으로만 설치한 jsQR로 버전 1·2·3·7·10 주소 6개가 모두 원래 주소로 읽혔다. CI도 시험용으로 jsqr를 설치한다(런타임 의존성 아님).
+- 강사·프로젝터 화면은 서버가 qrAllowed일 때만 코드가 든 참가 주소의 QR을 그린다. 모의 서버와 정적 미리보기는 지금처럼 안내문만 보인다.
+- 운영(approved) 모드: https 공개 origin과 강사 로그인 확인 함수가 없으면 서버가 시작하지 않는다. 로컬 `X-Spot-Instructor` 토큰은 거부한다. 쓰기 요청은 같은 origin에서만 받는다. `/teacher/*`는 v0.11 Google 로그인으로 넘기고, 로그인 뒤 `/teacher`는 `/spot/#teach`로 돌려보낸다.
+- v0.11 `scripts/teacher-access.mjs`에 쓰기 없는 `isTeacher` 확인만 더했다. 기존 동작은 그대로다.
+- `startApproved()`는 `SPOT_APPROVED=1`이 없으면 시작을 거부한다. 실제 배포, 계정, 클라우드 자원, 비용은 만들지 않았다.
+- b16d7ec: npm test 63/63, 통합 19/19, lint 통과, v0.11 빌드 OK, **Chromium 73/73, WebKit 73/73**.

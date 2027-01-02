@@ -17,6 +17,7 @@
 | 이전 응답 자동 재송신 0건 | server.test.mjs, 통합 스크립트 | 통과(0건) |
 | 실제 QR 프리뷰 차단 | server(qrAllowed false), dom(#teach 자리 표시) | 통과 |
 | 참가 코드 프로젝터 표시·코드 링크 참가·영역별 제출 인원(선택 비노출) | server(진행 상태 시험), e2e(Chromium·WebKit) | 통과 |
+| 운영 모드: QR 해독, 강사 로그인 필수·로컬 토큰 거부, 같은 출처 쓰기 | qr(구조·jsQR 해독), server(운영 모드 시험), dom(로그인 링크·QR) | 통과(배포 전) |
 | 같은 Wi-Fi 교실 100명 참가(주소당 정상 참가 무제한, 틀린 코드만 분당 60회) | server.test.mjs, load.test.mjs | 통과 |
 | 합성 부하 10→30→100명 | load.test.mjs | 통과(로컬 p95 60·96·252ms, 중복 409, 재송신 0, 30분 유지·120분 삭제) |
 | 기존 v0.11 회귀 | tests/engine.test.mjs | 통과 12/12 |
