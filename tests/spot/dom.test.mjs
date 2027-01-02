@@ -94,7 +94,7 @@ test("3 scenes render, each with 4 numbered hotspots and an equivalent 4-item te
         assert.equal(hotspots[i].dataset.number, String(region.number));
         assert.equal(items[i].dataset.number, String(region.number));
         assert.equal(hotspots[i].querySelector(".hotspot-num").textContent, String(region.number));
-        assert.ok(hotspots[i].getAttribute("aria-label").includes(region.label));
+        assert.ok(hotspots[i].textContent.startsWith(String(region.number)) && hotspots[i].textContent.includes(region.label));
         assert.equal(items[i].querySelector(".region-label").textContent, region.label);
         assert.equal(items[i].querySelector(".region-alt").textContent, region.textAlternative);
         assert.equal(hotspots[i].style.left, `${(region.shape.x * 100).toFixed(3)}%`);

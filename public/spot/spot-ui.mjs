@@ -179,12 +179,13 @@ export async function mount(options = {}) {
       overlay.append(el("button", {
         type: "button", class: `hotspot${status.looked ? " is-looked" : ""}`,
         "data-region": region.id, "data-number": region.number, "aria-pressed": String(selected),
-        "aria-label": `${region.number}번 영역, ${region.label}, ${stateText}`,
         style: { left: pct(s.x), top: pct(s.y), width: pct(s.w), height: pct(s.h) },
         onclick: () => onSelect(region.id),
-      }, el("span", { class: "hotspot-badge", "aria-hidden": "true" },
+      }, el("span", { class: "hotspot-badge" },
+        // The visible number starts the accessible name (WCAG 2.5.3 label in name); the rest is screen-reader text.
         el("span", { class: "hotspot-num", text: String(region.number) }),
-        status.looked ? el("span", { class: "hotspot-check", text: "✓" }) : null)));
+        status.looked ? el("span", { class: "hotspot-check", "aria-hidden": "true", text: "✓" }) : null),
+      el("span", { class: "sr-only", text: `번 영역, ${region.label}, ${stateText}` })));
       list.append(el("li", {}, el("button", {
         type: "button", class: `region-item${status.looked ? " is-looked" : ""}`,
         "data-region": region.id, "data-number": region.number, "aria-pressed": String(selected),

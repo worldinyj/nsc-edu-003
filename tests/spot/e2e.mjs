@@ -59,11 +59,15 @@ async function open(url, options = {}) {
 // Automated accessibility scan (axe-core, WCAG 2 A/AA). Runs via evaluate so page CSP does not block it.
 async function axeCheck(page, label) {
   if (!axeSource) { console.log(`SKIP axe ${label} — axe-core not installed`); return; }
+  const before = problems.length;
   const found = await page.evaluate(async source => {
     if (!window.axe) (0, eval)(source);
     const result = await window.axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] } });
     return result.violations.map(v => ({ id: v.id, impact: v.impact, nodes: v.nodes.length, sample: v.nodes[0]?.target?.join(" ") ?? "" }));
   }, axeSource);
+  // axe injects its own helper stylesheet; WebKit reports that against the page CSP. It is the test tool, not the app.
+  await page.waitForTimeout(200);
+  for (let i = problems.length - 1; i >= before; i--) if (problems[i].includes("Refused to apply a stylesheet")) problems.splice(i, 1);
   const serious = found.filter(v => v.impact === "serious" || v.impact === "critical");
   for (const v of found.filter(v => !serious.includes(v))) console.log(`NOTE axe ${label}: ${v.id} (${v.impact}, ${v.nodes}) ${v.sample}`);
   check(serious.length === 0, `[접근성] ${label} 심각·치명 위반 없음`, serious.map(v => `${v.id}×${v.nodes} ${v.sample}`).join(" | "));
