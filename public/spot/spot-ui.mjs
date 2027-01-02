@@ -318,6 +318,15 @@ export async function mount(options = {}) {
   function renderPlay(focusId) {
     const P = S.play;
     const view = views.play;
+    if (S.content.publicOnly) {
+      // Classroom server: explanations are not sent to browsers before reveal, so solo play is not offered here.
+      view.replaceChildren(el("div", { class: "intro" }, dori("welcome", "intro-dori"),
+        el("div", {}, el("h2", { id: "play-title", tabindex: "-1", text: "수업용 화면이에요" }),
+          el("p", { class: "muted", text: "이 주소에서는 강사가 알려 준 참가 코드로 참여해요. 혼자 탐색은 미리보기 버전에서 할 수 있어요." }),
+          el("p", {}, el("a", { href: "#join", class: "btn btn-primary" }, "참가 코드 입력하기")))));
+      if (focusId) focusLater(focusId);
+      return;
+    }
     const scene = findScene(S.content, P.sceneId) ?? S.content.scenes[0];
     P.sceneId = scene.sceneId;
     const pub = publicScene(scene);
@@ -420,6 +429,19 @@ export async function mount(options = {}) {
     await joinPoll(true);
   }
 
+  // Explanations arrive from the server only once the instructor opens the results (phase reveal).
+  async function joinLoadReveal() {
+    const J = S.join;
+    const scene = joinScene();
+    if (!scene || scene.regions.every(region => region.interpretation)) return;
+    const { status, data } = await api("GET", `/sessions/${encodeURIComponent(J.auth.sessionId)}/reveal?sceneId=${encodeURIComponent(scene.sceneId)}`, { bearer: J.auth.participantToken });
+    if (status !== 200 || !Array.isArray(data?.regions)) return;
+    for (const item of data.regions) {
+      const region = scene.regions.find(r => r.id === item.id);
+      if (region) Object.assign(region, item);
+    }
+  }
+
   async function joinPoll(force = false) {
     const J = S.join;
     if (!J.auth || destroyed) return;
@@ -430,7 +452,8 @@ export async function mount(options = {}) {
       // Restore only from the server. Nothing stored locally is ever re-sent.
       if (data.submitted && typeof data.submitted === "object") J.submitted = { ...data.submitted };
       J.lost = false;
-      const sig = JSON.stringify([J.phase, J.sceneId, J.submitted]);
+      if (J.phase === "reveal") await joinLoadReveal();
+      const sig = JSON.stringify([J.phase, J.sceneId, J.submitted, Boolean(joinScene()?.regions[0]?.interpretation)]);
       if (force || sig !== J.sig) {
         J.sig = sig;
         if (S.view === "join") keepFocus(() => renderJoin());
@@ -539,7 +562,8 @@ export async function mount(options = {}) {
         const region = scene.regions.find(item => item.id === selectedPub.id);
         const submitted = J.submitted[selectedPub.id];
         let body;
-        if (submitted && phase === "reveal") body = [el("p", { class: "region-desc", text: selectedPub.textAlternative }), revealBlock(region, submitted, { prefix: "join", lockedNote: "제출함" })];
+        if (submitted && phase === "reveal" && region.interpretation) body = [el("p", { class: "region-desc", text: selectedPub.textAlternative }), revealBlock(region, submitted, { prefix: "join", lockedNote: "제출함" })];
+        else if (submitted && phase === "reveal") body = [el("p", { class: "region-desc", text: selectedPub.textAlternative }), el("p", { class: "muted", role: "status", text: "해설을 불러오는 중이에요." })];
         else if (submitted) body = [el("p", { class: "region-desc", text: selectedPub.textAlternative }),
           el("p", { class: "chosen" }, el("span", { "aria-hidden": "true", text: "✓ " }), `제출했어요: ${selectedPub.choices.find(c => c.id === submitted)?.label ?? submitted}`),
           el("h4", { id: "join-reveal-title", tabindex: "-1", class: "reveal-title", text: "해설은 강사가 결과를 공개하면 열려요." })];

@@ -74,3 +74,5 @@ JSON API (`/api/spot/...`). 인증 헤더: 강사 `Authorization: Bearer <instru
 - 프로젝터 집계는 reveal 단계의 현재 장면 4영역만, 강사는 전체 또는 `?sceneId=`.
 - CSP `style-src 'self'`: 화면 코드는 `element.style`과 클래스만 쓴다.
 - 수업 모드 교육생 해설은 결과 공개(reveal) 이후 연다. 혼자 탐색(`#play`)은 확정 즉시 연다.
+- `GET /api/spot/sessions/:id/reveal?sceneId=` (2027-01-02 추가): 강사는 언제나, 교육생은 reveal 단계의 현재 장면만 해설 필드(interpretation, attributeRefs, explanation, practiceAction, reflectionPrompt, roleScenario, basis, sourceRef, pageRef)를 받는다.
+- 이 서버가 내보내는 `/content/scenes.json`은 `publicOnly:true`인 공개 필드 판본이다. 해설은 위 API로만 간다. 서버 화면의 `#play`는 참가 코드 안내로 바뀌고, 혼자 탐색은 정적 미리보기 ZIP에서 한다.

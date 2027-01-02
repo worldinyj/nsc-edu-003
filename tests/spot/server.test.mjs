@@ -334,3 +334,35 @@ test("모든 응답에 보안 헤더, API는 no-store", async t => {
     if (path.startsWith("/api/")) assert.equal(res.headers.get("cache-control"), "no-store", path);
   }
 });
+
+test("수업 서버는 정답 없는 scenes.json을 주고, 해설은 결과 공개 단계에만 교육생에게 내려준다", async t => {
+  const app = await start();
+  t.after(app.close);
+  const { call } = app;
+  const served = await call("GET", "/content/scenes.json");
+  assert.equal(served.status, 200);
+  assert.equal(served.json.publicOnly, true);
+  assert.equal(served.json.scenes.length, 3);
+  for (const scene of served.json.scenes) {
+    for (const region of scene.regions) {
+      for (const hidden of ["interpretation", "attributeRefs", "explanation", "practiceAction", "reflectionPrompt", "roleScenario"]) assert.equal(hidden in region, false, `${region.id}.${hidden}`);
+    }
+  }
+  const explanation = files.content.scenes[0].regions[0].explanation;
+  assert.equal(served.text.includes(explanation), false);
+
+  const { sessionId, joinCode, instructorKey } = (await createSession(call)).json;
+  const trainee = (await call("POST", "/api/spot/join", { body: { joinCode } })).json;
+  const reveal = `/api/spot/sessions/${sessionId}/reveal?sceneId=office`;
+  assert.equal((await call("GET", reveal, { token: trainee.participantToken })).status, 403, "lobby");
+  await call("POST", `/api/spot/sessions/${sessionId}/phase`, { token: instructorKey, body: { phase: "explore", sceneId: "office" } });
+  assert.equal((await call("GET", reveal, { token: trainee.participantToken })).status, 403, "explore");
+  assert.equal((await call("GET", reveal, { token: instructorKey })).status, 200, "instructor may preview");
+  await call("POST", `/api/spot/sessions/${sessionId}/phase`, { token: instructorKey, body: { phase: "reveal" } });
+  const opened = await call("GET", reveal, { token: trainee.participantToken });
+  assert.equal(opened.status, 200);
+  assert.equal(opened.json.regions.length, 4);
+  assert.equal(opened.json.regions[0].explanation, explanation);
+  assert.ok(opened.json.regions.every(region => region.interpretation && region.attributeRefs.length));
+  assert.equal((await call("GET", `/api/spot/sessions/${sessionId}/reveal?sceneId=meeting`, { token: trainee.participantToken })).status, 403, "other scene");
+});

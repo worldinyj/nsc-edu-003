@@ -28,5 +28,5 @@
 `validateContent`가 시작 시 오류면 서버 기동 거부. `mode:"approved"` 세션은 모든 장면 approved일 때만. 데모 모드는 `qrAllowed:false`.
 
 ## 알려진 한계
-- `content/scenes.json`이 정적 파일이라 해설 필드를 직접 열어 볼 수 있다. 화면은 확정 전 노출하지 않지만, 수업 모드에서는 서버가 공개 필드만 주고 reveal 때 해설을 내려주도록 바꿔야 한다(다음 작업 P0).
+- 수업 서버는 공개 필드만 담은 scenes.json을 주고, 해설은 reveal 단계에 `/reveal` API로만 준다. 정적 미리보기 ZIP(혼자 탐색용)은 전체 JSON을 담으므로 파일을 직접 열면 해설을 볼 수 있다. 미리보기는 응답을 모으지 않는다.
 - 승인 환경 QR 생성기는 없다(의도적).

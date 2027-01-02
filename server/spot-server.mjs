@@ -8,13 +8,19 @@ import { readFile, stat } from "node:fs/promises";
 import { readFileSync } from "node:fs";
 import { extname, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { CHOICE_IDS, validateContent } from "../public/spot/spot-engine.mjs";
+import { CHOICE_IDS, publicScene, validateContent } from "../public/spot/spot-engine.mjs";
 import { aggregate, regionCountsFromSubmissions } from "../public/spot/spot-aggregate.mjs";
 
 export const JOIN_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // no 0/O/1/I/L
 export const JOIN_CODE_LENGTH = 6;
 export const MAX_BODY_BYTES = 4096;
 export const PHASES = ["lobby", "explore", "reveal", "closed"];
+export const REVEAL_FIELDS = ["interpretation", "attributeRefs", "explanation", "practiceAction", "reflectionPrompt", "roleScenario", "basis", "sourceRef", "pageRef"];
+
+// scenes.json as served to browsers by this server: selection-time fields only, no interpretation or explanation.
+export function publicContent(content) {
+  return { schemaVersion: content.schemaVersion, contentVersion: content.contentVersion, frameworkRef: content.frameworkRef, notice: content.notice, publicOnly: true, scenes: content.scenes.map(publicScene) };
+}
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const DEFAULT_STATIC = { spot: resolve(ROOT, "public/spot"), guide: resolve(ROOT, "public/assets/guide"), content: resolve(ROOT, "content") };
@@ -227,7 +233,7 @@ export function createSpotServer({
       return send(200, { sessionId: session.id, participantToken: token, contentId: session.contentId, phase: session.phase, submitted: Object.fromEntries(session.participants.get(hash)) });
     }
 
-    const match = /^\/api\/spot\/sessions\/([A-Za-z0-9_-]{1,64})(?:\/(state|phase|responses|aggregate|close))?$/.exec(path);
+    const match = /^\/api\/spot\/sessions\/([A-Za-z0-9_-]{1,64})(?:\/(state|phase|responses|aggregate|reveal|close))?$/.exec(path);
     if (!match) throw new HttpError(404, "not-found");
     const [, sessionId, action] = match;
 
@@ -281,6 +287,17 @@ export function createSpotServer({
       if (sceneFilter && !scene) throw new HttpError(400, "unknown-scene");
       return send(200, sessionAggregate(session, scene ? scene.regions.map(region => region.id) : [...session.regionIds]));
     }
+    if (action === "reveal") {
+      if (method !== "GET") throw new HttpError(405, "method-not-allowed");
+      const { session, role } = authorize(request, sessionId, ["instructor", "participant"]);
+      if (role === "participant" && session.phase !== "reveal") throw new HttpError(403, "reveal-before-phase");
+      const sceneId = new URL(request.url, "http://local").searchParams.get("sceneId") ?? session.sceneId;
+      if (role === "participant" && sceneId !== session.sceneId) throw new HttpError(403, "other-scene");
+      const scene = content.scenes.find(item => item.sceneId === sceneId && session.sceneIds.includes(item.sceneId));
+      if (!scene) throw new HttpError(400, "unknown-scene");
+      stats.revealReads = (stats.revealReads ?? 0) + 1;
+      return send(200, { sceneId: scene.sceneId, regions: scene.regions.map(region => ({ id: region.id, ...Object.fromEntries(REVEAL_FIELDS.map(key => [key, region[key]])) })) });
+    }
     if (action === "close") {
       if (method !== "POST") throw new HttpError(405, "method-not-allowed");
       const { session, role, hash } = authorize(request, sessionId, ["instructor"]);
@@ -330,6 +347,7 @@ export function createSpotServer({
       return;
     }
     if (file === resolve(staticRoots.spot, "index.html")) data = Buffer.from(withContentBase(data.toString("utf8")));
+    if (file === resolve(staticRoots.content, "scenes.json")) data = Buffer.from(JSON.stringify(publicContent(content)));
     response.writeHead(200, { ...headers, "Content-Type": MIME[extname(file)], "Content-Length": data.length });
     response.end(request.method === "HEAD" ? undefined : data);
   }

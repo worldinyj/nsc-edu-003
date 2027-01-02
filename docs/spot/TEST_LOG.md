@@ -69,3 +69,10 @@ curl -X DELETE /api/spot/sessions/<id> → 이후 state
 - `npm run build`: 기존 운영판 빌드 정상.
 - 실제 루프백 HTTP: `SPOT_INSTRUCTOR_TOKEN=… node server/spot-server.mjs --port 8741` → config(`qrAllowed:false`, draft.2), `/` 200, 세션 생성·6자 코드 발급 확인 후 시작한 프로세스만 종료.
 - 실제 브라우저 E2E: 건너뜀(Chromium 없음·내려받기 차단).
+
+## 6. 수업 서버 해설 비노출 (2027-01-02 UTC 08시 20분대)
+
+- 서버가 `/content/scenes.json`을 공개 필드 판본(`publicOnly:true`)으로 주고, `GET /api/spot/sessions/:id/reveal`로 reveal 단계에만 교육생에게 해설을 준다.
+- `npm test`: **53 시험, 통과 53, 실패 0, 건너뜀 0** (server.test.mjs에 비노출·reveal 권한 시험 1개 추가).
+- `npm run test:integration`(happy-dom으로 화면을 실제 루프백 서버에 연결, 합성 참가자 6명): **PASS 19, FAIL 0**. 결과 공개 후 교육생 화면에 해설 표시, 재접속 시 재송신 0건 포함.
+- `npm run lint` 통과. 실제 브라우저 E2E는 여전히 건너뜀(Chromium 없음).

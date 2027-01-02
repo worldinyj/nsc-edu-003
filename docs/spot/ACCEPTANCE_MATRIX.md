@@ -8,7 +8,8 @@
 | 3×4 영역, 고유 ID, 좌표 경계, 참조, 판본·검토 필드 | engine.test.mjs, `npm run lint` | 통과 |
 | 미승인 콘텐츠 발행 거부 | engine(requireApproved), server(approved 모드 409) | 통과 |
 | 선택 전 정답 비노출(화면) | dom.test.mjs | 통과 |
-| 선택 전 정답 비노출(데이터) | 정적 scenes.json 직접 열람 | **미충족**(다음 작업) |
+| 선택 전 정답 비노출(데이터) | server.test.mjs(공개 판본 scenes.json, reveal 단계 전 403) | 통과(수업 서버). 정적 미리보기는 전체 JSON 포함 |
+| 강사·교육생·프로젝터 화면과 실제 서버 연동 | tests/spot/ui-server-integration.mjs | 통과 19/19 |
 | 12영역 선택·분류·해설·진행·재방문·초기화 | dom.test.mjs | 통과 |
 | 좌표/텍스트 목록 동등 | dom.test.mjs | 통과 |
 | 합성 히트맵 소수·희소·보완 숨김, 원시 선택 비노출 | aggregate.test.mjs, dom.test.mjs | 통과 |
