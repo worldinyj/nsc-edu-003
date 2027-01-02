@@ -17,6 +17,9 @@ try { happy = await import("happy-dom"); } catch { skipReason = "happy-dom이 �
 const read = async rel => readFile(new URL(rel, ROOT), "utf8");
 const scenes = JSON.parse(await read("content/scenes.json"));
 const framework = JSON.parse(await read("content/framework.json"));
+const catalog = JSON.parse(await read("content/catalog.json"));
+const setScenesOf = contentId => catalog.catalog.find(entry => entry.contentId === contentId).sceneIds.map(id => scenes.scenes.find(scene => scene.sceneId === id));
+const DAILY = setScenesOf("spot-daily-3");
 const html = await read("public/spot/index.html");
 const { mount } = await import(new URL("spot-ui.mjs", SPOT).href);
 let aggregate = null;
@@ -74,14 +77,14 @@ const revealWords = () => {
 const ATTR_CODE = /\b(PA|QA|CO|LA|DM|WE|CL|PI|RC|WP)[1-8]\b/;
 const serverConfig = { mode: "demo", approved: false, qrAllowed: false, contentVersion: scenes.contentVersion, reviewNotice: scenes.notice };
 
-test("3 scenes render, each with 4 numbered hotspots and an equivalent 4-item text list", { skip: !happy && skipReason }, async () => {
+test("the default set's 3 scenes render, each with 4 numbered hotspots and an equivalent 4-item text list", { skip: !happy && skipReason }, async () => {
   const t = await setup();
   try {
     const picks = t.$$("#view-play .scene-pick");
-    assert.equal(picks.length, 3);
+    assert.deepEqual(picks.map(pick => pick.dataset.scene), DAILY.map(scene => scene.sceneId));
     assert.ok(t.$("#spot-notice") && !t.$("#spot-notice").hidden, "review notice visible for draft content");
     assert.match(t.$("#spot-notice").textContent, /가상 교육용 초안/);
-    for (const scene of scenes.scenes) {
+    for (const scene of DAILY) {
       t.$(`#view-play .scene-pick[data-scene="${scene.sceneId}"]`).click();
       assert.equal(t.$(`#view-play .scene-pick[data-scene="${scene.sceneId}"]`).getAttribute("aria-pressed"), "true");
       const hotspots = t.$$("#view-play .hotspot");
@@ -185,10 +188,10 @@ test("text-list selection gives the same result as hotspot selection", { skip: !
   assert.ok(runs[0].after.includes("이렇게 볼 수도 있어요"), "alsoReasonable reading is acknowledged");
 });
 
-test("all 12 regions can be explored; scene completion shows celebrating pose; restart needs the inline confirm", { skip: !happy && skipReason }, async () => {
+test("all 12 regions of the set can be explored; scene completion shows celebrating pose; restart needs the inline confirm", { skip: !happy && skipReason }, async () => {
   const t = await setup();
   try {
-    for (const scene of scenes.scenes) {
+    for (const scene of DAILY) {
       t.$(`#view-play .scene-pick[data-scene="${scene.sceneId}"]`).click();
       for (const region of scene.regions) {
         t.$(`#view-play .region-item[data-region="${region.id}"]`).click();
@@ -212,6 +215,72 @@ test("all 12 regions can be explored; scene completion shows celebrating pose; r
     assert.equal(t.$("#play-overall").textContent, "전체 0 / 12 살펴봄");
     assert.deepEqual(JSON.parse(t.win.localStorage.getItem("nsc-edu-003.spot.v1")).choices, {});
   } finally { await t.close(); }
+});
+
+test("set picker: three class sets above the scene buttons; switching shows that set's scenes, its own progress, and keeps choices", { skip: !happy && skipReason }, async () => {
+  const t = await setup();
+  try {
+    const sets = t.$$("#play-sets .set-pick");
+    assert.equal(t.$("#play-sets").getAttribute("role"), "group");
+    assert.ok(t.$("#play-sets").getAttribute("aria-label"));
+    assert.deepEqual(sets.map(button => button.dataset.set), catalog.catalog.map(entry => entry.contentId));
+    assert.deepEqual(sets.map(button => button.querySelector("strong").textContent), ["일상 속 안전문화 찾기", "일터 가까이에서 찾기", "말하기와 듣기에 집중"]);
+    assert.ok(sets.every(button => button.tagName === "BUTTON" && button.getAttribute("type") === "button"));
+    assert.deepEqual(sets.map(button => button.getAttribute("aria-pressed")), ["true", "false", "false"], "first set by default");
+    assert.equal(t.$("#play-title").textContent, "일상 속 안전문화 찾기");
+    // explore one region of the shared scene "meeting" in the first set
+    t.$('#view-play .scene-pick[data-scene="meeting"]').click();
+    t.$('#view-play .region-item[data-region="meeting-r1"]').click();
+    t.$('#play-panel .choice[data-choice="practice"]').click();
+    t.$("#play-confirm").click();
+    assert.equal(t.$("#play-overall").textContent, "전체 1 / 12 살펴봄");
+    assert.match(t.$('#play-set-spot-voice-3 .set-prog').textContent, /^1 \/ 12 살펴봄/, "shared scene counts in the other set too");
+    assert.match(t.$('#play-set-spot-field-3 .set-prog').textContent, /^0 \/ 12 살펴봄/);
+
+    t.$("#play-set-spot-field-3").click();
+    assert.equal(t.doc.activeElement?.id, "play-set-spot-field-3", "focus stays on the pressed set button");
+    assert.equal(t.$("#play-set-spot-field-3").getAttribute("aria-pressed"), "true");
+    assert.equal(t.$("#play-set-spot-daily-3").getAttribute("aria-pressed"), "false");
+    assert.equal(t.$("#play-title").textContent, "일터 가까이에서 찾기");
+    const field = setScenesOf("spot-field-3");
+    assert.deepEqual(t.$$("#view-play .scene-pick").map(pick => pick.dataset.scene), field.map(scene => scene.sceneId));
+    assert.equal(t.$('#view-play .scene-pick[data-scene="handover"]').getAttribute("aria-pressed"), "true", "the set's first scene opens");
+    assert.equal(t.$("#play-overall").textContent, "전체 0 / 12 살펴봄");
+    assert.deepEqual(t.$$("#view-play .hotspot").map(h => h.dataset.region), field[0].regions.map(region => region.id));
+    assert.equal(t.$("#view-play .scene-art").getAttribute("alt"), field[0].artAlt);
+
+    // a new-scene region: nothing about the answer before the choice is confirmed
+    t.$('#view-play .scene-pick[data-scene="workshop"]').click();
+    const workshop = sceneById("workshop");
+    t.$(`#view-play .hotspot[data-region="${workshop.regions[1].id}"]`).click();
+    t.$('#play-panel .choice[data-choice="opportunity"]').click();
+    const body = t.doc.body.innerHTML;
+    for (const word of revealWords()) assert.ok(!body.includes(word), `leak before confirm: ${word}`);
+    assert.doesNotMatch(t.doc.body.textContent, ATTR_CODE);
+    t.$("#play-confirm").click();
+    const reveal = t.$(`#play-panel [data-reveal="${workshop.regions[1].id}"]`);
+    assert.ok(reveal && reveal.textContent.includes(workshop.regions[1].explanation));
+    assert.equal(t.$("#play-overall").textContent, "전체 1 / 12 살펴봄");
+
+    // the voice set also has the meeting scene: meeting-r1 is already explored there
+    t.$("#play-set-spot-voice-3").click();
+    assert.equal(t.$("#play-overall").textContent, "전체 1 / 12 살펴봄");
+    t.$('#view-play .scene-pick[data-scene="meeting"]').click();
+    assert.ok(t.$('#view-play .region-item[data-region="meeting-r1"]').classList.contains("is-looked"));
+    t.$('#view-play .region-item[data-region="meeting-r1"]').click();
+    assert.ok(t.$('#play-panel [data-reveal="meeting-r1"]'), "fixed choice and its reveal carry over");
+
+    const saved = JSON.parse(t.win.localStorage.getItem("nsc-edu-003.spot.v1"));
+    assert.equal(saved.lastSet, "spot-voice-3");
+    assert.deepEqual(Object.keys(saved.choices).sort(), ["meeting-r1", workshop.regions[1].id].sort());
+  } finally { await t.close(); }
+  // reload remembers the chosen set
+  const again = await setup({ storage: { "nsc-edu-003.spot.v1": JSON.stringify({ contentVersion: scenes.contentVersion, lastSet: "spot-field-3", lastScene: "breakroom", choices: {} }) } });
+  try {
+    assert.equal(again.$("#play-set-spot-field-3").getAttribute("aria-pressed"), "true");
+    assert.equal(again.$('#view-play .scene-pick[data-scene="breakroom"]').getAttribute("aria-pressed"), "true");
+    assert.equal(again.$$("#view-play .scene-pick").length, 3);
+  } finally { await again.close(); }
 });
 
 test("progress persists across reloads via localStorage", { skip: !happy && skipReason }, async () => {
@@ -286,6 +355,32 @@ test("#teach creates a session, shows the big join code, projector key, phase co
     await flush();
     assert.ok(t.calls.some(c => c.method === "DELETE"));
     assert.equal(t.$("#teach-code"), null);
+  } finally { await t.close(); }
+});
+
+test("#teach lists all three class sets; a session for spot-field-3 posts that set and offers only its scenes", { skip: !happy && skipReason }, async () => {
+  const sessionId = "S3ssionField01";
+  let posted = null;
+  const api = async (method, path, init) => {
+    if (path === "/config") return { status: 200, body: serverConfig };
+    if (path === "/sessions" && method === "POST") { posted = JSON.parse(init.body); return { status: 201, body: { sessionId, joinCode: "FLD234", instructorKey: "instrKey_0123456789abcdef", projectorKey: "projKey_0123456789abcdef", expiresAt: "2027-01-02T10:00:00Z" } }; }
+    if (path === `/sessions/${sessionId}/state`) return { status: 200, body: { phase: "lobby", sceneId: "handover", participants: 0, joinCode: "FLD234", progress: {} } };
+    return { status: 404, body: {} };
+  };
+  const t = await setup({ hash: "#teach", api });
+  try {
+    const radios = t.$$('#view-teach input[name="teach-content"]');
+    assert.deepEqual(radios.map(radio => radio.value), ["spot-daily-3", "spot-field-3", "spot-voice-3"]);
+    assert.equal(radios[0].checked, true);
+    assert.match(t.$("#view-teach .content-pick").textContent, /일터 가까이에서 찾기 · 장면 3개/);
+    t.$("#teach-token").value = "instructor-token-123456";
+    radios[1].checked = true;
+    radios[1].dispatchEvent(new t.win.Event("change"));
+    t.$("#teach-create").click();
+    await flush();
+    assert.deepEqual(posted, { contentId: "spot-field-3" });
+    assert.deepEqual(t.$$("#view-teach .scene-pick").map(pick => pick.dataset.scene), ["handover", "breakroom", "workshop"]);
+    assert.equal(t.$('#view-teach .scene-pick[data-scene="handover"]').getAttribute("aria-pressed"), "true");
   } finally { await t.close(); }
 });
 

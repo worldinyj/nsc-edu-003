@@ -1,7 +1,7 @@
 // Builds the instructor's facilitator guide (Markdown) from content/*.json and the server's suppression defaults.
 // Usage: node scripts/spot-facilitator-guide.mjs > docs/spot/FACILITATOR_GUIDE.md
 import { readFileSync } from "node:fs";
-import { attributeIndex } from "../public/spot/spot-engine.mjs";
+import { SCENES_PER_SET, attributeIndex, setScenes } from "../public/spot/spot-engine.mjs";
 
 const text = path => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const read = name => JSON.parse(text(`content/${name}`));
@@ -26,13 +26,16 @@ if (!aggSource.includes(`minGroup = ${minGroup}, minCell = ${minCell}`)) {
   throw new Error("server/spot-server.mjs와 public/spot/spot-aggregate.mjs의 숨김 기본값이 다름");
 }
 
+// The pool holds every scene; a class (session) uses one catalog set of SCENES_PER_SET scenes.
 const scenes = content.scenes;
 const regionCount = scenes.reduce((sum, scene) => sum + scene.regions.length, 0);
-const minutes = catalog.catalog.find(item => item.sceneIds.join() === scenes.map(scene => scene.sceneId).join())?.activityMinutes;
+const sets = catalog.catalog.map(entry => ({ entry, scenes: setScenes(content, catalog, entry.contentId) }));
+const setsOf = sceneId => sets.filter(set => set.entry.sceneIds.includes(sceneId)).map(set => set.entry.title);
+const minutes = [...new Set(catalog.catalog.map(item => item.activityMinutes?.join("~")).filter(Boolean))];
 const exploreMin = 3;
 const discussMin = 5;
 const lobbyMin = 3;
-const closeMin = 30 - lobbyMin - scenes.length * (exploreMin + discussMin);
+const closeMin = 30 - lobbyMin - SCENES_PER_SET * (exploreMin + discussMin);
 
 const out = [
   "# CULTURE SPOT SP 강사 진행 안내서",
@@ -45,20 +48,28 @@ const out = [
   "",
   "진행 원칙: 결과는 맞고 틀림이 아니다. 누가 무엇을 골랐는지 묻거나 추측하지 않고, 개인을 평가하지 않는다. 그림 속 인물도 탓하지 않고 \"무엇이 이 행동을 쉽게(어렵게) 만들었을까\"를 함께 본다.",
   "",
+  "## 수업 묶음",
+  "",
+  `장면 풀: 장면 ${scenes.length}개 · 영역 ${regionCount}개. 한 수업(세션)은 아래 묶음 가운데 하나를 골라 장면 ${SCENES_PER_SET}개(영역 ${SCENES_PER_SET * 4}개)를 차례로 다룬다. 강사 콘솔의 "콘텐츠"에서 묶음을 고른다. 혼자 탐색(#play)에서도 같은 묶음을 고를 수 있다.`,
+  "",
+  "| 묶음 | contentId | 장면(순서대로) | 장면당 활동 시간 | 상태 |",
+  "| --- | --- | --- | --- | --- |",
+  ...sets.map(({ entry, scenes: list }) => `| ${entry.title} | ${entry.contentId} | ${list.map((scene, i) => `${i + 1}. ${scene.title}`).join(" · ")} | ${entry.activityMinutes ? `${entry.activityMinutes.join("~")}분` : "-"} | ${entry.reviewStatus} |`),
+  "",
   "## 30분 수업 흐름",
   "",
-  `장면 ${scenes.length}개 · 영역 ${regionCount}개${minutes ? ` · 카탈로그의 장면당 활동 시간 ${minutes.join("~")}분` : ""}. 아래 시간은 제안이며 인원과 토론 흐름에 맞춰 조절한다.`,
+  `고른 묶음의 장면 ${SCENES_PER_SET}개 · 영역 ${SCENES_PER_SET * 4}개${minutes.length ? ` · 카탈로그의 장면당 활동 시간 ${minutes.join(", ")}분` : ""}. 아래 시간은 제안이며 인원과 토론 흐름에 맞춰 조절한다. 장면 이름은 위 표의 묶음 순서를 따른다.`,
   "",
   "| 단계 | 시간 | 강사 콘솔(#teach) | 프로젝터(#projector) | 교육생(#join) |",
   "| --- | --- | --- | --- | --- |",
-  `| 1. 로비 | ${lobbyMin}분 | 콘텐츠 선택 → 세션 만들기 → 참가 코드 확인 | 큰 참가 코드와 참가 인원 | 참가 코드 입력 후 대기 |`,
+  `| 1. 로비 | ${lobbyMin}분 | 콘텐츠(묶음) 선택 → 세션 만들기 → 참가 코드 확인 | 큰 참가 코드와 참가 인원 | 참가 코드 입력 후 대기 |`,
 ];
-scenes.forEach((scene, i) => {
-  out.push(`| ${i + 2}a. ${scene.title} 탐색 | ${exploreMin}분 | 장면 고르기 → 탐색 시작, 영역별 제출 인원 보기 | 장면 그림과 영역 번호, 늦게 온 사람용 코드 | 영역마다 선택 → 제출(제출 후 고정) |`);
-  out.push(`| ${i + 2}b. ${scene.title} 결과 공개·토론 | ${discussMin}분 | 결과 공개, 익명 집계 미리보기 | 익명 집계(숨김 규칙 적용) | 내가 제출한 영역의 해설 보기 |`);
-});
-out.push(`| ${scenes.length + 2}. 마무리 | ${closeMin}분 | 종료 → 수업 정리 확인, 정리표 내려받기(CSV) | 종료 인사 | 작은 실천 하나 정하기 |`, "");
-out.push(`합계 ${lobbyMin + scenes.length * (exploreMin + discussMin) + closeMin}분.`, "");
+for (let i = 0; i < SCENES_PER_SET; i += 1) {
+  out.push(`| ${i + 2}a. 장면 ${i + 1} 탐색 | ${exploreMin}분 | 장면 고르기 → 탐색 시작, 영역별 제출 인원 보기 | 장면 그림과 영역 번호, 늦게 온 사람용 코드 | 영역마다 선택 → 제출(제출 후 고정) |`);
+  out.push(`| ${i + 2}b. 장면 ${i + 1} 결과 공개·토론 | ${discussMin}분 | 결과 공개, 익명 집계 미리보기 | 익명 집계(숨김 규칙 적용) | 내가 제출한 영역의 해설 보기 |`);
+}
+out.push(`| ${SCENES_PER_SET + 2}. 마무리 | ${closeMin}분 | 종료 → 수업 정리 확인, 정리표 내려받기(CSV) | 종료 인사 | 작은 실천 하나 정하기 |`, "");
+out.push(`합계 ${lobbyMin + SCENES_PER_SET * (exploreMin + discussMin) + closeMin}분.`, "");
 
 out.push(
   "## 화면별 진행 방법",
@@ -82,12 +93,13 @@ out.push(
   "",
   "## 장면·영역별 토론 안내 (강사 전용)",
   "",
-  "교육생이 제출하고 결과를 공개한 뒤에만 사용한다. \"함께 인정\"이 있는 영역은 두 선택 모두 근거가 있으니, 생각이 갈린 이유를 양쪽에서 먼저 들어 본다.",
+  "교육생이 제출하고 결과를 공개한 뒤에만 사용한다. \"함께 인정\"이 있는 영역은 두 선택 모두 근거가 있으니, 생각이 갈린 이유를 양쪽에서 먼저 들어 본다. 장면 풀 전체를 싣는다. 오늘 고른 묶음의 장면만 보면 된다.",
   "",
 );
 for (const scene of scenes) {
   out.push(`### ${scene.title} (${scene.sceneId} v${scene.version}) · 상태 ${scene.reviewStatus}`, "");
   out.push(`- 장면 소개(로비·탐색 시작 때 한 문장): ${scene.summary}`);
+  out.push(`- 들어 있는 묶음: ${setsOf(scene.sceneId).join(", ") || "없음"}`);
   out.push(`- 역할 태그: ${scene.roleTags.map(tag => `${tag}(${roles[tag]})`).join(", ")}`, "");
   for (const region of scene.regions) {
     const also = region.interpretation.alsoReasonable;

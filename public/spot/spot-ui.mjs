@@ -1,11 +1,11 @@
-// CULTURE SPOT · SP track screens (v0.12 draft). Vanilla ES module, no build step.
+// CULTURE SPOT · SP track screens (v0.13 draft). Vanilla ES module, no build step.
 // Views: #play (solo), #join (trainee), #teach (instructor console), #projector (common screen).
 // Before a choice is fixed only publicScene() fields are rendered. Reveal content is built from
 // revealRegion() only after the choice is fixed. No scores, ranks, timers, sounds or right/wrong words.
 
 import {
   attributeIndex, publicScene, revealRegion, fitMessage, findScene,
-  createProgress, choose, sceneProgress, overallProgress, restart, saveProgress, loadProgress,
+  createProgress, choose, sceneProgress, overallProgress, restart, saveProgress, loadProgress, setScenes,
 } from "./spot-engine.mjs";
 import { qrSvg } from "./spot-qr.mjs";
 
@@ -81,7 +81,7 @@ export async function mount(options = {}) {
     content: null, framework: null, catalog: null, demo: null, attrs: null,
     server: undefined, // undefined = unknown, false = none (static preview), object = /config
     view: null,
-    play: { progress: null, sceneId: null, regionId: null, pending: null, confirmRestart: false },
+    play: { progress: null, setId: null, sceneId: null, regionId: null, pending: null, confirmRestart: false },
     join: { auth: null, phase: null, sceneId: null, submitted: {}, pending: {}, regionId: null, message: "", busy: false, lost: false, sig: "" },
     teach: { token: "", contentId: null, sess: null, state: null, sceneId: null, agg: null, recap: null, confirmDelete: false, message: "", busy: false, sig: "" },
     projector: { key: "", state: null, agg: null, message: "", demo: null, sig: "" },
@@ -188,10 +188,9 @@ export async function mount(options = {}) {
       el("p", {}, el("a", { class: "btn", href: "#play", text: "혼자 탐색으로 가기" })));
   }
 
+  // Scenes of one class set (catalog entry), in the set's order.
   function scenesForContent(contentId) {
-    const entry = S.catalog.catalog.find(item => item.contentId === contentId);
-    const ids = entry?.sceneIds ?? S.content.scenes.map(scene => scene.sceneId);
-    return ids.map(id => findScene(S.content, id)).filter(Boolean);
+    return setScenes(S.content, S.catalog, contentId);
   }
 
   // Scene board: picture with numbered hotspots + the same regions as a text list.
@@ -358,17 +357,44 @@ export async function mount(options = {}) {
       if (focusId) focusLater(focusId);
       return;
     }
-    const scene = findScene(S.content, P.sceneId) ?? S.content.scenes[0];
+    const sets = S.catalog?.catalog ?? [];
+    const set = sets.find(item => item.contentId === P.setId) ?? sets[0] ?? null;
+    P.setId = set?.contentId ?? null;
+    const setList = scenesForContent(P.setId);
+    const scene = setList.find(item => item.sceneId === P.sceneId) ?? setList[0];
     P.sceneId = scene.sceneId;
     const pub = publicScene(scene);
-    const overall = overallProgress(P.progress, S.content);
+    const overall = overallProgress(P.progress, S.content, setList);
     const sp = sceneProgress(P.progress, scene);
     const selectedPub = pub.regions.find(region => region.id === P.regionId) ?? null;
     const chosen = selectedPub ? P.progress.choices[selectedPub.id] : null;
     const pose = selectedPub && chosen ? "explaining" : sp.complete ? "celebrating" : (selectedPub || overall.done) ? "thinking" : "welcome";
 
+    // Class sets: the same pressed-button group pattern as the scene buttons. Choices stay per region,
+    // so a scene that appears in two sets keeps what was already explored.
+    const setPicker = sets.length > 1
+      ? el("div", { class: "set-picker", id: "play-sets", role: "group", "aria-label": "수업 묶음 고르기" },
+        sets.map(item => {
+          const prog = overallProgress(P.progress, S.content, scenesForContent(item.contentId));
+          return el("button", {
+            type: "button", class: "set-pick", "data-set": item.contentId, "aria-pressed": String(item.contentId === P.setId),
+            id: `play-set-${item.contentId}`,
+            onclick: () => {
+              if (item.contentId === P.setId) return;
+              const list = scenesForContent(item.contentId);
+              P.setId = item.contentId; P.regionId = null; P.pending = null; P.confirmRestart = false;
+              P.sceneId = (list.find(entry => entry.sceneId === P.progress.lastScene) ?? list[0]).sceneId;
+              P.progress = { ...P.progress, lastSet: item.contentId, lastScene: P.sceneId };
+              saveProgress(storage, P.progress);
+              renderPlay(`play-set-${item.contentId}`);
+              announce(`${item.title} 묶음을 열었어요. 장면 ${list.length}개, ${prog.done} / ${prog.total} 살펴봄.`);
+            },
+          }, el("strong", { text: item.title }), el("span", { class: "set-prog", text: `${prog.done} / ${prog.total} 살펴봄${prog.done === prog.total ? " ✓" : ""}` }));
+        }))
+      : null;
+
     const picker = el("div", { class: "scene-picker", role: "group", "aria-label": "장면 고르기" },
-      S.content.scenes.map(item => {
+      setList.map(item => {
         const prog = sceneProgress(P.progress, item);
         return el("button", {
           type: "button", class: "scene-pick", "data-scene": item.sceneId, "aria-pressed": String(item.sceneId === scene.sceneId),
@@ -386,7 +412,7 @@ export async function mount(options = {}) {
     if (selectedPub) {
       const region = scene.regions.find(item => item.id === selectedPub.id);
       const nextRegion = pub.regions.find(item => !P.progress.choices[item.id] && item.id !== selectedPub.id);
-      const nextScene = S.content.scenes.find(item => !sceneProgress(P.progress, item).complete && item.sceneId !== scene.sceneId);
+      const nextScene = setList.find(item => !sceneProgress(P.progress, item).complete && item.sceneId !== scene.sceneId);
       panel = el("section", { class: "panel", id: "play-panel", "aria-labelledby": "play-panel-title" },
         el("h3", { id: "play-panel-title", tabindex: "-1" }, el("span", { class: "panel-num", "aria-hidden": "true", text: String(selectedPub.number) }), `${selectedPub.number}. ${selectedPub.label}`),
         chosen
@@ -415,11 +441,11 @@ export async function mount(options = {}) {
 
     const restartBox = P.confirmRestart
       ? el("div", { class: "restart-confirm", id: "play-restart-confirm", role: "group", "aria-labelledby": "play-restart-q" },
-        el("p", { id: "play-restart-q", tabindex: "-1", text: "지금까지 고른 내용이 이 기기에서 모두 지워져요. 처음부터 다시 할까요?" }),
+        el("p", { id: "play-restart-q", tabindex: "-1", text: sets.length > 1 ? "모든 묶음에서 지금까지 고른 내용이 이 기기에서 지워져요. 처음부터 다시 할까요?" : "지금까지 고른 내용이 이 기기에서 모두 지워져요. 처음부터 다시 할까요?" }),
         el("div", { class: "row" },
           el("button", { type: "button", class: "btn btn-primary", id: "play-restart-yes", onclick: () => {
             P.progress = restart(P.progress); P.regionId = null; P.pending = null; P.confirmRestart = false;
-            P.sceneId = S.content.scenes[0].sceneId; saveProgress(storage, P.progress); renderPlay("play-title"); announce("처음부터 다시 시작해요.");
+            P.sceneId = setList[0].sceneId; saveProgress(storage, P.progress); renderPlay("play-title"); announce("처음부터 다시 시작해요.");
           } }, "네, 다시 시작"),
           el("button", { type: "button", class: "btn", id: "play-restart-no", onclick: () => { P.confirmRestart = false; renderPlay("play-restart"); } }, "아니요")))
       : el("button", { type: "button", class: "btn btn-quiet", id: "play-restart", onclick: () => { P.confirmRestart = true; renderPlay("play-restart-q"); } }, "처음부터 다시");
@@ -428,9 +454,10 @@ export async function mount(options = {}) {
       el("div", { class: "intro" },
         dori(pose, "intro-dori"),
         el("div", {},
-          el("h2", { id: "play-title", tabindex: "-1", text: "일상 속 안전문화 찾기" }),
+          el("h2", { id: "play-title", tabindex: "-1", text: set?.title ?? "일상 속 안전문화 찾기" }),
           el("p", { class: "muted", text: "그림에서 눈에 띄는 행동을 골라 ‘안전문화 실천’인지 ‘개선 기회’인지 생각해 보세요. 고른 뒤에 해설이 열려요." }),
           el("p", { class: "overall", id: "play-overall", text: `전체 ${overall.done} / ${overall.total} 살펴봄` }))),
+      setPicker,
       picker,
       el("div", { class: "workspace" }, board, panel),
       el("div", { class: "restart" }, restartBox));
@@ -1004,8 +1031,10 @@ export async function mount(options = {}) {
     if (loading) { loading.textContent = "장면을 불러오지 못했어요. 새로고침해 주세요."; loading.setAttribute("role", "alert"); }
     return { state: S, error, destroy() { destroyed = true; } };
   }
-  S.play.progress = loadProgress(storage, S.content) ?? createProgress(S.content.contentVersion);
-  S.play.sceneId = S.play.progress.lastScene ?? S.content.scenes[0].sceneId;
+  S.play.progress = loadProgress(storage, S.content, S.catalog) ?? createProgress(S.content.contentVersion);
+  S.play.setId = S.play.progress.lastSet ?? S.catalog?.catalog?.[0]?.contentId ?? null;
+  S.play.sceneId = S.play.progress.lastScene ?? null; // renderPlay keeps it only if it is in the open set
+
   const notice = $("spot-notice");
   if (notice && needsNotice()) { notice.textContent = `가상 교육용 초안 · 검토 전 — ${S.content.notice}`; notice.hidden = false; }
   $("spot-loading")?.remove();

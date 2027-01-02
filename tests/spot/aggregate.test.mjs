@@ -55,7 +55,8 @@ test("content/demo.json 합성 집계는 숨김 영역과 공개 영역을 모�
   assert.equal(demo.synthetic, true);
   const result = aggregate(demo);
   const regions = Object.values(result.regions);
-  assert.equal(regions.length, 12);
+  const content = JSON.parse(readFileSync(new URL("../../content/scenes.json", import.meta.url), "utf8"));
+  assert.equal(regions.length, content.scenes.reduce((sum, scene) => sum + scene.regions.length, 0), "demo numbers for every region of the pool");
   const shown = regions.filter(region => region.shown);
   const hidden = regions.filter(region => !region.shown);
   assert.ok(hidden.length >= 1, "hidden");

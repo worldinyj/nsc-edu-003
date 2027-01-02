@@ -6,6 +6,8 @@ import { attributeIndex } from "../public/spot/spot-engine.mjs";
 const read = name => JSON.parse(readFileSync(new URL(`../content/${name}`, import.meta.url), "utf8"));
 const content = read("scenes.json");
 const framework = read("framework.json");
+const catalog = read("catalog.json");
+const setsOf = sceneId => catalog.catalog.filter(entry => entry.sceneIds.includes(sceneId)).map(entry => `${entry.title}(${entry.contentId})`);
 const attrs = attributeIndex(framework);
 const roles = Object.fromEntries(framework.roles.map(role => [role.tag, role.nameKo]));
 const choice = id => (id === "practice" ? "안전문화 실천" : "개선 기회");
@@ -20,7 +22,7 @@ const out = [
   "",
 ];
 for (const scene of content.scenes) {
-  out.push(`## ${scene.title} (${scene.sceneId} v${scene.version}) · 상태 ${scene.reviewStatus}`, "", `- 그림 설명: ${scene.artAlt}`, `- 역할 태그: ${scene.roleTags.map(tag => `${tag}(${roles[tag]})`).join(", ")}`, "");
+  out.push(`## ${scene.title} (${scene.sceneId} v${scene.version}) · 상태 ${scene.reviewStatus}`, "", `- 그림 설명: ${scene.artAlt}`, `- 역할 태그: ${scene.roleTags.map(tag => `${tag}(${roles[tag]})`).join(", ")}`, `- 들어 있는 수업 묶음: ${setsOf(scene.sceneId).join(", ") || "없음"}`, "");
   for (const region of scene.regions) {
     out.push(`### ${region.number}. ${region.label} (${region.id})`, "");
     out.push(`- 선택 전 보이는 설명: ${region.textAlternative}`);

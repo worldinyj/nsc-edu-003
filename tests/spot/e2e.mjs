@@ -3,6 +3,7 @@
 // Other engines: SPOT_E2E_ENGINE=webkit or SPOT_E2E_ENGINE=firefox (after npx playwright install webkit firefox).
 // CI: .github/workflows/spot-e2e.yml (dev branch only). Failures are printed as ::error:: annotations.
 import { createServer } from "node:http";
+import { existsSync } from "node:fs";
 import { mkdir, readFile } from "node:fs/promises";
 import { extname, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -18,6 +19,9 @@ let axeSource = null;
 try { axeSource = await readFile(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8"); } catch { axeSource = null; }
 const CI = Boolean(process.env.GITHUB_ACTIONS);
 const files = loadContentFiles();
+// Scene pictures not yet in the repo (new scenes whose art is made separately): a 404 for these is expected for now.
+const missingArt = new Set(files.content.scenes.map(scene => scene.art).filter(art => !existsSync(resolve(ROOT, "public/spot", art))).map(art => art.split("/").pop()));
+if (missingArt.size) console.log(`NOTE 아직 없는 장면 그림(404 허용): ${[...missingArt].join(", ")}`);
 const results = [];
 const check = (ok, name, detail = "") => {
   name = `[${ENGINE}] ${name}`;
@@ -60,7 +64,8 @@ async function open(url, options = {}, { beforeGoto } = {}) {
     problems.push(`${url} console: ${text}`);
   });
   // The static preview has no server: its one probe of /api/spot/config is expected to 404.
-  const expected = path => path === "/favicon.ico" || (url.startsWith(staticBase) && path === "/api/spot/config") || (sessionDeleted && path.startsWith("/api/spot/sessions/"));
+  const expected = path => path === "/favicon.ico" || (url.startsWith(staticBase) && path === "/api/spot/config") || (sessionDeleted && path.startsWith("/api/spot/sessions/"))
+    || (/\/assets\/[^/]+\.webp$/.test(path) && missingArt.has(path.split("/").pop()));
   page.on("response", response => { const path = new URL(response.url()).pathname; if (response.status() >= 400 && !expected(path)) problems.push(`${response.status()} ${path}`); });
   page.on("pageerror", error => problems.push(`${url} pageerror: ${error.message}`));
   if (beforeGoto) await beforeGoto(page);
@@ -331,6 +336,29 @@ if (SR) {
   await page.locator("#play-confirm").click();
   await page.waitForSelector('#play-panel [data-reveal="office-r1"]');
   await srCheck(page, "혼자 탐색 확정 후", { ...scene, mustInclude: explanation });
+  await context.close();
+}
+
+// ---- 1d. class-set picker on the solo play screen (keyboard): the second set shows its own three scenes ----
+// The new scenes' pictures may not exist yet, so no image load is asserted here.
+{
+  const { context, page } = await open(`${staticBase}#play`, { viewport: { width: 390, height: 844 } });
+  await page.waitForSelector("#play-sets .set-pick");
+  const titles = await page.locator("#play-sets .set-pick strong").allInnerTexts();
+  check(titles.join("|") === files.catalog.catalog.map(entry => entry.title).join("|"), "[묶음] 혼자 탐색 위에 수업 묶음 3개", titles.join(" / "));
+  check(await page.locator("#play-set-spot-daily-3").getAttribute("aria-pressed") === "true" && (await page.locator("#play-overall").innerText()).includes("0 / 12"), "[묶음] 첫 묶음이 기본, 전체 0 / 12");
+  await page.locator("#play-set-spot-field-3").focus();
+  await page.keyboard.press("Enter");
+  await page.waitForSelector('#play-set-spot-field-3[aria-pressed="true"]');
+  const field = files.catalog.catalog.find(entry => entry.contentId === "spot-field-3");
+  const shown = await page.locator("#view-play .scene-pick").evaluateAll(nodes => nodes.map(node => node.dataset.scene));
+  check(shown.length === 3 && shown.join() === field.sceneIds.join(), "[묶음] ‘일터 가까이에서 찾기’로 바꾸면 그 묶음의 장면 3개", shown.join(","));
+  check((await page.locator("#play-title").innerText()).trim() === field.title, "[묶음] 제목이 고른 묶음 이름");
+  check(await page.evaluate(() => document.activeElement?.id) === "play-set-spot-field-3", "[묶음] 키보드로 바꾼 뒤 포커스가 묶음 단추에 남음");
+  check(await page.locator("#view-play .hotspot").count() === 4 && await page.locator("#view-play .region-item").count() === 4, "[묶음] 새 장면도 핫스폿 4 · 목록 4");
+  const first = files.content.scenes.find(scene => scene.sceneId === field.sceneIds[0]);
+  check(!(await page.locator("body").innerText()).includes(first.regions[0].explanation), "[묶음] 새 장면 확정 전 해설 없음");
+  await page.screenshot({ path: resolve(SHOTS, "play-set-field.png"), fullPage: true });
   await context.close();
 }
 

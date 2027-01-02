@@ -1,5 +1,5 @@
 // CULTURE SPOT SP · dependency-free lint (track C).
-// 1) node --check every SP .mjs  2) JSON.parse every content/*.json
+// 1) node --check every SP .mjs  2) JSON.parse every content/*.json, then the scene pool and its class sets
 // 3) no tab indentation / trailing whitespace in SP track files (reports only; never rewrites files).
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
@@ -25,8 +25,18 @@ for (const file of modules) {
 }
 
 const jsonFiles = walk(join(root, "content")).filter(path => path.endsWith(".json"));
+const parsed = {};
 for (const file of jsonFiles) {
-  try { JSON.parse(readFileSync(file, "utf8")); } catch (error) { problems.push(`${rel(file)}: JSON 오류 ${error.message}`); }
+  try { parsed[rel(file)] = JSON.parse(readFileSync(file, "utf8")); } catch (error) { problems.push(`${rel(file)}: JSON 오류 ${error.message}`); }
+}
+// Same checks the server runs at start-up: scene pool (>= 3 scenes, 4 regions each) and catalog sets (3 existing scenes each).
+const scenes = parsed[join("content", "scenes.json")];
+const framework = parsed[join("content", "framework.json")];
+const catalog = parsed[join("content", "catalog.json")];
+if (scenes && framework && catalog) {
+  const { validateCatalog, validateContent } = await import(new URL("../public/spot/spot-engine.mjs", import.meta.url).href);
+  for (const message of validateContent(scenes, framework)) problems.push(`content/scenes.json: ${message}`);
+  for (const message of validateCatalog(catalog, scenes)) problems.push(`content/catalog.json: ${message}`);
 }
 
 const owned = {
@@ -46,7 +56,7 @@ for (const [track, list] of Object.entries(owned)) {
   }
 }
 
-console.log(`spot-lint: 모듈 ${modules.length}개 구문 검사, JSON ${jsonFiles.length}개, 스타일 검사 ${checkedStyle}개`);
+console.log(`spot-lint: 모듈 ${modules.length}개 구문 검사, JSON ${jsonFiles.length}개, 장면 ${scenes?.scenes?.length ?? 0}개·묶음 ${catalog?.catalog?.length ?? 0}개 검증, 스타일 검사 ${checkedStyle}개`);
 if (problems.length) {
   console.error(`spot-lint 실패 ${problems.length}건:\n- ${problems.join("\n- ")}`);
   process.exit(1);

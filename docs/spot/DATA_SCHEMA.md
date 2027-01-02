@@ -19,10 +19,12 @@
                   basis: source-fact|educational-inference|fictional-example,
                   sourceRef, pageRef(원문 사실이면 필수) } } }
 ```
-검증 규칙: 3장면·4영역, 장면·영역 ID 고유, 좌표 경계, 속성 참조 존재, 선택지 순서, 해석 값, 역할 태그, 공개 필드(label·textAlternative)에 분류·정답 표현 금지, `requireApproved`이면 approved 아닌 장면 거부.
+검증 규칙(`validateContent`): 장면 풀 3개 이상·장면마다 정확히 4영역, 장면·영역 ID 고유, 좌표 경계, 속성 참조 존재, 선택지 순서, 해석 값, 역할 태그, 공개 필드(label·textAlternative)에 분류·정답 표현 금지, `requireApproved`이면 approved 아닌 장면 거부.
 
 ## catalog.json
 `{schemaVersion, catalog[]{contentId, title, sceneIds, contentVersion, reviewStatus, activityMinutes, fictional}}`
+
+검증 규칙(`validateCatalog`, 서버 시작·`npm run lint`): 항목 1개 이상, contentId 고유, title 있음, sceneIds는 풀에 있는 장면 정확히 3개·중복 없음, contentVersion은 scenes.json과 같음, reviewStatus 값, fictional=true, activityMinutes는 [최소, 최대] 양의 정수. 한 세션(수업)과 혼자 탐색의 묶음 하나가 장면 3개(영역 12개)다. 혼자 탐색 진행은 영역 id별로 저장되어 같은 장면이 든 다른 묶음에서도 이어지고, 마지막으로 연 묶음(`lastSet`)을 기억한다.
 
 ## demo.json
 `{synthetic:true, notice, participants, responses{regionId:{practice,opportunity}}, notes}` — 합성 데이터. 숨김 규칙 확인용 사례(office-r4 희소 칸, meeting-r4 소수 응답) 포함.

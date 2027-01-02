@@ -144,6 +144,71 @@ test("전체 흐름: 세션 생성→참가→탐색→제출→중복 409→공
   assert.equal(unknownScene.status, 400);
 });
 
+test("다른 수업 묶음(spot-field-3): 그 묶음의 세 장면만 탐색·제출·공개·집계하고, 묶음 밖 장면·영역은 거부한다 (합성 참가자 6명)", async t => {
+  const app = await start();
+  t.after(app.close);
+  const { call } = app;
+  const entry = files.catalog.catalog.find(item => item.contentId === "spot-field-3");
+  assert.deepEqual(entry.sceneIds, ["handover", "breakroom", "workshop"]);
+  const created = await createSession(call, "spot-field-3");
+  assert.equal(created.status, 201);
+  const { sessionId, joinCode, instructorKey, projectorKey } = created.json;
+  const trainees = [];
+  for (let i = 0; i < 6; i += 1) {
+    const joined = await call("POST", "/api/spot/join", { body: { joinCode } });
+    assert.equal(joined.status, 200);
+    assert.equal(joined.json.contentId, "spot-field-3");
+    trainees.push(joined.json.participantToken);
+  }
+  const lobby = (await call("GET", `/api/spot/sessions/${sessionId}/state`, { token: instructorKey })).json;
+  assert.equal(lobby.sceneId, "handover", "the set's first scene opens first");
+  assert.deepEqual(Object.keys(lobby.progress), ["handover-r1", "handover-r2", "handover-r3", "handover-r4"]);
+
+  assert.equal((await call("POST", `/api/spot/sessions/${sessionId}/phase`, { token: instructorKey, body: { phase: "explore", sceneId: "office" } })).status, 400, "scene outside the set");
+  const explore = await call("POST", `/api/spot/sessions/${sessionId}/phase`, { token: instructorKey, body: { phase: "explore", sceneId: "workshop" } });
+  assert.equal(explore.status, 200);
+  assert.equal(explore.json.sceneId, "workshop");
+  assert.equal((await call("POST", `/api/spot/sessions/${sessionId}/responses`, { token: trainees[0], body: { regionId: "office-r1", choiceId: "practice" } })).status, 400, "region outside the set");
+  // Before reveal, a trainee gets no explanation for a new-scene region.
+  assert.equal((await call("GET", `/api/spot/sessions/${sessionId}/reveal?sceneId=workshop`, { token: trainees[0] })).status, 403);
+  for (let i = 0; i < trainees.length; i += 1) {
+    const posted = await call("POST", `/api/spot/sessions/${sessionId}/responses`, { token: trainees[i], body: { regionId: "workshop-r1", choiceId: i < 3 ? "practice" : "opportunity" } });
+    assert.equal(posted.status, 201);
+  }
+  const instructorAll = (await call("GET", `/api/spot/sessions/${sessionId}/aggregate`, { token: instructorKey })).json;
+  const setRegions = entry.sceneIds.flatMap(id => files.content.scenes.find(scene => scene.sceneId === id).regions.map(region => region.id));
+  assert.deepEqual(Object.keys(instructorAll.regions).sort(), [...setRegions].sort(), "aggregate covers only the set's 12 regions");
+  await call("POST", `/api/spot/sessions/${sessionId}/phase`, { token: instructorKey, body: { phase: "reveal" } });
+  const projector = (await call("GET", `/api/spot/sessions/${sessionId}/aggregate`, { token: projectorKey })).json;
+  assert.deepEqual(Object.keys(projector.regions), ["workshop-r1", "workshop-r2", "workshop-r3", "workshop-r4"]);
+  assert.deepEqual(projector.regions["workshop-r1"], { shown: true, total: 6, practice: 3, opportunity: 3 });
+  assert.equal(projector.regions["workshop-r2"].shown, false);
+  const opened = await call("GET", `/api/spot/sessions/${sessionId}/reveal?sceneId=workshop`, { token: trainees[0] });
+  assert.equal(opened.status, 200);
+  const workshop = files.content.scenes.find(scene => scene.sceneId === "workshop");
+  assert.deepEqual(opened.json.regions.map(region => region.id), workshop.regions.map(region => region.id));
+  assert.equal(opened.json.regions[0].explanation, workshop.regions[0].explanation);
+  assert.equal((await call("GET", `/api/spot/sessions/${sessionId}/reveal?sceneId=handover`, { token: trainees[0] })).status, 403, "other scene of the set stays closed");
+});
+
+test("시작 검증: 카탈로그의 묶음은 있는 장면 정확히 3개·중복 없음·같은 콘텐츠 판본이어야 한다", () => {
+  const bad = [
+    [c => { c.catalog[1].sceneIds = ["handover", "breakroom"]; }, /장면 수가 3/],
+    [c => { c.catalog[1].sceneIds = ["handover", "handover", "workshop"]; }, /두 번/],
+    [c => { c.catalog[1].sceneIds = ["handover", "breakroom", "plant-floor"]; }, /없는 장면 plant-floor/],
+    [c => { c.catalog[2].contentVersion = "0.12.0-draft.2"; }, /contentVersion/],
+    [c => { c.catalog[2].contentId = c.catalog[0].contentId; }, /contentId 중복/],
+  ];
+  for (const [inject, pattern] of bad) {
+    const catalog = structuredClone(files.catalog);
+    inject(catalog);
+    assert.throws(() => createSpotServer({ ...files, catalog, instructorToken: INSTRUCTOR }), error => /카탈로그 검증 실패/.test(error.message) && pattern.test(error.message), String(pattern));
+  }
+  const fewer = structuredClone(files.content);
+  fewer.scenes = fewer.scenes.slice(0, 2);
+  assert.throws(() => createSpotServer({ ...files, content: fewer, catalog: null, instructorToken: INSTRUCTOR }), /장면 수가 3개보다 적음/);
+});
+
 test("재접속: join/state가 제출 내역을 돌려주고 서버는 추가 응답 POST를 0건 받는다", async t => {
   const app = await start();
   t.after(app.close);
@@ -349,14 +414,18 @@ test("수업 서버는 정답 없는 scenes.json을 주고, 해설은 결과 공
   const served = await call("GET", "/content/scenes.json");
   assert.equal(served.status, 200);
   assert.equal(served.json.publicOnly, true);
-  assert.equal(served.json.scenes.length, 3);
+  assert.equal(served.json.scenes.length, files.content.scenes.length, "the whole scene pool, answers removed");
+  assert.ok(served.json.scenes.length >= 6);
   for (const scene of served.json.scenes) {
     for (const region of scene.regions) {
-      for (const hidden of ["interpretation", "attributeRefs", "explanation", "practiceAction", "reflectionPrompt", "roleScenario"]) assert.equal(hidden in region, false, `${region.id}.${hidden}`);
+      for (const hidden of ["interpretation", "attributeRefs", "explanation", "practiceAction", "reflectionPrompt", "roleScenario", "basis", "sourceRef", "pageRef"]) assert.equal(hidden in region, false, `${region.id}.${hidden}`);
     }
   }
+  for (const region of files.content.scenes.flatMap(scene => scene.regions)) {
+    assert.equal(served.text.includes(region.explanation), false, `${region.id} explanation served`);
+    assert.equal(served.text.includes(region.practiceAction), false, `${region.id} practiceAction served`);
+  }
   const explanation = files.content.scenes[0].regions[0].explanation;
-  assert.equal(served.text.includes(explanation), false);
 
   const { sessionId, joinCode, instructorKey } = (await createSession(call)).json;
   const trainee = (await call("POST", "/api/spot/join", { body: { joinCode } })).json;

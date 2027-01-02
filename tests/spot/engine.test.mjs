@@ -3,13 +3,14 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import {
-  CHOICE_IDS, ROLE_TAGS, STORAGE_KEY, attributeIndex, choose, createProgress, fitMessage, hitRegion,
-  loadProgress, overallProgress, publicScene, restart, revealRegion, saveProgress, sceneProgress, validateContent,
+  CHOICE_IDS, ROLE_TAGS, SCENES_PER_SET, STORAGE_KEY, attributeIndex, choose, createProgress, fitMessage, hitRegion,
+  loadProgress, overallProgress, publicScene, restart, revealRegion, saveProgress, sceneProgress, setScenes, validateCatalog, validateContent,
 } from "../../public/spot/spot-engine.mjs";
 
 const read = name => JSON.parse(readFileSync(new URL(`../../content/${name}`, import.meta.url), "utf8"));
 const framework = read("framework.json");
 const content = read("scenes.json");
+const catalog = read("catalog.json");
 const clone = value => structuredClone(value);
 const memoryStorage = (initial = null) => {
   let value = initial;
@@ -29,12 +30,13 @@ test("10원칙·40속성과 원칙별 속성 수가 고정 색인과 같다", ()
   assert.equal(attributeIndex(framework).get("RC2").principle, "RC");
 });
 
-test("콘텐츠는 3장면×4영역, 고유 ID, 0~1 좌표, 알려진 속성, 검토·근거 필드를 갖는다", () => {
+test("콘텐츠는 6장면×4영역(24영역) 풀, 고유 ID, 0~1 좌표, 알려진 속성, 검토·근거 필드를 갖는다", () => {
   assert.deepEqual(validateContent(content, framework), []);
-  assert.equal(content.scenes.length, 3);
+  assert.equal(content.scenes.length, 6);
+  assert.equal(new Set(content.scenes.map(scene => scene.sceneId)).size, 6);
   const ids = content.scenes.flatMap(scene => scene.regions.map(region => region.id));
-  assert.equal(ids.length, 12);
-  assert.equal(new Set(ids).size, 12);
+  assert.equal(ids.length, 24);
+  assert.equal(new Set(ids).size, 24);
   const attrs = attributeIndex(framework);
   for (const scene of content.scenes) {
     assert.equal(scene.regions.length, 4);
@@ -89,6 +91,9 @@ test("검증기는 주입한 결함(중복 ID, 경계 밖 좌표, 미등록 속�
     [c => { delete c.scenes[0].regions[0].pageRef; }, /pageRef/],
     [c => { c.scenes[0].regions.pop(); }, /영역 수/],
     [c => { c.scenes[0].fictional = false; }, /fictional/],
+    [c => { c.scenes[4].sceneId = c.scenes[1].sceneId; }, /sceneId 중복/],
+    [c => { c.scenes[5].regions.push(structuredClone(c.scenes[5].regions[0])); }, /영역 수/],
+    [c => { c.scenes = c.scenes.slice(0, 2); }, /장면 수가 3개보다 적음/],
   ];
   for (const [inject, pattern] of cases) {
     const broken = clone(content);
@@ -111,9 +116,48 @@ test("선택은 고정되고 재시작은 초기화하며 진행률을 센다", 
   assert.equal(choose(progress, content, scene.sceneId, "no-such-region", "practice"), progress);
   assert.equal(choose(progress, content, scene.sceneId, scene.regions[1].id, "answer"), progress);
   assert.deepEqual(sceneProgress(progress, scene), { done: 1, total: 4, complete: false });
-  assert.deepEqual(overallProgress(progress, content), { done: 1, total: 12 });
-  const fresh = restart(progress);
-  assert.deepEqual(fresh, createProgress(content.contentVersion));
+  assert.deepEqual(overallProgress(progress, content), { done: 1, total: 24 }, "whole pool by default");
+  assert.deepEqual(overallProgress(progress, content, setScenes(content, catalog, "spot-daily-3")), { done: 1, total: 12 });
+  assert.deepEqual(overallProgress(progress, content, setScenes(content, catalog, "spot-field-3")), { done: 0, total: 12 });
+  const fresh = restart({ ...progress, lastSet: "spot-field-3" });
+  assert.deepEqual(fresh, { ...createProgress(content.contentVersion), lastSet: "spot-field-3" }, "restart clears choices, keeps the open set");
+});
+
+test("카탈로그: 세 묶음 모두 있는 장면 정확히 3개, 같은 판본; 묶음 장면은 카탈로그 순서", () => {
+  assert.deepEqual(validateCatalog(catalog, content), []);
+  assert.deepEqual(catalog.catalog.map(entry => entry.contentId), ["spot-daily-3", "spot-field-3", "spot-voice-3"]);
+  for (const entry of catalog.catalog) {
+    const scenes = setScenes(content, catalog, entry.contentId);
+    assert.equal(scenes.length, SCENES_PER_SET);
+    assert.deepEqual(scenes.map(scene => scene.sceneId), entry.sceneIds);
+  }
+  assert.deepEqual(setScenes(content, catalog, "no-such-set").map(scene => scene.sceneId), content.scenes.slice(0, 3).map(scene => scene.sceneId), "unknown set falls back to the first three scenes");
+  // Every scene of the pool is in at least one class set.
+  const used = new Set(catalog.catalog.flatMap(entry => entry.sceneIds));
+  for (const scene of content.scenes) assert.ok(used.has(scene.sceneId), `${scene.sceneId} in no set`);
+});
+
+test("카탈로그 검증기는 잘못된 묶음(장면 수, 중복, 없는 장면, 판본, contentId 중복, 빈 목록)을 잡는다", () => {
+  const cases = [
+    [c => { c.catalog[0].sceneIds = ["office", "meeting"]; }, /장면 수가 3이 아님/],
+    [c => { c.catalog[0].sceneIds = ["office", "meeting", "learning", "handover"]; }, /장면 수가 3이 아님/],
+    [c => { c.catalog[1].sceneIds = ["handover", "breakroom", "handover"]; }, /두 번/],
+    [c => { c.catalog[2].sceneIds = ["meeting", "breakroom", "plant-floor"]; }, /없는 장면 plant-floor/],
+    [c => { c.catalog[1].contentVersion = "0.12.0-draft.2"; }, /contentVersion/],
+    [c => { c.catalog[2].contentId = "spot-daily-3"; }, /contentId 중복/],
+    [c => { delete c.catalog[0].title; }, /title/],
+    [c => { c.catalog[0].reviewStatus = "ok"; }, /reviewStatus/],
+    [c => { c.catalog[0].fictional = false; }, /fictional/],
+    [c => { c.catalog[0].activityMinutes = [3, 2]; }, /activityMinutes/],
+    [c => { c.catalog = []; }, /비어/],
+  ];
+  for (const [inject, pattern] of cases) {
+    const broken = clone(catalog);
+    inject(broken);
+    const errors = validateCatalog(broken, content);
+    assert.ok(errors.some(message => pattern.test(message)), `${pattern}: ${errors.join(" | ")}`);
+  }
+  assert.ok(validateCatalog(null, content).length);
 });
 
 test("해설은 fit 안내만 고르고 정답·점수 표현이 없다", () => {
@@ -129,9 +173,14 @@ test("해설은 fit 안내만 고르고 정답·점수 표현이 없다", () => 
 test("저장·불러오기는 미등록 영역·잘못된 선택·다른 판본을 버린다", () => {
   const storage = memoryStorage();
   const [scene] = content.scenes;
-  const progress = { contentVersion: content.contentVersion, lastScene: scene.sceneId, choices: { [scene.regions[0].id]: "opportunity", ghost: "practice", [scene.regions[1].id]: "correct" } };
+  const newRegion = content.scenes[5].regions[2];
+  const progress = { contentVersion: content.contentVersion, lastScene: scene.sceneId, lastSet: "spot-field-3", choices: { [scene.regions[0].id]: "opportunity", ghost: "practice", [scene.regions[1].id]: "correct", [newRegion.id]: "practice" } };
   assert.equal(saveProgress(storage, progress), true);
-  assert.deepEqual(loadProgress(storage, content), { contentVersion: content.contentVersion, lastScene: scene.sceneId, choices: { [scene.regions[0].id]: "opportunity" } });
+  const expected = { contentVersion: content.contentVersion, lastScene: scene.sceneId, lastSet: "spot-field-3", choices: { [scene.regions[0].id]: "opportunity", [newRegion.id]: "practice" } };
+  assert.deepEqual(loadProgress(storage, content, catalog), expected, "choices of every set are kept, per region id");
+  assert.deepEqual(loadProgress(storage, content), { ...expected, lastSet: null }, "no catalog: the set is not trusted");
+  const gone = memoryStorage(JSON.stringify({ ...progress, lastSet: "spot-retired-3" }));
+  assert.equal(loadProgress(gone, content, catalog).lastSet, null, "a set no longer in the catalog is dropped");
   const old = memoryStorage(JSON.stringify({ ...progress, contentVersion: "0.0.1" }));
   assert.deepEqual(loadProgress(old, content), createProgress(content.contentVersion));
   assert.deepEqual(loadProgress(memoryStorage("{"), content), createProgress(content.contentVersion));

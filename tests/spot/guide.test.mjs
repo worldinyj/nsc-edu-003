@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 
 const url = path => new URL(`../../${path}`, import.meta.url);
 const content = JSON.parse(readFileSync(url("content/scenes.json"), "utf8"));
+const catalog = JSON.parse(readFileSync(url("content/catalog.json"), "utf8"));
 const generate = () => execFileSync(process.execPath, [fileURLToPath(url("scripts/spot-facilitator-guide.mjs"))], { encoding: "utf8" });
 
 test("강사 안내서 생성: 실행되고 가상 초안 안내가 맨 위에 있음", () => {
@@ -19,10 +20,13 @@ test("강사 안내서 생성: 실행되고 가상 초안 안내가 맨 위에 �
   assert.ok(head.includes(content.notice));
 });
 
-test("강사 안내서: 12개 영역과 각 영역의 토론 질문·작은 실천을 모두 담음", () => {
+test("강사 안내서: 장면 풀의 모든 영역과 각 영역의 토론 질문·작은 실천, 모든 수업 묶음을 담음", () => {
   const guide = generate();
   const regions = content.scenes.flatMap(scene => scene.regions);
-  assert.equal(regions.length, 12);
+  assert.equal(regions.length, content.scenes.length * 4);
+  assert.ok(guide.includes(`장면 ${content.scenes.length}개 · 영역 ${regions.length}개`));
+  for (const entry of catalog.catalog) assert.match(guide, new RegExp(`\\| ${entry.title} \\| ${entry.contentId} \\|`), `${entry.contentId} 묶음 없음`);
+  assert.match(guide, /합계 30분/);
   for (const region of regions) {
     assert.ok(guide.includes(`(${region.id})`), `${region.id} 없음`);
     assert.ok(guide.includes(region.reflectionPrompt), `${region.id} 토론 질문 없음`);

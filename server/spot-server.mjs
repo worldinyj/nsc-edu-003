@@ -9,7 +9,7 @@ import { readFile, stat } from "node:fs/promises";
 import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { extname, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { CHOICE_IDS, publicScene, validateContent } from "../public/spot/spot-engine.mjs";
+import { CHOICE_IDS, SCENES_PER_SET, publicScene, validateCatalog, validateContent } from "../public/spot/spot-engine.mjs";
 import { aggregate, regionCountsFromSubmissions } from "../public/spot/spot-aggregate.mjs";
 
 export const JOIN_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // no 0/O/1/I/L
@@ -86,9 +86,14 @@ export function createSpotServer({
   const contentApproved = approvedErrors.length === 0;
   const qrAllowed = approved === true && mode === "approved";
 
+  // Class sets: every entry must name exactly three existing scenes of this content version. Without a catalog
+  // (tests, local tools) the first three scenes of the pool form the one set.
+  if (catalog) {
+    const catalogErrors = validateCatalog(catalog, content);
+    if (catalogErrors.length) throw new Error(`카탈로그 검증 실패: ${catalogErrors.join("; ")}`);
+  }
   const allSceneIds = content.scenes.map(scene => scene.sceneId);
-  const catalogEntries = (catalog?.catalog ?? [{ contentId: "spot-daily-3", sceneIds: allSceneIds, contentVersion: content.contentVersion }])
-    .filter(entry => entry.contentVersion === content.contentVersion && entry.sceneIds.every(id => allSceneIds.includes(id)));
+  const catalogEntries = catalog?.catalog ?? [{ contentId: "spot-daily-3", sceneIds: allSceneIds.slice(0, SCENES_PER_SET), contentVersion: content.contentVersion }];
 
   const sessions = new Map();     // sessionId -> session
   const tokens = new Map();       // sha256(token) hex -> { sessionId, role }
@@ -635,7 +640,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href && process.arg
   installGracefulShutdown(server);
 } else if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const files = loadContentFiles();
-  const errors = validateContent(files.content, files.framework);
+  const errors = [...validateContent(files.content, files.framework), ...validateCatalog(files.catalog, files.content)];
   if (errors.length) {
     console.error("콘텐츠 검증 실패, 서버를 시작하지 않습니다:\n- " + errors.join("\n- "));
     process.exit(1);

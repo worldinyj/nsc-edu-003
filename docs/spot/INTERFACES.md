@@ -15,8 +15,8 @@
 ## 콘텐츠 (`content/`)
 
 - `framework.json`: 10원칙·40속성 색인, 역할 태그 4개. `attributeIndex(framework)`로 조회.
-- `scenes.json`: `{schemaVersion, contentVersion, frameworkRef, notice, scenes[3]}`. 장면은 `{sceneId, version, title, summary, fictional, roleTags, art, artAlt, reviewStatus, regions[4]}`. 영역은 `{id, number, shape:{type:"rect",x,y,w,h}(0~1 정규화), label, textAlternative, choices[practice, opportunity], interpretation:{primary, alsoReasonable[]}, attributeRefs[], explanation, practiceAction, reflectionPrompt, roleScenario:{tag, kind:"fictional-role-scenario", text}, basis, sourceRef, pageRef}`.
-- `catalog.json`: 강사가 고르는 콘텐츠 묶음. `contentId = "spot-daily-3"`.
+- `scenes.json`: `{schemaVersion, contentVersion, frameworkRef, notice, scenes[≥3]}` (장면 풀). 장면은 `{sceneId, version, title, summary, fictional, roleTags, art, artAlt, reviewStatus, regions[4]}`. 영역은 `{id, number, shape:{type:"rect",x,y,w,h}(0~1 정규화), label, textAlternative, choices[practice, opportunity], interpretation:{primary, alsoReasonable[]}, attributeRefs[], explanation, practiceAction, reflectionPrompt, roleScenario:{tag, kind:"fictional-role-scenario", text}, basis, sourceRef, pageRef}`.
+- `catalog.json`: 강사와 혼자 탐색이 고르는 수업 묶음. 묶음마다 풀의 장면 정확히 3개(`spot-daily-3`, `spot-field-3`, `spot-voice-3`). `validateCatalog(catalog, content)`, `setScenes(content, catalog, contentId)`.
 - `demo.json`: 합성 집계 `{synthetic:true, participants, responses:{regionId:{practice, opportunity}}}`. 실제 응답 아님.
 
 장면 그림은 1200×800 viewBox SVG(`public/spot/assets/{sceneId}.svg`). 영역 좌표는 viewBox 비율이며 SVG 안의 사물·인물은 해당 사각형 안에 그린다.
