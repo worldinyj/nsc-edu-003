@@ -18,6 +18,8 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
+      - name: Dependency audit
+        run: npm audit --omit=dev --audit-level=high
       - name: Test-only tools (outside package.json)
         run: |
           mkdir -p "$RUNNER_TEMP/e2e-deps" && cd "$RUNNER_TEMP/e2e-deps"

@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="CULTURE SPOT이 어떤 정보를 받고, 얼마 동안 두고, 언제 지우는지 알려 드려요.">
+  <meta name="theme-color" content="#fbf7ec">
+  <meta name="referrer" content="no-referrer">
+  <title>개인정보 안내 · CULTURE SPOT</title>
+  <link rel="stylesheet" href="./spot.css">
+</head>
+<body>
+  <a class="skip" href="#spot-main">본문으로 건너뛰기</a>
+  <header class="top">
+    <div class="top-inner">
+      <p class="brand"><span class="brand-dot" aria-hidden="true"></span>CULTURE <span>SPOT</span></p>
+    </div>
+  </header>
+
+  <main id="spot-main" tabindex="-1" class="privacy">
+    <article class="card privacy-card" aria-labelledby="privacy-title">
+      <p class="privacy-draft">초안 · 운영 승인 전</p>
+      <h1 id="privacy-title">개인정보 안내</h1>
+      <p class="muted">CULTURE SPOT은 이름을 쓰지 않는 익명 교육이에요. 어떤 정보를 받고, 얼마 동안 두고, 언제 지우는지 짧게 알려 드려요.</p>
+
+      <section aria-labelledby="privacy-none">
+        <h2 id="privacy-none">받지 않는 정보</h2>
+        <ul>
+          <li>교육생의 이름, 연락처, 기기 정보는 받지 않아요.</li>
+          <li>회원 가입이나 로그인 없이 참가 코드 6자리로만 들어와요.</li>
+        </ul>
+      </section>
+
+      <section aria-labelledby="privacy-class">
+        <h2 id="privacy-class">수업에 참가하면</h2>
+        <ul>
+          <li>참가 코드로 들어오면 서버가 기기마다 무작위 토큰을 만들어 줘요. 서버는 이 토큰의 해시값과, 그 토큰으로 고른 영역별 선택(‘안전문화 실천’ 또는 ‘개선 기회’)만 보관해요. 이 값으로는 누가 골랐는지 알 수 없어요.</li>
+          <li>강사 화면과 프로젝터에는 영역별 선택 건수만 익명으로 모아 보여 줘요. 참가 인원이나 선택한 사람이 적으면 숫자를 숨겨서 개인이 드러나지 않게 해요.</li>
+          <li>참가 토큰은 이 브라우저 탭에만 잠시 저장돼요. 연결이 끊겼을 때 다시 이어 주는 데만 쓰고, 탭을 닫으면 사라져요.</li>
+          <li>잘못된 참가 코드를 여러 번 넣는 것을 막으려고, 접속 주소는 무작위 값을 섞은 해시로만 잠깐(약 1분) 쓰고 버려요. 주소 자체는 저장하지 않아요.</li>
+        </ul>
+      </section>
+
+      <section aria-labelledby="privacy-delete">
+        <h2 id="privacy-delete">지우는 때</h2>
+        <ul>
+          <li>수업 세션은 만든 뒤 120분이 지나거나 강사가 지우면 해시값과 선택이 모두 삭제돼요.</li>
+          <li>운영 기록을 켜 두면 요청 종류, 결과 코드, 시각만 남겨요. 토큰, 접속 주소, 선택 내용은 남기지 않아요.</li>
+        </ul>
+      </section>
+
+      <section aria-labelledby="privacy-solo">
+        <h2 id="privacy-solo">혼자 탐색</h2>
+        <ul>
+          <li>혼자 탐색 진행 상황은 서버로 보내지 않고 이 기기의 브라우저에만 저장돼요.</li>
+          <li>혼자 탐색 화면의 ‘처음부터 다시’를 누르면 이 기기에 저장된 진행 상황을 지울 수 있어요.</li>
+        </ul>
+      </section>
+
+      <section aria-labelledby="privacy-teacher">
+        <h2 id="privacy-teacher">강사 로그인</h2>
+        <ul>
+          <li>운영 모드에서는 강사만 Google 계정으로 로그인해요. 허용된 강사 계정인지 확인하는 데만 써요.</li>
+          <li>로그인 상태는 최대 4시간 유지돼요. 교육생은 로그인하지 않아요.</li>
+        </ul>
+      </section>
+
+      <section aria-labelledby="privacy-contact">
+        <h2 id="privacy-contact">문의</h2>
+        <p>궁금한 점은 수업을 진행한 강사에게 물어봐 주세요.</p>
+      </section>
+
+      <div class="row">
+        <a class="btn btn-primary" href="./#play">혼자 탐색</a>
+        <a class="btn" href="./#join">참가하기</a>
+      </div>
+    </article>
+  </main>
+
+  <footer class="foot">
+    <p>가상 장면으로 만든 성찰·대화용 교육이에요. 개인 평가나 운영 절차 훈련이 아니에요.</p>
+    <p class="foot-links"><a href="./privacy.html" aria-current="page">개인정보 안내</a></p>
+  </footer>
+</body>
+</html>

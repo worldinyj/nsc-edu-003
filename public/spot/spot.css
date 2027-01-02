@@ -254,3 +254,12 @@ html[data-view="projector"] .heat-list { font-size: clamp(1rem, 1.6vw, 1.35rem);
 .notfound { max-width: 720px; display: grid; align-content: start; }
 .notfound-card { margin-top: clamp(8px, 4vw, 40px); }
 .notfound h1 { font-size: clamp(1.35rem, 4.6vw, 2rem); letter-spacing: -.03em; line-height: 1.25; }
+/* footer links and privacy notice (public/spot/privacy.html) */
+.foot-links { margin-top: 6px; }
+.foot-links a { display: inline-block; min-height: 44px; padding: 10px 8px; font-weight: 700; }
+.privacy { max-width: 760px; display: grid; align-content: start; }
+.privacy-card { margin-top: clamp(8px, 3vw, 28px); gap: 14px; }
+.privacy h1 { font-size: clamp(1.35rem, 4.6vw, 2rem); letter-spacing: -.03em; line-height: 1.25; }
+.privacy h2 { font-size: 1.05rem; margin-bottom: 4px; }
+.privacy ul { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; }
+.privacy-draft { justify-self: start; padding: 4px 10px; border-radius: 999px; background: var(--gold-soft); border: 2px solid var(--gold); font-size: .84rem; font-weight: 800; }
