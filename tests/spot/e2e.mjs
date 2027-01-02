@@ -43,11 +43,17 @@ const spotBase = `http://127.0.0.1:${spot.address().port}/`;
 await mkdir(SHOTS, { recursive: true });
 const browser = await (ENGINE === "webkit" ? webkit : chromium).launch();
 const problems = [];
+const axePages = new Set(); // pages where axe injected its helper stylesheet (WebKit reports it against the page CSP)
 let sessionDeleted = false; // after the instructor deletes the session, open pages' polls get 404 and stop: expected
 async function open(url, options = {}) {
   const context = await browser.newContext({ locale: "ko-KR", ...options });
   const page = await context.newPage();
-  page.on("console", msg => { if (msg.type() === "error" && !msg.text().startsWith("Failed to load resource")) problems.push(`${url} console: ${msg.text()}`); });
+  page.on("console", msg => {
+    const text = msg.text();
+    if (msg.type() !== "error" || text.startsWith("Failed to load resource")) return;
+    if (axePages.has(page) && text.startsWith("Refused to apply a stylesheet")) return;
+    problems.push(`${url} console: ${text}`);
+  });
   // The static preview has no server: its one probe of /api/spot/config is expected to 404.
   const expected = path => path === "/favicon.ico" || (url.startsWith(staticBase) && path === "/api/spot/config") || (sessionDeleted && path.startsWith("/api/spot/sessions/"));
   page.on("response", response => { const path = new URL(response.url()).pathname; if (response.status() >= 400 && !expected(path)) problems.push(`${response.status()} ${path}`); });
@@ -59,15 +65,12 @@ async function open(url, options = {}) {
 // Automated accessibility scan (axe-core, WCAG 2 A/AA). Runs via evaluate so page CSP does not block it.
 async function axeCheck(page, label) {
   if (!axeSource) { console.log(`SKIP axe ${label} — axe-core not installed`); return; }
-  const before = problems.length;
+  axePages.add(page);
   const found = await page.evaluate(async source => {
     if (!window.axe) (0, eval)(source);
     const result = await window.axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] } });
     return result.violations.map(v => ({ id: v.id, impact: v.impact, nodes: v.nodes.length, sample: v.nodes[0]?.target?.join(" ") ?? "" }));
   }, axeSource);
-  // axe injects its own helper stylesheet; WebKit reports that against the page CSP. It is the test tool, not the app.
-  await page.waitForTimeout(200);
-  for (let i = problems.length - 1; i >= before; i--) if (problems[i].includes("Refused to apply a stylesheet")) problems.splice(i, 1);
   const serious = found.filter(v => v.impact === "serious" || v.impact === "critical");
   for (const v of found.filter(v => !serious.includes(v))) console.log(`NOTE axe ${label}: ${v.id} (${v.impact}, ${v.nodes}) ${v.sample}`);
   check(serious.length === 0, `[접근성] ${label} 심각·치명 위반 없음`, serious.map(v => `${v.id}×${v.nodes} ${v.sample}`).join(" | "));
