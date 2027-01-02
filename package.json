@@ -17,7 +17,8 @@
     "lint": "node scripts/spot-lint.mjs",
     "spot:serve": "node server/spot-server.mjs --port 8740",
     "test:integration": "node tests/spot/ui-server-integration.mjs",
-    "test:e2e": "node tests/spot/e2e.mjs"
+    "test:e2e": "node tests/spot/e2e.mjs",
+    "spot:review-sheet": "node scripts/spot-review-sheet.mjs > docs/spot/REVIEW_SHEET.md"
   },
   "dependencies": {
     "google-auth-library": "^10.9.1"

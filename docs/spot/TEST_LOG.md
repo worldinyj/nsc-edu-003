@@ -76,3 +76,12 @@ curl -X DELETE /api/spot/sessions/<id> → 이후 state
 - `npm test`: **53 시험, 통과 53, 실패 0, 건너뜀 0** (server.test.mjs에 비노출·reveal 권한 시험 1개 추가).
 - `npm run test:integration`(happy-dom으로 화면을 실제 루프백 서버에 연결, 합성 참가자 6명): **PASS 19, FAIL 0**. 결과 공개 후 교육생 화면에 해설 표시, 재접속 시 재송신 0건 포함.
 - `npm run lint` 통과. 실제 브라우저 E2E는 여전히 건너뜀(Chromium 없음).
+
+## 7. 실제 Chromium E2E (GitHub Actions, 2027-01-02)
+
+- 워크플로 `.github/workflows/spot-e2e.yml`: `develop/culture-spot-sp` push와 수동 실행에서만 돈다. 시험 도구(playwright, happy-dom)는 package.json 밖 임시 폴더에 설치한다.
+- 실행 순서: `npm test` → `npm run lint` → `npm run test:integration` → `node tests/spot/e2e.mjs`.
+- 커밋 697bf04: 64개 중 62개 통과(정적 미리보기의 config 404를 오류로 셈, 상태 문구를 30ms 지연 전에 읽음 → 시험 수정).
+- 커밋 677b688: 63/64(세션 삭제 뒤 열린 화면의 정상 404를 오류로 셈 → 시험 수정).
+- 커밋 6f9f008: **64/64 통과, 작업 전체 success**. 화면 코드는 바꾸지 않았다.
+- 범위: 합성 참가자와 루프백 모의 서버. 실기기·스크린리더·교실망·WebKit은 아직이다.
