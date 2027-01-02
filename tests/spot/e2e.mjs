@@ -297,6 +297,16 @@ for (const vp of viewports) {
   await phone.waitForSelector("#join-phase", { timeout: 10000 });
   await proj2.waitForFunction(() => /참가 1명/.test(document.querySelector("#projector-join")?.textContent ?? ""), null, { timeout: 10000 }).catch(() => {});
   check(/참가 1명/.test(await proj2.locator("#projector-join").innerText()), "[운영 리허설] QR 주소로 연 휴대폰이 바로 참가, 프로젝터 인원 1명");
+
+  // Wi-Fi drops on the phone: a calm notice after two failed checks, gone again once it is back.
+  await amc.setOffline(true);
+  for (let i = 0; i < 2; i += 1) await phone.evaluate(() => window.dispatchEvent(new Event("online")));
+  await phone.waitForFunction(() => document.querySelector("#spot-net")?.hidden === false, null, { timeout: 15000 }).catch(() => {});
+  check(await phone.locator("#spot-net").isVisible(), "[운영 리허설] 휴대폰 연결이 끊기면 안내가 보임");
+  await amc.setOffline(false);
+  await phone.evaluate(() => window.dispatchEvent(new Event("online")));
+  await phone.waitForFunction(() => document.querySelector("#spot-net")?.hidden === true, null, { timeout: 15000 }).catch(() => {});
+  check(!(await phone.locator("#spot-net").isVisible()) && await phone.locator("#join-phase").isVisible(), "[운영 리허설] 연결이 돌아오면 안내가 사라지고 그대로 이어감");
   for (const c of [ac, apc, amc]) await c.close();
   classroom.close();
 }
