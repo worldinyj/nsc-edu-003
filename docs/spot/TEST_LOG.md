@@ -130,3 +130,11 @@ curl -X DELETE /api/spot/sessions/<id> → 이후 state
 - 새 `server/spot-classroom.mjs`: `SPOT_APPROVED` 없으면 정적 미리보기만, `SPOT_APPROVED=1`이면 운영 수업 서버. 묶음 `culture-spot-sp-classroom.zip`(절차는 `CLASSROOM_PUBLISH.md`).
 - 로컬 실행 확인: 미리보기 `/`→`/spot/#play` 302, `/api` 404. 합성 설정으로 운영 모드: config `instructorSignIn:true`, 로그인 없이 세션 생성 401, `/teacher/login`이 Google 로그인으로 303. Google 설정 없이 `SPOT_APPROVED=1`이면 시작 거부. 가짜 값만 썼고 실제 OAuth·게시는 없다.
 - 고친 점: 운영 서버는 화면을 `/`에서 주므로 로그인 뒤 `/teacher`는 `/#teach`로 보낸다(이전 `/spot/#teach`는 404였다). 참가 링크와 QR은 서버가 알려 준 `publicOrigin`(run.app)으로 만든다.
+
+## 14. 공식 원문 대조와 운영 모드 QR 리허설 (2027-01-02 UTC 11시대)
+
+- 사용자가 보낸 10원칙·40속성 공식 원문과 `content/framework.json`을 대조: 속성 40개의 코드·이름·순서, 원칙 10개의 코드·영문명이 모두 일치. 앞서 Drive 양식에서 보인 이름 차이(LA5, CL2)는 공식 원문 기준으로 지금 이름이 맞다. 정의 원문과 직급별 행동규범은 저장소에 넣지 않았다.
+- 운영 모드가 로컬 리허설용 http 루프백 origin을 받도록 했다(v0.11 로그인과 같은 규칙, 그 밖에는 https만).
+- E2E에 운영 모드 리허설 추가: 합성 승인 사본·가짜 강사 로그인으로 강사 화면과 프로젝터 로비가 그린 QR을 페이지에서 다시 읽어 jsQR로 해독 → 코드가 든 참가 주소와 일치. 132px로 줄이고 살짝 흐리게 한 읽기도 통과(먼 자리 흉내일 뿐 실물 스캔 아님). 해독한 주소를 휴대폰 크기 창에서 열면 입력 없이 참가, 프로젝터 인원 1명.
+- 5362995: npm test 63/63, 통합 19/19, lint 통과, **Chromium 81/81, WebKit 81/81**, axe 심각·치명 0.
+- 비용 원칙(Robert, 1월 2일): 새 게시·배포 없이 개발하고 거의 완성됐을 때 배포를 따로 확인받는다. 이미 게시된 run.app 앱은 결정 전까지 그대로 둔다.
