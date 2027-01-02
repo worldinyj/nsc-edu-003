@@ -26,6 +26,7 @@
 - 서버 `mode:"approved"`는 https origin과 `instructorAuth`가 없으면 시작하지 않고, 로컬 토큰을 받지 않으며, 쓰기는 같은 origin만 받는다.
 - 시작: `SPOT_APPROVED=1 CULTURE_SPOT_ORIGIN=https://… CULTURE_SPOT_GOOGLE_CLIENT_ID=… CULTURE_SPOT_GOOGLE_CLIENT_SECRET=… CULTURE_SPOT_TEACHER_EMAIL=… node server/spot-server.mjs --mode approved` (승인 콘텐츠 필요, 값은 승인 뒤 비밀 설정으로만).
 - 결정(2027-01-02, Robert): 세션 저장은 **서버 메모리(안 A)**. 단일 인스턴스로 돌리고, 수업 중 서버가 다시 켜지면 그 세션은 사라진다(강사가 새 세션을 만들면 된다). Firestore는 쓰지 않는다.
+- 보강(2027-01-02, 비용 없음): 선택 환경변수 `SPOT_STORE_FILE`을 주면 세션을 파일에도 적어 같은 기계에서 서버만 다시 켜질 때 이어간다. 파일에는 토큰 해시·단계·참가자 해시별 제출만 있고 토큰 원문·주소·이름은 없다(권한 600). Cloud Run은 새 컨테이너로 다시 켜지면 파일이 사라지므로, 볼륨을 붙이지 않으면 거기서는 도움이 안 된다. 기본값은 지금처럼 메모리만.
 - 결정(2027-01-02, Robert): 호스팅은 **AI Studio → Cloud Run 게시 흐름**. 교육생용 공개 주소는 `…run.app`, 짧은 AI Studio 링크도 함께 쓰면 좋음. 절차는 `CLASSROOM_PUBLISH.md`.
 - 남은 결정: OAuth 클라이언트와 허용 강사 계정(게시 뒤).
 

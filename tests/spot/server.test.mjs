@@ -444,3 +444,73 @@ test("v0.11 강사 접근(createTeacherAccess)의 isTeacher는 로그인 쿠키�
   assert.equal(access.isTeacher({ headers: {} }), false);
   assert.equal(access.isTeacher({ headers: { cookie: "__Host-cs-teacher-session=forged" } }), false);
 });
+
+test("선택 파일 저장소: 재시작 뒤에도 세션·제출·토큰이 이어지고, 파일에는 토큰 원문이 없다", async t => {
+  const { mkdtempSync, readFileSync, rmSync, writeFileSync, statSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const dir = mkdtempSync(join(tmpdir(), "spot-store-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const storeFile = join(dir, "sessions.json");
+
+  const first = await start({ storeFile });
+  const { sessionId, joinCode, instructorKey, projectorKey } = (await createSession(first.call)).json;
+  const people = [];
+  for (let i = 0; i < 6; i += 1) people.push((await first.call("POST", "/api/spot/join", { body: { joinCode } })).json.participantToken);
+  await first.call("POST", `/api/spot/sessions/${sessionId}/phase`, { token: instructorKey, body: { phase: "explore" } });
+  for (const token of people) await first.call("POST", `/api/spot/sessions/${sessionId}/responses`, { token, body: { regionId: "office-r1", choiceId: "practice" } });
+  await first.close();
+
+  const saved = readFileSync(storeFile, "utf8");
+  for (const secret of [instructorKey, projectorKey, ...people]) assert.equal(saved.includes(secret), false, "no raw token on disk");
+  if (process.platform !== "win32") assert.equal(statSync(storeFile).mode & 0o077, 0, "owner-only file");
+
+  const second = await start({ storeFile });
+  t.after(second.close);
+  assert.equal(second.server.spotRestored, 1);
+  const state = await second.call("GET", `/api/spot/sessions/${sessionId}/state`, { token: instructorKey });
+  assert.equal(state.status, 200);
+  assert.equal(state.json.phase, "explore");
+  assert.equal(state.json.participants, 6);
+  assert.equal(state.json.progress["office-r1"], 6);
+  const again = await second.call("POST", `/api/spot/sessions/${sessionId}/responses`, { token: people[0], body: { regionId: "office-r1", choiceId: "opportunity" } });
+  assert.equal(again.status, 409, "earlier submission kept");
+  const rejoin = await second.call("POST", "/api/spot/join", { token: people[1], body: { joinCode } });
+  assert.equal(rejoin.json.participantToken, people[1]);
+  assert.deepEqual(rejoin.json.submitted, { "office-r1": "practice" });
+  await second.call("POST", `/api/spot/sessions/${sessionId}/phase`, { token: instructorKey, body: { phase: "reveal" } });
+  const agg = await second.call("GET", `/api/spot/sessions/${sessionId}/aggregate`, { token: projectorKey });
+  assert.equal(agg.json.regions["office-r1"].practice, 6);
+
+  // A broken or foreign file starts empty instead of failing.
+  writeFileSync(storeFile, "{not json");
+  const third = await start({ storeFile });
+  t.after(third.close);
+  assert.equal(third.server.spotRestored, 0);
+});
+
+test("선택 파일 저장소: 만료된 세션과 다른 콘텐츠 버전의 파일은 되살리지 않는다", async t => {
+  const { mkdtempSync, rmSync, readFileSync, writeFileSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const dir = mkdtempSync(join(tmpdir(), "spot-store-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const storeFile = join(dir, "sessions.json");
+  const first = await start({ storeFile });
+  await createSession(first.call);
+  await first.close();
+
+  const later = await start({ storeFile });
+  t.after(later.close);
+  assert.equal(later.server.spotRestored, 1);
+  later.clock.t += 121 * 60_000;
+  later.server.spotSweep();
+  later.server.spotFlush();
+  assert.equal(JSON.parse(readFileSync(storeFile, "utf8")).sessions.length, 0, "expiry is written back");
+
+  const data = JSON.parse(readFileSync(storeFile, "utf8"));
+  writeFileSync(storeFile, JSON.stringify({ ...data, contentVersion: "other" }));
+  const other = await start({ storeFile });
+  t.after(other.close);
+  assert.equal(other.server.spotRestored, 0);
+});

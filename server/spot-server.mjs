@@ -5,7 +5,7 @@
 import { createServer } from "node:http";
 import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 import { readFile, stat } from "node:fs/promises";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { extname, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { CHOICE_IDS, publicScene, validateContent } from "../public/spot/spot-engine.mjs";
@@ -62,6 +62,8 @@ export function createSpotServer({
   origin = null, instructorAuth = null, teacherRoutes = null,
   now = Date.now, retentionMinutes = 120, joinRateLimit = { max: 60, windowMs: 60_000 },
   maxSessions = 50, maxParticipants = 300, minGroup = 5, minCell = 3, staticRoots = DEFAULT_STATIC,
+  // Optional: a file that keeps live sessions across a restart (hashes and counts only, never tokens). null = memory only.
+  storeFile = null,
 } = {}) {
   if (!["demo", "approved"].includes(mode)) throw new Error(`unknown mode ${mode}`);
   if (mode === "demo" && (typeof instructorToken !== "string" || instructorToken.length < 16)) throw new Error("instructorToken (16자 이상) 필요");
@@ -93,6 +95,67 @@ export function createSpotServer({
   const stats = { responsePosts: 0, acceptedResponses: 0 };
   const retentionMs = retentionMinutes * 60_000;
 
+  // ---- optional restart store: token hashes, phases, per-participant-hash submissions; no raw tokens or addresses ----
+  function snapshot() {
+    return {
+      version: 1, contentVersion: content.contentVersion,
+      sessions: [...sessions.values()].map(s => ({
+        id: s.id, joinCode: s.joinCode, contentId: s.contentId, sceneIds: s.sceneIds, regionIds: [...s.regionIds],
+        phase: s.phase, sceneId: s.sceneId, createdAt: s.createdAt, expiresAt: s.expiresAt,
+        instructorHash: s.instructorHash, projectorHash: s.projectorHash,
+        participants: [...s.participants].map(([hash, map]) => [hash, [...map]]),
+      })),
+    };
+  }
+  let saveTimer = null;
+  function saveNow() {
+    if (!storeFile) return;
+    clearTimeout(saveTimer); saveTimer = null;
+    const tmp = `${storeFile}.tmp`;
+    try { writeFileSync(tmp, JSON.stringify(snapshot()), { mode: 0o600 }); renameSync(tmp, storeFile); }
+    catch (error) { console.error("spot-server store write failed:", error?.message); }
+  }
+  function persist() {
+    if (!storeFile || saveTimer) return;
+    saveTimer = setTimeout(saveNow, 200);
+    saveTimer.unref?.();
+  }
+  function restore() {
+    if (!storeFile || !existsSync(storeFile)) return 0;
+    let data;
+    try { data = JSON.parse(readFileSync(storeFile, "utf8")); } catch { console.error("spot-server store unreadable, starting empty"); return 0; }
+    if (data?.version !== 1 || data.contentVersion !== content.contentVersion || !Array.isArray(data.sessions)) return 0;
+    const t = now();
+    const hex = value => typeof value === "string" && /^[0-9a-f]{64}$/.test(value);
+    let restored = 0;
+    for (const s of data.sessions) {
+      const entry = catalogEntries.find(item => item.contentId === s?.contentId);
+      if (!entry || !(s.expiresAt > t) || !PHASES.includes(s.phase) || !hex(s.instructorHash) || !hex(s.projectorHash)) continue;
+      if (typeof s.id !== "string" || !/^[A-Za-z0-9_-]{1,64}$/.test(s.id) || typeof s.joinCode !== "string" || joinCodes.has(s.joinCode)) continue;
+      const sceneIds = entry.sceneIds.filter(id => s.sceneIds?.includes(id));
+      const regionIds = content.scenes.filter(scene => sceneIds.includes(scene.sceneId)).flatMap(scene => scene.regions.map(region => region.id));
+      if (!sceneIds.includes(s.sceneId)) continue;
+      const participants = new Map();
+      for (const [hash, pairs] of Array.isArray(s.participants) ? s.participants : []) {
+        if (!hex(hash) || !Array.isArray(pairs)) continue;
+        participants.set(hash, new Map(pairs.filter(([r, c]) => regionIds.includes(r) && CHOICE_IDS.includes(c))));
+      }
+      const session = {
+        id: s.id, joinCode: s.joinCode, contentId: entry.contentId, sceneIds, regionIds: new Set(regionIds),
+        phase: s.phase, sceneId: s.sceneId, createdAt: s.createdAt, expiresAt: s.expiresAt,
+        instructorHash: s.instructorHash, projectorHash: s.projectorHash, participants,
+        counts: regionCountsFromSubmissions(participants, regionIds),
+      };
+      sessions.set(session.id, session);
+      joinCodes.set(session.joinCode, session.id);
+      tokens.set(session.instructorHash, { sessionId: session.id, role: "instructor" });
+      tokens.set(session.projectorHash, { sessionId: session.id, role: "projector" });
+      for (const hash of participants.keys()) tokens.set(hash, { sessionId: session.id, role: "participant" });
+      restored += 1;
+    }
+    return restored;
+  }
+
   function removeSession(session) {
     sessions.delete(session.id);
     joinCodes.delete(session.joinCode);
@@ -100,6 +163,7 @@ export function createSpotServer({
     tokens.delete(session.projectorHash);
     for (const hash of session.participants.keys()) tokens.delete(hash);
     session.participants.clear();
+    persist();
   }
 
   function sweep() {
@@ -403,7 +467,10 @@ export function createSpotServer({
         return;
       }
       if (mode === "approved" && teacherRoutes && path.startsWith("/teacher/") && (await teacherRoutes(request, response, path))) return;
-      if (path.startsWith("/api/")) await api(request, response, path);
+      if (path.startsWith("/api/")) {
+        await api(request, response, path);
+        if (!["GET", "HEAD", "OPTIONS"].includes(request.method)) persist();
+      }
       else await serveStatic(request, response, path);
     } catch (error) {
       const status = error instanceof HttpError ? error.status : 500;
@@ -417,9 +484,12 @@ export function createSpotServer({
     }
   });
 
+  const restoredSessions = restore();
   const timer = setInterval(sweep, 30_000);
   timer.unref();
-  server.on("close", () => clearInterval(timer));
+  server.on("close", () => { clearInterval(timer); if (saveTimer) saveNow(); });
+  server.spotFlush = saveNow;
+  server.spotRestored = restoredSessions;
   // In-process hooks for tests: counts only, never tokens or choices.
   server.spotSweep = sweep;
   server.spotStats = () => ({ ...stats, sessions: sessions.size, joinWindows: joinAttempts.size });
@@ -452,7 +522,7 @@ export async function startApproved(env = process.env, files = loadContentFiles(
   const access = googleTeacherAccess(env);
   if (typeof access.isTeacher !== "function" || !env.CULTURE_SPOT_ORIGIN) throw new Error("Google 강사 로그인 설정이 필요합니다");
   return createSpotServer({
-    ...files, mode: "approved", approved: true, origin: env.CULTURE_SPOT_ORIGIN,
+    ...files, mode: "approved", approved: true, origin: env.CULTURE_SPOT_ORIGIN, storeFile: env.SPOT_STORE_FILE || null,
     instructorAuth: request => access.isTeacher(request), teacherRoutes: (request, response, path) => access.handle(request, response, path),
   });
 }
@@ -470,7 +540,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href && process.arg
   }
   const fromEnv = process.env.SPOT_INSTRUCTOR_TOKEN;
   const instructorToken = fromEnv && fromEnv.length >= 16 ? fromEnv : newToken();
-  const server = createSpotServer({ ...files, mode: "demo", approved: false, instructorToken });
+  const server = createSpotServer({ ...files, mode: "demo", approved: false, instructorToken, storeFile: process.env.SPOT_STORE_FILE || null });
   server.listen(parsePort(process.argv), "127.0.0.1", () => {
     const { port } = server.address();
     console.log(`CULTURE SPOT SP 모의 서버: http://127.0.0.1:${port}/ (루프백 전용, 합성·모의 검증용, 운영 아님)`);
